@@ -1,0 +1,209 @@
+import { create } from 'zustand';
+import type { LedgerRecord, RecordType } from '../types/ledger';
+import { currentMonth, mondayOfStr, type YearMonth } from '../utils/ledger';
+
+export type TypeFilter = 'all' | RecordType;
+export type SortMode = 'time' | 'amount';
+export type ReportMode = 'week' | 'month' | 'year';
+
+export interface ToastState {
+  id: number;
+  text: string;
+  undoLabel?: string;
+  onUndo?: () => void;
+  duration: number;
+}
+
+export interface ConfirmState {
+  title: string;
+  text: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+}
+
+export interface RecordSheetState {
+  open: boolean;
+  mode: 'add' | 'edit';
+  editRecord: LedgerRecord | null;
+  asCopy: boolean;
+}
+
+interface UiState {
+  // 流水页筛选状态
+  recordsMonth: YearMonth;
+  recordsTypeFilter: TypeFilter;
+  recordsCatFilter: string | null;
+  recordsSearch: string;
+  recordsSort: SortMode;
+  recordsScrollNonce: number;
+  flashRecordId: string | null;
+
+  // 报表页筛选状态
+  reportMode: ReportMode;
+  reportType: RecordType;
+  reportWeekStart: string;
+  reportMonth: YearMonth;
+  reportYear: number;
+
+  // 全局底部面板与对话框状态
+  recordSheet: RecordSheetState;
+  detailRecordId: string | null;
+  budgetSheetTarget: string | null;
+  helpSheetOpen: boolean;
+  confirmDialog: ConfirmState | null;
+  toast: ToastState | null;
+
+  // Actions
+  setRecordsMonth: (mo: YearMonth) => void;
+  setRecordsTypeFilter: (type: TypeFilter) => void;
+  setRecordsCatFilter: (cat: string | null) => void;
+  setRecordsSearch: (q: string) => void;
+  toggleRecordsSort: () => void;
+  drillToRecords: (type: TypeFilter, cat: string | null, mo: YearMonth) => void;
+  setFlashRecordId: (id: string | null) => void;
+
+  setReportMode: (mode: ReportMode) => void;
+  setReportType: (type: RecordType) => void;
+  setReportWeekStart: (weekStart: string) => void;
+  setReportMonth: (mo: YearMonth) => void;
+  setReportYear: (year: number) => void;
+
+  openRecordSheet: (editRecord?: LedgerRecord | null, asCopy?: boolean) => void;
+  closeRecordSheet: () => void;
+  openDetailSheet: (id: string) => void;
+  closeDetailSheet: () => void;
+  openBudgetSheet: (target: string) => void;
+  closeBudgetSheet: () => void;
+  openHelpSheet: () => void;
+  closeHelpSheet: () => void;
+  closeAllSheets: () => void;
+
+  showConfirm: (confirm: ConfirmState) => void;
+  hideConfirm: () => void;
+
+  showToast: (text: string, options?: { onUndo?: () => void; undoLabel?: string; duration?: number }) => void;
+  hideToast: () => void;
+}
+
+let toastSeq = 0;
+
+export const useUiStore = create<UiState>()(set => ({
+  recordsMonth: currentMonth(),
+  recordsTypeFilter: 'all',
+  recordsCatFilter: null,
+  recordsSearch: '',
+  recordsSort: 'time',
+  recordsScrollNonce: 0,
+  flashRecordId: null,
+
+  reportMode: 'week',
+  reportType: 'expense',
+  reportWeekStart: mondayOfStr(),
+  reportMonth: currentMonth(),
+  reportYear: new Date().getFullYear(),
+
+  recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+  detailRecordId: null,
+  budgetSheetTarget: null,
+  helpSheetOpen: false,
+  confirmDialog: null,
+  toast: null,
+
+  setRecordsMonth: mo => set({ recordsMonth: mo }),
+  setRecordsTypeFilter: type =>
+    set(state => ({
+      recordsTypeFilter: type,
+      recordsCatFilter: type === 'all' ? null : state.recordsCatFilter,
+    })),
+  setRecordsCatFilter: cat => set({ recordsCatFilter: cat }),
+  setRecordsSearch: q => set({ recordsSearch: q }),
+  toggleRecordsSort: () =>
+    set(state => ({
+      recordsSort: state.recordsSort === 'time' ? 'amount' : 'time',
+    })),
+  drillToRecords: (type, cat, mo) =>
+    set(state => ({
+      recordsMonth: { ...mo },
+      recordsTypeFilter: type,
+      recordsCatFilter: cat,
+      recordsSearch: '',
+      recordsScrollNonce: state.recordsScrollNonce + 1,
+    })),
+  setFlashRecordId: id => set({ flashRecordId: id }),
+
+  setReportMode: mode => set({ reportMode: mode }),
+  setReportType: type => set({ reportType: type }),
+  setReportWeekStart: weekStart => set({ reportWeekStart: weekStart }),
+  setReportMonth: mo => set({ reportMonth: mo }),
+  setReportYear: year => set({ reportYear: year }),
+
+  openRecordSheet: (editRecord = null, asCopy = false) =>
+    set({
+      detailRecordId: null,
+      budgetSheetTarget: null,
+      helpSheetOpen: false,
+      recordSheet: {
+        open: true,
+        mode: editRecord && !asCopy ? 'edit' : 'add',
+        editRecord: editRecord ?? null,
+        asCopy,
+      },
+    }),
+  closeRecordSheet: () =>
+    set(state => ({
+      recordSheet: { ...state.recordSheet, open: false },
+    })),
+
+  openDetailSheet: id =>
+    set({
+      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      budgetSheetTarget: null,
+      helpSheetOpen: false,
+      detailRecordId: id,
+    }),
+  closeDetailSheet: () => set({ detailRecordId: null }),
+
+  openBudgetSheet: target =>
+    set({
+      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      detailRecordId: null,
+      helpSheetOpen: false,
+      budgetSheetTarget: target,
+    }),
+  closeBudgetSheet: () => set({ budgetSheetTarget: null }),
+
+  openHelpSheet: () =>
+    set({
+      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      detailRecordId: null,
+      budgetSheetTarget: null,
+      helpSheetOpen: true,
+    }),
+  closeHelpSheet: () => set({ helpSheetOpen: false }),
+
+  closeAllSheets: () =>
+    set({
+      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      detailRecordId: null,
+      budgetSheetTarget: null,
+      helpSheetOpen: false,
+    }),
+
+  showConfirm: confirm => set({ confirmDialog: confirm }),
+  hideConfirm: () => set({ confirmDialog: null }),
+
+  showToast: (text, options) => {
+    const id = ++toastSeq;
+    const duration = options?.duration ?? (options?.onUndo ? 5000 : 2600);
+    set({
+      toast: {
+        id,
+        text,
+        onUndo: options?.onUndo,
+        undoLabel: options?.undoLabel ?? '撤销',
+        duration,
+      },
+    });
+  },
+  hideToast: () => set({ toast: null }),
+}));
