@@ -1,0 +1,5 @@
+# pnpm v11+ reads nodeLinker from pnpm-workspace.yaml
+# React Native CLI (Metro, Gradle autolinking, CocoaPods, NativeWind jsxImportSource) requires hoisted node_modules
+nodeLinker: hoisted
+autoInstallPeers: true
+strictPeerDependencies: false

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="简账 · 个人记账 App 高保真原型：首页总览、流水、周月年报表、预算与本地数据管理。">
+<title>简账 · 记账 App 高保真原型</title>
+<meta name="theme-color" content="#f6f3ee">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="screens">
+    <!-- ============ 首页 ============ -->
+    <section class="screen active" id="screen-home">
+      <header class="home-head">
+        <div class="hh-greet">
+          <small id="home-date">—</small>
+          <b id="home-greet">你好，记账人</b>
+        </div>
+        <button class="hh-avatar" id="home-avatar" aria-label="我的">
+          <span data-icon="user" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <div class="hero-card">
+        <img class="hero-img" src="assets/hero.png" alt="" draggable="false">
+        <div class="hero-shade"></div>
+        <div class="hero-body">
+          <div class="hero-top">
+            <span id="hero-month-label">本月结余</span>
+          </div>
+          <div class="hero-amount">
+            <b id="home-month-bal">0.00</b>
+            <button class="eye-btn" id="privacy-toggle" aria-label="隐藏金额"><span data-icon="eye" aria-hidden="true"></span></button>
+          </div>
+          <div class="hero-pills">
+            <span class="hp"><span data-icon="trend-up" aria-hidden="true"></span>收入 <b id="home-month-in">0.00</b></span>
+            <span class="hp"><span data-icon="trend-down" aria-hidden="true"></span>支出 <b id="home-month-out">0.00</b></span>
+          </div>
+          <div class="hero-ratio">
+            <span class="hr-track"><span id="hero-ratio-fill"></span></span>
+            <small id="hero-ratio-text">—</small>
+          </div>
+        </div>
+      </div>
+
+      <button class="banner" id="budget-banner">
+        <span class="banner-text" id="banner-text">设置预算，让每一笔都心中有数</span>
+        <span class="banner-go" id="banner-go">去设置<span data-icon="chevron-right" aria-hidden="true"></span></span>
+      </button>
+
+      <div class="trio">
+        <button class="trio-tile" data-go="today">
+          <span class="tt-head"><span class="tt-ic" data-cat-icon="calendar" data-s="#2aa79b" data-f="#c6ece5"></span>今天</span>
+          <b class="tt-out c-out" id="today-out">0.00</b>
+          <small class="tt-in">收 <b class="c-in" id="today-in">0.00</b></small>
+          <span class="tt-bars" id="spark-today" aria-hidden="true"></span>
+        </button>
+        <button class="trio-tile" data-go="week">
+          <span class="tt-head"><span class="tt-ic" data-cat-icon="week" data-s="#4a7de0" data-f="#cfe0ff"></span>本周</span>
+          <b class="tt-out c-out" id="week-out">0.00</b>
+          <small class="tt-in">收 <b class="c-in" id="week-in">0.00</b></small>
+          <span class="tt-bars" id="spark-week" aria-hidden="true"></span>
+        </button>
+        <button class="trio-tile" data-go="year">
+          <span class="tt-head"><span class="tt-ic" data-cat-icon="yen" data-s="#e9932f" data-f="#ffe0c2"></span>本年</span>
+          <b class="tt-out c-out" id="year-out">0.00</b>
+          <small class="tt-in">收 <b class="c-in" id="year-in">0.00</b></small>
+          <span class="tt-bars" id="spark-year" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">本月每日支出统计</div>
+        <div class="line-chart" id="home-line"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">本月分类支出
+          <span class="ct-meta"><b id="home-out-count">0</b> 笔 · 共 <b class="c-out" id="home-out-total">0.00</b></span>
+        </div>
+        <div class="home-rank" id="home-out-rank"></div>
+        <button class="card-more" id="home-out-more">查看全部报表<span data-icon="chevron-right" aria-hidden="true"></span></button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">本月分类收入
+          <span class="ct-meta"><b id="home-in-count">0</b> 笔 · 共 <b class="c-in" id="home-in-total">0.00</b></span>
+        </div>
+        <div class="home-rank income" id="home-in-rank"></div>
+      </div>
+    </section>
+
+    <!-- ============ 流水 ============ -->
+    <section class="screen" id="screen-records">
+      <header class="page-head">
+        <h2>流水</h2>
+      </header>
+
+      <div class="receipt">
+        <div class="rc-top">
+          <span class="rc-label">今日支出（元）</span>
+          <button class="eye-btn ink" id="privacy-toggle-2" aria-label="隐藏金额"><span data-icon="eye" aria-hidden="true"></span></button>
+        </div>
+        <div class="rc-amount" id="rec-today-out">0.00</div>
+        <div class="rc-perf"><i></i><span></span><i></i></div>
+        <div class="rc-row">
+          <div class="rc-cell"><span id="rec-out-label">本月支出（元）</span><b class="c-out" id="rec-month-out">0.00</b></div>
+          <div class="rc-cell"><span id="rec-in-label">本月收入（元）</span><b class="c-in" id="rec-month-in">0.00</b></div>
+        </div>
+        <div class="rc-foot"><span class="rc-barcode" aria-hidden="true"></span><small>JIANZHANG · DAILY LEDGER</small></div>
+      </div>
+
+      <div class="rec-tools">
+        <div class="rec-month-row">
+          <button class="circ-btn" data-month="-1" aria-label="上个月"><span data-icon="chevron-left" aria-hidden="true"></span></button>
+          <span class="rm-label" id="rec-month-label">2026年12月</span>
+          <button class="circ-btn" data-month="1" aria-label="下个月"><span data-icon="chevron-right" aria-hidden="true"></span></button>
+          <button class="sort-btn" id="sort-btn" title="切换排序">
+            <span data-icon="sort" aria-hidden="true"></span><span id="sort-label">最新</span>
+          </button>
+        </div>
+        <div class="search-box">
+          <span data-icon="search" aria-hidden="true"></span>
+          <input id="search-input" type="search" placeholder="搜索备注或分类…" autocomplete="off">
+        </div>
+        <div class="chip-row" id="chip-row">
+          <button class="chip active" data-type="all">全部</button>
+          <button class="chip" data-type="expense">支出</button>
+          <button class="chip" data-type="income">收入</button>
+          <button class="chip chip-cat hidden" id="chip-cat"></button>
+        </div>
+      </div>
+
+      <div class="bill-list" id="bill-list"></div>
+      <div class="list-empty hidden" id="list-empty">
+        <div class="empty-art" data-empty-art></div>
+        <p>这个月还没有符合条件的账单</p>
+        <button class="btn-primary" id="empty-add">记一笔</button>
+      </div>
+    </section>
+
+    <!-- ============ 报表 ============ -->
+    <section class="screen" id="screen-reports">
+      <header class="page-head">
+        <h2>收支报表</h2>
+      </header>
+
+      <div class="rpt-seg" id="rpt-tabs">
+        <span class="rpt-thumb" id="rpt-ink"></span>
+        <button class="rpt-tab active" data-rm="week">周报</button>
+        <button class="rpt-tab" data-rm="month">月报</button>
+        <button class="rpt-tab" data-rm="year">年报</button>
+      </div>
+
+      <div class="rpt-bar">
+        <div class="rpt-period">
+          <button class="circ-btn" id="rpt-prev" aria-label="上一期"><span data-icon="chevron-left" aria-hidden="true"></span></button>
+          <span class="rp-label" id="rpt-label">—</span>
+          <button class="circ-btn" id="rpt-next" aria-label="下一期"><span data-icon="chevron-right" aria-hidden="true"></span></button>
+        </div>
+        <div class="rpt-type-pill" id="rpt-type">
+          <button class="active" data-rt="expense">支出</button>
+          <button data-rt="income">收入</button>
+        </div>
+      </div>
+
+      <div class="card stat-grid">
+        <div class="sg-cell"><span class="sg-label" id="sg-total-label">本周支出（元）</span><b class="sg-value" id="rpt-total">0.00</b></div>
+        <div class="sg-cell"><span class="sg-label" id="sg-avg-label">日均支出（元）</span><b class="sg-value" id="rpt-avg">0.00</b></div>
+        <div class="sg-cell"><span class="sg-label" id="sg-delta-label">比上周支出（元）</span><b class="sg-value" id="rpt-delta">0.00</b></div>
+        <div class="sg-cell"><span class="sg-label">收支结余（元）</span><b class="sg-value" id="rpt-balance">0.00</b></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span id="rpt-trend-title">本周趋势</span><span class="card-sub" id="rpt-trend-sub"></span></div>
+        <div class="rpt-trend" id="rpt-trend"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">分类占比<span class="card-sub">点击分类可到流水筛选</span></div>
+        <div class="rpt-donut-row" id="rpt-donut-row">
+          <div class="donut-wrap">
+            <svg id="rpt-donut" viewBox="0 0 200 200" width="148" height="148"></svg>
+            <div class="donut-center">
+              <div class="dc-label" id="donut-label">总支出</div>
+              <div class="dc-value" id="donut-total">¥0</div>
+              <div class="dc-sub" id="donut-count">0 笔</div>
+            </div>
+          </div>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+        <div class="rank-list" id="rpt-rank"></div>
+      </div>
+    </section>
+
+    <!-- ============ 我的 ============ -->
+    <section class="screen" id="screen-me">
+      <header class="me-head">
+        <div class="me-avatar"><span data-cat-icon="manual" data-s="#e2653a" data-f="#ffd9c4"></span></div>
+        <div class="me-info">
+          <div class="me-name">简账用户</div>
+          <div class="me-sub" id="me-days">已坚持记账 0 天</div>
+        </div>
+      </header>
+
+      <div class="me-stats">
+        <div class="ms-item"><b id="me-count">0</b><span>累计笔数</span></div>
+        <div class="ms-item"><b id="me-months">0</b><span>记账月份</span></div>
+        <div class="ms-item"><b id="me-total-out">0</b><span>累计支出</span></div>
+      </div>
+
+      <div class="card heat-card">
+        <div class="card-title">记账热力<span class="card-sub">近 12 周 · 点按跳转月份</span></div>
+        <div class="heat-grid" id="heat-grid"></div>
+        <div class="heat-legend"><span>少</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>多</span></div>
+      </div>
+
+      <div class="card me-menu">
+        <button class="menu-item" id="menu-budget">
+          <span class="mi-icon" data-cat-icon="target" data-s="#4a7de0" data-f="#cfe0ff"></span>
+          <span class="mi-text">预算设置<small>总预算与分类预算</small></span>
+          <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+        <button class="menu-item" id="menu-export">
+          <span class="mi-icon" data-cat-icon="export" data-s="#3fa45b" data-f="#cdefd1"></span>
+          <span class="mi-text">导出账单 CSV<small>可用 Excel / WPS 打开</small></span>
+          <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+        <button class="menu-item" id="menu-manual">
+          <span class="mi-icon" data-cat-icon="manual" data-s="#2aa79b" data-f="#c6ece5"></span>
+          <span class="mi-text">功能手册<small>记账、左滑管理与隐私打码说明</small></span>
+          <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+        <button class="menu-item" id="menu-about">
+          <span class="mi-icon" data-cat-icon="medal" data-s="#e9932f" data-f="#ffe0c2"></span>
+          <span class="mi-text">关于简账<small>版本与本地存储说明</small></span>
+          <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+        <button class="menu-item" id="menu-reseed">
+          <span class="mi-icon" data-cat-icon="wallet" data-s="#2aa79b" data-f="#c6ece5"></span>
+          <span class="mi-text">恢复示例数据<small>重置为演示账单</small></span>
+          <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+        <button class="menu-item" id="menu-clear">
+          <span class="mi-icon" data-cat-icon="parcel" data-s="#e5484d" data-f="#ffd2d3"></span>
+          <span class="mi-text danger">清空所有数据<small>删除全部账单与预算</small></span>
+          <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="me-foot">简账 · 让每一笔都心中有数</p>
+    </section>
+  </main>
+
+  <!-- ============ 预算子页 ============ -->
+  <div class="subpage" id="budget-page" aria-hidden="true">
+    <header class="sub-head">
+      <button class="circ-btn" id="budget-back" aria-label="返回"><span data-icon="arrow-left" aria-hidden="true"></span></button>
+      <h2>预算</h2>
+      <span class="sub-month" id="budget-month-label"></span>
+    </header>
+    <div class="sub-body">
+      <div class="card budget-hero">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 160 160" width="150" height="150" id="budget-ring"></svg>
+          <div class="ring-center">
+            <div class="rc-label">剩余可用</div>
+            <div class="rc-value" id="budget-remain">¥0</div>
+          </div>
+        </div>
+        <div class="budget-meta">
+          <div class="bm-row"><span>总预算</span><b id="budget-total">¥0</b></div>
+          <div class="bm-row"><span>已支出</span><b id="budget-spent">¥0</b></div>
+          <div class="bm-row"><span>日均可用</span><b id="budget-daily">¥0</b></div>
+        </div>
+        <div class="pace-wrap">
+          <div class="pace-row"><span>时间进度</span><span class="pace-bar"><span id="pace-time"></span></span><b id="pace-time-pct">0%</b></div>
+          <div class="pace-row"><span>支出进度</span><span class="pace-bar"><span id="pace-spend"></span></span><b id="pace-spend-pct">0%</b></div>
+          <div class="pace-verdict" id="pace-verdict"></div>
+        </div>
+        <div class="budget-alert hidden" id="budget-alert"><span data-icon="alert" aria-hidden="true"></span>本月支出已超出总预算，注意控制节奏</div>
+        <button class="btn-ghost budget-edit-btn" id="edit-total-budget">调整总预算</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">分类预算<span class="card-sub" id="cat-alloc-sub">点击设置</span></div>
+        <div class="cat-budget-list" id="cat-budget-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 底部导航 ============ -->
+  <nav class="tabbar">
+    <button class="tab active" data-tab="home">
+      <span class="tab-ic" data-icon="home" aria-hidden="true"></span><span>首页</span>
+    </button>
+    <button class="tab" data-tab="records">
+      <span class="tab-ic" data-icon="receipt" aria-hidden="true"></span><span>流水</span>
+    </button>
+    <div class="tab-fab-slot">
+      <button class="fab" id="fab-add" aria-label="记一笔"><span data-icon="plus" aria-hidden="true"></span></button>
+      <span class="fab-label">记一笔</span>
+    </div>
+    <button class="tab" data-tab="reports">
+      <span class="tab-ic" data-icon="pie" aria-hidden="true"></span><span>报表</span>
+    </button>
+    <button class="tab" data-tab="me">
+      <span class="tab-ic" data-icon="user" aria-hidden="true"></span><span>我的</span>
+    </button>
+  </nav>
+
+  <!-- ============ 遮罩 ============ -->
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ============ 记账面板 ============ -->
+  <div class="sheet record-sheet" id="record-sheet">
+    <div class="sheet-grab"></div>
+    <div class="rs-head">
+      <div class="seg" id="type-seg">
+        <button class="seg-btn active" data-t="expense">支出</button>
+        <button class="seg-btn" data-t="income">收入</button>
+      </div>
+      <button class="sheet-close" id="rs-close" aria-label="关闭"><span data-icon="x" aria-hidden="true"></span></button>
+    </div>
+    <div class="cat-grid-wrap">
+      <div class="cat-grid" id="cat-grid"></div>
+    </div>
+    <div class="rs-dates" id="rs-dates">
+      <button class="date-chip active" data-d="0">今天</button>
+      <button class="date-chip" data-d="1">昨天</button>
+      <button class="date-chip" data-d="2">前天</button>
+      <label class="date-pill">
+        <span data-icon="calendar-day" aria-hidden="true"></span><input type="date" id="rs-date">
+      </label>
+    </div>
+    <div class="rs-meta">
+      <input class="note-input" id="rs-note" type="text" maxlength="30" placeholder="点击写备注…">
+    </div>
+    <div class="rs-suggest hidden" id="rs-suggest"></div>
+    <div class="amount-display">
+      <span class="ad-cur">¥</span><span class="ad-value" id="rs-amount">0</span>
+    </div>
+    <div class="keypad" id="keypad">
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="del" class="k-fn" aria-label="删除一位"><span data-icon="backspace" aria-hidden="true"></span></button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="done" class="k-done" id="k-done">完成</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k=".">.</button><button data-k="0">0</button>
+      <button data-k="again" class="k-fn k-again">再记</button>
+    </div>
+  </div>
+
+  <!-- ============ 账单详情 ============ -->
+  <div class="sheet detail-sheet" id="detail-sheet">
+    <div class="sheet-grab"></div>
+    <div class="ds-head">
+      <div class="ds-cat" id="ds-icon"></div>
+      <div class="ds-catname" id="ds-catname">餐饮</div>
+      <button class="sheet-close" id="ds-close" aria-label="关闭"><span data-icon="x" aria-hidden="true"></span></button>
+    </div>
+    <div class="ds-amount" id="ds-amount">-¥0.00</div>
+    <div class="ds-rows">
+      <div class="ds-row"><span>类型</span><b id="ds-type">支出</b></div>
+      <div class="ds-row"><span>日期</span><b id="ds-date">—</b></div>
+      <div class="ds-row"><span>备注</span><b id="ds-note">—</b></div>
+    </div>
+    <div class="ds-actions">
+      <button class="btn-danger-ghost" id="ds-delete">删除</button>
+      <button class="btn-ghost" id="ds-copy">再记一笔</button>
+      <button class="btn-primary" id="ds-edit">编辑</button>
+    </div>
+  </div>
+
+  <!-- ============ 预算编辑 ============ -->
+  <div class="sheet budget-sheet" id="budget-sheet">
+    <div class="sheet-grab"></div>
+    <div class="bs-head">
+      <div class="bs-title" id="bs-title">设置总预算</div>
+      <button class="sheet-close" id="bs-close" aria-label="关闭"><span data-icon="x" aria-hidden="true"></span></button>
+    </div>
+    <div class="bs-input-row">
+      <span>¥</span>
+      <input type="number" id="bs-input" min="0" step="100" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="bs-quick" id="bs-quick">
+      <button data-q="2000">2000</button>
+      <button data-q="3500">3500</button>
+      <button data-q="5000">5000</button>
+      <button data-q="8000">8000</button>
+    </div>
+    <p class="bs-tip">输入 0 表示取消该项预算</p>
+    <button class="btn-primary bs-save" id="bs-save">保存</button>
+  </div>
+
+  <!-- ============ 功能手册 ============ -->
+  <div class="sheet help-sheet" id="help-sheet">
+    <div class="sheet-grab"></div>
+    <div class="bs-head">
+      <div class="bs-title">功能手册</div>
+      <button class="sheet-close" id="help-close" aria-label="关闭"><span data-icon="x" aria-hidden="true"></span></button>
+    </div>
+    <div class="help-list">
+      <div class="help-item"><span class="hp-ic" data-icon="plus" aria-hidden="true"></span><div><b>记一笔</b><p>点底部蜜桃圆钮，选分类、输金额，「再记」可连续记账。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="pointer" aria-hidden="true"></span><div><b>管理账单</b><p>流水页点账单看详情；左滑露出编辑 / 删除，删除后可撤销。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="pie" aria-hidden="true"></span><div><b>收支报表</b><p>周报 / 月报 / 年报随意切换，点分类占比可钻取到流水。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="target" aria-hidden="true"></span><div><b>预算</b><p>设置总预算与分类预算，首页横幅实时提示剩余额度。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="eye" aria-hidden="true"></span><div><b>金额隐藏</b><p>点首页或流水页的眼睛图标，所有金额立即打码。</p></div></div>
+    </div>
+  </div>
+
+  <!-- ============ 确认对话框 ============ -->
+  <div class="confirm-box hidden" id="confirm-box">
+    <div class="cb-title" id="cb-title">确认操作</div>
+    <div class="cb-text" id="cb-text"></div>
+    <div class="cb-actions">
+      <button class="btn-ghost" id="cb-cancel">取消</button>
+      <button class="btn-danger" id="cb-ok">确认</button>
+    </div>
+  </div>
+
+  <!-- ============ Toast ============ -->
+  <div class="toast hidden" id="toast">
+    <span id="toast-text"></span>
+    <button class="toast-undo hidden" id="toast-undo">撤销</button>
+  </div>
+</div>
+<script src="js/icons.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
