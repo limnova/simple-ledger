@@ -355,12 +355,7 @@ export function RecordsScreen() {
       catFilter && typeFilter !== 'all' ? catOf(typeFilter, catFilter) : null;
 
     return (
-      <View>
-        {/* 页头 */}
-        <View style={[styles.pageHead, { paddingTop: insets.top + 12 }]}>
-          <Text style={styles.pageTitle}>流水</Text>
-        </View>
-
+      <View style={{ paddingTop: insets.top + 12 }}>
         {/* 今日小票卡 */}
         <View style={styles.receiptOuter}>
           <View style={styles.receipt}>
@@ -588,17 +583,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
-  },
-  pageHead: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  pageTitle: {
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-    lineHeight: 25,
   },
   receiptOuter: {
     marginHorizontal: 16,

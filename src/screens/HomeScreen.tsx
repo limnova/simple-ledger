@@ -253,8 +253,8 @@ export function HomeScreen() {
             style={StyleSheet.absoluteFill}
           />
           <LinearGradient
-            colors={['rgba(44, 30, 22, 0)', 'rgba(44, 30, 22, 0.16)', 'rgba(44, 30, 22, 0.52)']}
-            locations={[0.55, 0.78, 1]}
+            colors={['rgba(44, 30, 22, 0)', 'rgba(44, 30, 22, 0.22)', 'rgba(44, 30, 22, 0.64)']}
+            locations={[0.50, 0.76, 1]}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -446,7 +446,7 @@ export function HomeScreen() {
             </View>
             <MoneyText
               cents={stats.yearOut}
-              short
+              short={Math.abs(stats.yearOut) >= 1000000}
               style={styles.tileOut}
               maskColor={colors.expense}
               maskMinHeight={24}
@@ -455,7 +455,7 @@ export function HomeScreen() {
               <Text style={styles.tileInLabel}>收 </Text>
               <MoneyText
                 cents={stats.yearIn}
-                short
+                short={Math.abs(stats.yearIn) >= 1000000}
                 style={styles.tileInNum}
                 maskColor={colors.income}
                 maskDotSize={3.5}
@@ -744,7 +744,10 @@ const styles = StyleSheet.create({
   },
   ratioText: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.92)',
+    color: 'rgba(255, 255, 255, 0.96)',
+    textShadowColor: 'rgba(38, 24, 16, 0.65)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   banner: {
     flexDirection: 'row',

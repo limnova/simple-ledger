@@ -332,13 +332,9 @@ export function ReportsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
+          paddingTop: insets.top + 12,
           paddingBottom: layout.tabbarHeight + insets.bottom + 32,
         }}>
-        {/* 页头 */}
-        <View style={[styles.pageHead, { paddingTop: insets.top + 12 }]}>
-          <Text style={styles.pageTitle}>收支报表</Text>
-        </View>
-
         {/* 周报 / 月报 / 年报 胶囊分段器 */}
         <View
           style={[styles.segContainer, shadows.card]}
@@ -622,17 +618,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
-  },
-  pageHead: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  pageTitle: {
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-    lineHeight: 25,
   },
   segContainer: {
     marginHorizontal: 16,
