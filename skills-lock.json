@@ -1,10 +1,31 @@
 {
   "skills": {
+    "clean-code": {
+      "commit": "436074a61568d7805e94607bdedec4a73784a6da",
+      "computedHash": "05c09cd9475e281ef08ffcc11571c50e8cb5fabfa8d6bcdb96ab2d0dbb73a61e",
+      "skillPath": "clean-code/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "codebase-design": {
+      "commit": "58af1d77d729302e277e034758973e42561a63f8",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "creating-reanimated-animations": {
       "commit": "2cb99d6df0d501f61bace7fff48625878d2cbbdc",
       "computedHash": "a1d0dc282cbe06df02d90b87e12188e07528942cd10b733905f3611ac30c8e86",
       "skillPath": "plugins/creating-reanimated-animations/skills/creating-reanimated-animations/SKILL.md",
       "source": "estevg/skills",
+      "sourceType": "github"
+    },
+    "improve-codebase-architecture": {
+      "commit": "58af1d77d729302e277e034758973e42561a63f8",
+      "computedHash": "f0820b18426a7d9a6c823a890988ba0ac70bf0fd596d30d7ef07c88558728c23",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "source": "mattpocock/skills",
       "sourceType": "github"
     },
     "react-native-best-practices": {
@@ -19,6 +40,13 @@
       "computedHash": "7c68186b107a625be4e3a71157b5ee88af843b3b5d48aab03363239134d4844c",
       "skillPath": "skills/react-navigation/SKILL.md",
       "source": "callstackincubator/agent-skills",
+      "sourceType": "github"
+    },
+    "refactoring-patterns": {
+      "commit": "436074a61568d7805e94607bdedec4a73784a6da",
+      "computedHash": "d6b31d50feaf66929da92cb5f8da61af60daf76b6f1e30860d46810a674bdf98",
+      "skillPath": "refactoring-patterns/SKILL.md",
+      "source": "wondelai/skills",
       "sourceType": "github"
     },
     "vercel-composition-patterns": {

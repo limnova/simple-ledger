@@ -44,3 +44,20 @@
   - `pnpm start` / `pnpm start:reset` — 启动 Metro（改完 Babel/Tailwind 配置后用 `start:reset` 清缓存）
   - `pnpm android` — 编译并安装 Android 应用
   - `pnpm link-assets` — 新增字体后重新链接到 Android / iOS
+
+## 4. 代码组织与模块化规范
+
+- **单文件体量控制**：页面（Screen）与业务组件建议控制在 **300 行以内**；单个组件超过 ~350 行或包含 3 个以上独立业务区块时，必须主动拆分（纯图标路径表、设计 Token、静态种子数据除外）。
+- **页面只做编排**：Screen 文件负责布局组合与导航串联；独立卡片/面板拆至同级 `components/`（如 `src/screens/home/` 或 `src/components/home/`），复杂的数据筛选/统计聚合逻辑抽离为自定义 Hook（`useXxxStats`）或 `src/utils/` 纯函数。
+- **避免过度碎片化**：拆分以“高内聚的业务区块或清晰的数据边界”为准，不为凑行数把简单 JSX 拆成无意义的薄封装。
+
+## 5. 编码必读 Skill 路由（按场景触发）
+
+涉及以下编码任务时，先读取对应的本地 Skill（`.agents/skills/`）再动手：
+
+- **常规新增/修改组件与页面**：`clean-code`、`vercel-react-native-skills`（组件变体或状态共享复杂时补读 `vercel-composition-patterns`）
+- **重构、拆分大文件、理顺模块边界**：`refactoring-patterns`、`codebase-design`
+- **列表/渲染性能排查与包体积优化**：`react-native-best-practices`、`vercel-react-best-practices`（仅参考通用 React/JS 规则，忽略 Next.js/SSR 条目）
+- **动画与手势交互**：`creating-reanimated-animations`
+- **导航、TabBar、弹窗与安全区**：`react-navigation`
+- **全库架构巡检（仅用户显式要求时）**：`improve-codebase-architecture`
