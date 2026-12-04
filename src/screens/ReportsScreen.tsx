@@ -23,10 +23,10 @@ import { DonutChart, type DonutSlice } from '../components/charts/DonutChart';
 import { LineChart } from '../components/charts/LineChart';
 import { YearBarChart } from '../components/charts/YearBarChart';
 import { CatIcon } from '../components/icons/CatIcon';
-import { EmptyArt } from '../components/icons/EmptyArt';
 import { AppPressable } from '../components/ui/AppPressable';
 import { Card } from '../components/ui/Card';
 import { CircleButton } from '../components/ui/CircleButton';
+import { EmptyState } from '../components/ui/EmptyState';
 import { AmountMask, MoneyText } from '../components/ui/MoneyText';
 import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
@@ -514,10 +514,13 @@ export function ReportsScreen() {
           </View>
 
           {reportData.count === 0 ? (
-            <View style={styles.trendEmpty}>
-              <EmptyArt size={96} />
-              <Text style={styles.trendEmptyText}>暂无记录~</Text>
-            </View>
+            <EmptyState
+              variant="chart"
+              artSize={88}
+              minHeight={184}
+              title={`这${mode === 'week' ? '周' : mode === 'month' ? '月' : '年'}暂无${typeWord}趋势`}
+              subtitle="有账单记录后将自动绘制走势图"
+            />
           ) : mode === 'year' ? (
             <YearBarChart
               monthlyValues={reportData.monthlyValues}
@@ -544,10 +547,13 @@ export function ReportsScreen() {
           </View>
 
           {reportData.rankRows.length === 0 ? (
-            <Text style={styles.rankEmpty}>
-              这个{mode === 'week' ? '周' : mode === 'month' ? '月' : '年'}还没有
-              {typeWord}记录
-            </Text>
+            <EmptyState
+              variant="category"
+              artSize={84}
+              minHeight={176}
+              title={`这${mode === 'week' ? '周' : mode === 'month' ? '月' : '年'}还没有${typeWord}记录`}
+              subtitle="分类占比环图与消费排行会展示在这里"
+            />
           ) : (
             <>
               <DonutChart
@@ -786,24 +792,6 @@ const styles = StyleSheet.create({
     color: colors.ink3,
   },
   cardSubNum: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  trendEmpty: {
-    height: 184,
-    marginTop: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  trendEmptyText: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  rankEmpty: {
-    paddingTop: 20,
-    paddingBottom: 8,
-    textAlign: 'center',
     fontSize: 12,
     color: colors.ink3,
   },

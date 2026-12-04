@@ -26,6 +26,7 @@ import { UiIcon } from '../components/icons/UiIcon';
 import { AppPressable } from '../components/ui/AppPressable';
 import { Card } from '../components/ui/Card';
 import { CircleButton } from '../components/ui/CircleButton';
+import { EmptyState } from '../components/ui/EmptyState';
 import { MoneyText } from '../components/ui/MoneyText';
 import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
@@ -95,6 +96,7 @@ export function HomeScreen() {
   const setReportType = useUiStore(s => s.setReportType);
   const setReportWeekStart = useUiStore(s => s.setReportWeekStart);
   const setReportYear = useUiStore(s => s.setReportYear);
+  const openRecordSheet = useUiStore(s => s.openRecordSheet);
   const showToast = useUiStore(s => s.showToast);
 
   // 英雄卡轻微 Ken Burns 呼吸缩放
@@ -466,15 +468,25 @@ export function HomeScreen() {
         {/* 本月每日支出折线图 */}
         <Card style={styles.sectionCard}>
           <Text style={styles.cardTitle}>本月每日支出统计</Text>
-          <LineChart
-            values={stats.daily}
-            labels={stats.dailyLabels}
-            color={colors.expense}
-            word="支出"
-            initialIndex={Math.max(0, now.getDate() - 1)}
-            avg={stats.dailyAvg}
-            idPrefix="home-line"
-          />
+          {stats.outCount === 0 ? (
+            <EmptyState
+              variant="chart"
+              artSize={86}
+              minHeight={184}
+              title="本月暂无支出趋势"
+              subtitle="记一笔后这里会呈现每日消费曲线"
+            />
+          ) : (
+            <LineChart
+              values={stats.daily}
+              labels={stats.dailyLabels}
+              color={colors.expense}
+              word="支出"
+              initialIndex={Math.max(0, now.getDate() - 1)}
+              avg={stats.dailyAvg}
+              idPrefix="home-line"
+            />
+          )}
         </Card>
 
         {/* 本月分类支出 */}
@@ -494,7 +506,15 @@ export function HomeScreen() {
           </View>
 
           {stats.outRank.length === 0 ? (
-            <Text style={styles.rankEmpty}>本月还没有支出记录，点底部圆钮记一笔</Text>
+            <EmptyState
+              variant="category"
+              artSize={80}
+              minHeight={172}
+              title="本月还没有支出记录"
+              subtitle="记下第一笔日常开销，分类排行会自动汇总"
+              actionLabel="记一笔"
+              onAction={() => openRecordSheet()}
+            />
           ) : (
             <View style={styles.rankList}>
               {stats.outRank.map((item, idx) => (
@@ -572,7 +592,13 @@ export function HomeScreen() {
           </View>
 
           {stats.inRank.length === 0 ? (
-            <Text style={styles.rankEmpty}>本月还没有收入记录</Text>
+            <EmptyState
+              variant="category"
+              artSize={80}
+              minHeight={164}
+              title="本月还没有收入记录"
+              subtitle="工资、奖金或兼职入账后会汇总在这里"
+            />
           ) : (
             <View style={styles.rankList}>
               {stats.inRank.map((item, idx) => (
@@ -914,13 +940,6 @@ const styles = StyleSheet.create({
   rankAmt: {
     fontSize: 18,
     color: colors.ink,
-  },
-  rankEmpty: {
-    paddingTop: 20,
-    paddingBottom: 8,
-    textAlign: 'center',
-    fontSize: 12,
-    color: colors.ink3,
   },
   cardMore: {
     marginTop: 8,

@@ -8,14 +8,13 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
-import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { EmptyArt } from '../components/icons/EmptyArt';
 import { UiIcon } from '../components/icons/UiIcon';
 import { SwipeableBillRow } from '../components/records/SwipeableBillRow';
 import { AppPressable } from '../components/ui/AppPressable';
 import { CircleButton } from '../components/ui/CircleButton';
+import { EmptyState } from '../components/ui/EmptyState';
 import { MoneyText } from '../components/ui/MoneyText';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useLedgerStore } from '../store/useLedgerStore';
@@ -538,27 +537,28 @@ export function RecordsScreen() {
     typeFilter,
   ]);
 
-  const listEmpty = useMemo(
-    () => (
-      <View style={styles.emptyWrap}>
-        <EmptyArt size={120} />
-        <Text style={styles.emptyText}>这个月还没有符合条件的账单</Text>
-        <AppPressable
-          onPress={() => openRecordSheet()}
-          style={styles.emptyBtn}
-          pressedStyle={{ opacity: 0.9 }}>
-          <LinearGradient
-            colors={[colors.peach1, colors.peach2]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.emptyBtnGrad}>
-            <Text style={styles.emptyBtnText}>记一笔</Text>
-          </LinearGradient>
-        </AppPressable>
+  const listEmpty = useMemo(() => {
+    const hasFilter =
+      search.trim().length > 0 || catFilter !== null || typeFilter !== 'all';
+    return (
+      <View style={styles.emptyCard}>
+        <EmptyState
+          variant="ledger"
+          artSize={88}
+          minHeight={192}
+          title={hasFilter ? '没有找到符合条件的账单' : '这个月还没有账单记录'}
+          subtitle={
+            hasFilter
+              ? '试试切换筛选条件或搜索其他关键词'
+              : '记下第一笔收支，让每一笔都心中有数'
+          }
+          actionLabel="记一笔"
+          actionStyle="soft"
+          onAction={() => openRecordSheet()}
+        />
       </View>
-    ),
-    [openRecordSheet],
-  );
+    );
+  }, [catFilter, openRecordSheet, search, typeFilter]);
 
   return (
     <PaperBg style={styles.screen}>
@@ -823,35 +823,11 @@ const styles = StyleSheet.create({
     color: colors.ink3,
     fontFamily: 'BarlowSemiCondensed-Medium',
   },
-  emptyWrap: {
-    alignItems: 'center',
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-  },
-  emptyText: {
-    fontSize: 12,
-    color: colors.ink3,
+  emptyCard: {
+    marginHorizontal: 16,
     marginTop: 4,
-    marginBottom: 16,
-  },
-  emptyBtn: {
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-    shadowColor: '#f08150',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  emptyBtnGrad: {
-    height: layout.buttonHeight,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '600',
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    ...shadows.card,
   },
 });
