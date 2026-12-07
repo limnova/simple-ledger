@@ -14,6 +14,7 @@ const QUICK_AMOUNTS = ['2000', '3500', '5000', '8000'];
 
 export function BudgetEditSheet() {
   const budgets = useLedgerStore(s => s.budgets);
+  const customCategories = useLedgerStore(s => s.customCategories);
   const setTotalBudget = useLedgerStore(s => s.setTotalBudget);
   const setCategoryBudget = useLedgerStore(s => s.setCategoryBudget);
 
@@ -35,7 +36,7 @@ export function BudgetEditSheet() {
   const title =
     !target || target === 'total'
       ? '设置月度总预算'
-      : `设置「${catOf('expense', target).name}」预算`;
+      : `设置「${catOf('expense', target, customCategories).name}」预算`;
 
   const handleSave = () => {
     if (!target) {

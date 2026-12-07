@@ -10,6 +10,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { useLedgerStore } from '../../store/useLedgerStore';
 import { colors, gestures, motion, radius } from '../../theme/tokens';
 import type { LedgerRecord } from '../../types/ledger';
 import { catOf } from '../../utils/ledger';
@@ -51,7 +52,8 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
   const startX = useSharedValue(0);
   const flashProgress = useSharedValue(0);
 
-  const cat = catOf(record.type, record.cat);
+  const customCategories = useLedgerStore(s => s.customCategories);
+  const cat = catOf(record.type, record.cat, customCategories);
   const isExpense = record.type === 'expense';
   const sign = isExpense ? '-' : '+';
   const amountColor = isExpense ? colors.expense : colors.income;

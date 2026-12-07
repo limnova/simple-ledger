@@ -15,6 +15,7 @@ import { BaseSheet } from './BaseSheet';
 export function DetailSheet() {
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
+  const customCategories = useLedgerStore(s => s.customCategories);
   const deleteRecord = useLedgerStore(s => s.deleteRecord);
   const restoreRecord = useLedgerStore(s => s.restoreRecord);
 
@@ -28,7 +29,7 @@ export function DetailSheet() {
     ? records.find(r => r.id === detailRecordId) ?? null
     : null;
 
-  const cat = record ? catOf(record.type, record.cat) : null;
+  const cat = record ? catOf(record.type, record.cat, customCategories) : null;
   const isIncome = record?.type === 'income';
   const amountColor = isIncome ? colors.income : colors.expense;
 
@@ -41,7 +42,7 @@ export function DetailSheet() {
     if (!removed) {
       return;
     }
-    const c = catOf(removed.record.type, removed.record.cat);
+    const c = catOf(removed.record.type, removed.record.cat, customCategories);
     const amtLabel = privacy ? MASK_TEXT : `¥${fmtMoney(removed.record.amount)}`;
     showToast(`已删除「${c.name} ${amtLabel}」`, {
       onUndo: () => {

@@ -30,6 +30,7 @@ export function RecordsScreen() {
 
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
+  const customCategories = useLedgerStore(s => s.customCategories);
   const togglePrivacy = useLedgerStore(s => s.togglePrivacy);
   const deleteRecord = useLedgerStore(s => s.deleteRecord);
   const restoreRecord = useLedgerStore(s => s.restoreRecord);
@@ -73,6 +74,7 @@ export function RecordsScreen() {
     catFilter,
     search,
     sort,
+    customCategories,
   });
   const { curMo, isCurMonth, todayOut, monthOut, monthIn, rows, activeCatMeta, hasActiveFilter } =
     listState;
@@ -112,7 +114,7 @@ export function RecordsScreen() {
       if (!removed) {
         return;
       }
-      const c = catOf(removed.record.type, removed.record.cat);
+      const c = catOf(removed.record.type, removed.record.cat, customCategories);
       const amtLabel = privacy ? MASK_TEXT : `¥${fmtMoney(removed.record.amount)}`;
       showToast(`已删除「${c.name} ${amtLabel}」`, {
         onUndo: () => {
@@ -122,7 +124,7 @@ export function RecordsScreen() {
         },
       });
     },
-    [deleteRecord, privacy, restoreRecord, setFlashRecordId, showToast],
+    [customCategories, deleteRecord, privacy, restoreRecord, setFlashRecordId, showToast],
   );
 
   const renderItem = useCallback(

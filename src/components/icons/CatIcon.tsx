@@ -1,30 +1,33 @@
 import React from 'react';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-export type CatIconKey =
-  | 'food'
-  | 'car'
-  | 'bag'
-  | 'house'
-  | 'gamepad'
-  | 'medical'
-  | 'book'
-  | 'gift'
-  | 'parcel'
-  | 'briefcase'
-  | 'medal'
-  | 'invest'
-  | 'clock'
-  | 'wallet-plus'
-  | 'target'
-  | 'pie'
-  | 'manual'
-  | 'export'
-  | 'gear'
-  | 'calendar'
-  | 'week'
-  | 'yen'
-  | 'wallet';
+export const CAT_ICON_KEYS = [
+  'food',
+  'car',
+  'bag',
+  'house',
+  'gamepad',
+  'medical',
+  'book',
+  'gift',
+  'parcel',
+  'briefcase',
+  'medal',
+  'invest',
+  'clock',
+  'wallet-plus',
+  'target',
+  'pie',
+  'manual',
+  'export',
+  'gear',
+  'calendar',
+  'week',
+  'yen',
+  'wallet',
+] as const;
+
+export type CatIconKey = (typeof CAT_ICON_KEYS)[number];
 
 export interface CatIconProps {
   name: string;

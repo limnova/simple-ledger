@@ -34,6 +34,7 @@ export function HomeScreen() {
   const records = useLedgerStore(s => s.records);
   const budgets = useLedgerStore(s => s.budgets);
   const privacy = useLedgerStore(s => s.privacy);
+  const customCategories = useLedgerStore(s => s.customCategories);
   const togglePrivacy = useLedgerStore(s => s.togglePrivacy);
 
   const drillToRecords = useUiStore(s => s.drillToRecords);
@@ -45,7 +46,7 @@ export function HomeScreen() {
   const openRecordSheet = useUiStore(s => s.openRecordSheet);
   const showToast = useUiStore(s => s.showToast);
 
-  const stats = useHomeStats(records, budgets);
+  const stats = useHomeStats(records, budgets, customCategories);
   const { curMo, today, nowYear, todayDayOfMonth, totalBudget, remainBudget, dailyAvail } =
     stats;
 

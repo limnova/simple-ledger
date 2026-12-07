@@ -31,6 +31,7 @@ export function ReportsScreen() {
 
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
+  const customCategories = useLedgerStore(s => s.customCategories);
 
   const mode = useUiStore(s => s.reportMode);
   const type = useUiStore(s => s.reportType);
@@ -56,6 +57,7 @@ export function ReportsScreen() {
       weekStart,
       month,
       year,
+      customCategories,
     });
 
   const handleChangeMode = (nextMode: ReportMode) => {

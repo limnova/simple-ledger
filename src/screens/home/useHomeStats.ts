@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { CategoryMeta } from '../../theme/tokens';
-import type { Budgets, LedgerRecord, RecordType } from '../../types/ledger';
+import type { Budgets, CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
 import {
   addDaysStr,
   catOf,
@@ -62,11 +62,12 @@ function buildCategoryRank(
   recs: readonly LedgerRecord[],
   type: RecordType,
   total: number,
+  customCategories?: CustomCategories,
   limit?: number,
 ): CategoryRankItem[] {
   const ranked = limit ? rankByCat(recs).slice(0, limit) : rankByCat(recs);
   return ranked.map(([key, val]) => ({
-    cat: catOf(type, key),
+    cat: catOf(type, key, customCategories),
     val,
     count: recs.filter(r => r.cat === key).length,
     pct: total > 0 ? (val / total) * 100 : 0,
@@ -76,6 +77,7 @@ function buildCategoryRank(
 export function useHomeStats(
   records: readonly LedgerRecord[],
   budgets: Budgets,
+  customCategories?: CustomCategories,
 ): HomeStats {
   const now = useMemo(() => new Date(), []);
   const today = todayStr();
@@ -163,10 +165,10 @@ export function useHomeStats(
       dailyAvg: out / Math.max(now.getDate(), 1),
       outCount: outRecs.length,
       inCount: inRecs.length,
-      outRank: buildCategoryRank(outRecs, 'expense', out, 5),
-      inRank: buildCategoryRank(inRecs, 'income', inc),
+      outRank: buildCategoryRank(outRecs, 'expense', out, customCategories, 5),
+      inRank: buildCategoryRank(inRecs, 'income', inc, customCategories),
     };
-  }, [curMo, now, records, today, yearStr]);
+  }, [curMo, customCategories, now, records, today, yearStr]);
 
   const totalBudget = budgets.total || 0;
   const remainBudget = totalBudget - stats.out;

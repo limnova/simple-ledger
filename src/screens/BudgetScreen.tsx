@@ -13,10 +13,11 @@ import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { categories, colors, layout, radius } from '../theme/tokens';
+import { colors, layout, radius } from '../theme/tokens';
 import {
   currentMonth,
   daysInMonth,
+  getCategoriesForType,
   monthLabel,
   monthRecords,
   sumByType,
@@ -29,6 +30,7 @@ export function BudgetScreen() {
   const records = useLedgerStore(s => s.records);
   const budgets = useLedgerStore(s => s.budgets);
   const privacy = useLedgerStore(s => s.privacy);
+  const customCategories = useLedgerStore(s => s.customCategories);
   const openBudgetSheet = useUiStore(s => s.openBudgetSheet);
 
   const curMo = currentMonth();
@@ -46,7 +48,8 @@ export function BudgetScreen() {
         cMap.set(r.cat, (cMap.get(r.cat) ?? 0) + r.amount);
       });
 
-    const sorted = [...categories.expense].sort((a, b) => {
+    const expenseCats = getCategoriesForType('expense', customCategories);
+    const sorted = [...expenseCats].sort((a, b) => {
       const ba = budgets.cats[a.key] ?? 0;
       const bb = budgets.cats[b.key] ?? 0;
       return Number(bb > 0) - Number(ba > 0) || bb - ba;
@@ -54,7 +57,7 @@ export function BudgetScreen() {
 
     const alloc = Object.values(budgets.cats).reduce((acc, v) => acc + v, 0);
     return { spent: sp, catSpent: cMap, sortedCats: sorted, allocTotal: alloc };
-  }, [budgets.cats, curMo, records]);
+  }, [budgets.cats, curMo, customCategories, records]);
 
   const total = budgets.total || 0;
   const remain = total - spent;

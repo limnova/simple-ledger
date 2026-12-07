@@ -29,6 +29,7 @@ export interface BaseSheetProps {
   children: React.ReactNode;
   avoidKeyboard?: boolean;
   maxHeightPct?: number;
+  zIndex?: number;
 }
 
 /**
@@ -40,6 +41,7 @@ export function BaseSheet({
   children,
   avoidKeyboard = false,
   maxHeightPct = 0.94,
+  zIndex = 60,
 }: BaseSheetProps) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
@@ -161,7 +163,7 @@ export function BaseSheet({
   );
 
   return (
-    <View style={styles.overlay} pointerEvents="box-none">
+    <View style={[styles.overlay, { zIndex }]} pointerEvents="box-none">
       <Animated.View style={[styles.scrim, scrimStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>

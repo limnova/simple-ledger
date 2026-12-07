@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { SortMode, TypeFilter } from '../../store/useUiStore';
 import type { CategoryMeta } from '../../theme/tokens';
-import type { LedgerRecord } from '../../types/ledger';
+import type { CustomCategories, LedgerRecord } from '../../types/ledger';
 import {
   catOf,
   currentMonth,
@@ -60,6 +60,7 @@ interface UseRecordsListParams {
   catFilter: string | null;
   search: string;
   sort: SortMode;
+  customCategories?: CustomCategories;
 }
 
 export interface UseRecordsListResult {
@@ -138,6 +139,7 @@ export function useRecordsList({
   catFilter,
   search,
   sort,
+  customCategories,
 }: UseRecordsListParams): UseRecordsListResult {
   const curMo = currentMonth();
   const today = todayStr();
@@ -166,7 +168,7 @@ export function useRecordsList({
       filtered = filtered.filter(
         r =>
           (r.note || '').toLowerCase().includes(q) ||
-          catOf(r.type, r.cat).name.includes(q),
+          catOf(r.type, r.cat, customCategories).name.includes(q),
       );
     }
 
@@ -182,10 +184,12 @@ export function useRecordsList({
       monthIn: mIn,
       rows: buildFlatRows(sorted, sort),
     };
-  }, [catFilter, month, records, search, sort, today, typeFilter]);
+  }, [catFilter, customCategories, month, records, search, sort, today, typeFilter]);
 
   const activeCatMeta =
-    catFilter && typeFilter !== 'all' ? catOf(typeFilter, catFilter) : null;
+    catFilter && typeFilter !== 'all'
+      ? catOf(typeFilter, catFilter, customCategories)
+      : null;
   const hasActiveFilter =
     search.trim().length > 0 || catFilter !== null || typeFilter !== 'all';
 

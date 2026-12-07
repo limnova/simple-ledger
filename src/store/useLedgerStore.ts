@@ -1,7 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Budgets, LedgerPersistedState, LedgerRecord } from '../types/ledger';
+import type { CategoryMeta } from '../theme/tokens';
+import type {
+  Budgets,
+  CustomCategories,
+  LedgerPersistedState,
+  LedgerRecord,
+  RecordType,
+} from '../types/ledger';
 import { DEFAULT_SEED_BUDGETS, generateSeedRecords } from '../utils/seed';
 
 export const STORAGE_KEY = 'jz-proto-v1';
@@ -11,6 +18,11 @@ interface LedgerActions {
   updateRecord: (id: string, patch: Partial<Omit<LedgerRecord, 'id'>>) => void;
   deleteRecord: (id: string) => { record: LedgerRecord; index: number } | undefined;
   restoreRecord: (record: LedgerRecord, index?: number) => void;
+  addCategory: (
+    type: RecordType,
+    input: Pick<CategoryMeta, 'name' | 'icon' | 'color' | 'fill'>,
+  ) => CategoryMeta;
+  deleteCategory: (type: RecordType, key: string) => void;
   setTotalBudget: (cents: number) => void;
   setCategoryBudget: (catKey: string, cents: number) => void;
   togglePrivacy: () => void;
@@ -27,12 +39,20 @@ function cloneDefaultBudgets(): Budgets {
   };
 }
 
+function emptyCustomCategories(): CustomCategories {
+  return {
+    expense: [],
+    income: [],
+  };
+}
+
 export const useLedgerStore = create<LedgerStore>()(
   persist(
     (set, get) => ({
       records: generateSeedRecords(),
       budgets: cloneDefaultBudgets(),
       privacy: false,
+      customCategories: emptyCustomCategories(),
 
       addRecord: input => {
         const record: LedgerRecord = {
@@ -76,6 +96,49 @@ export const useLedgerStore = create<LedgerStore>()(
           return { records: next };
         }),
 
+      addCategory: (type, input) => {
+        const created: CategoryMeta = {
+          key: `custom-${type}-${Date.now()}${Math.floor(Math.random() * 1e3)}`,
+          name: input.name.trim(),
+          icon: input.icon,
+          color: input.color,
+          fill: input.fill,
+          isCustom: true,
+        };
+        set(state => {
+          const prev = state.customCategories ?? emptyCustomCategories();
+          const list = prev[type] ?? [];
+          return {
+            customCategories: {
+              ...prev,
+              [type]: [...list, created],
+            },
+          };
+        });
+        return created;
+      },
+
+      deleteCategory: (type, key) =>
+        set(state => {
+          const prev = state.customCategories ?? emptyCustomCategories();
+          const list = prev[type] ?? [];
+          const nextList = list.filter(c => c.key !== key);
+          const nextBudgetsCats = { ...state.budgets.cats };
+          if (type === 'expense') {
+            delete nextBudgetsCats[key];
+          }
+          return {
+            customCategories: {
+              ...prev,
+              [type]: nextList,
+            },
+            budgets: {
+              ...state.budgets,
+              cats: nextBudgetsCats,
+            },
+          };
+        }),
+
       setTotalBudget: cents =>
         set(state => ({
           budgets: { ...state.budgets, total: Math.max(0, Math.round(cents)) },
@@ -105,6 +168,7 @@ export const useLedgerStore = create<LedgerStore>()(
         set({
           records: [],
           budgets: { total: 0, cats: {} },
+          customCategories: emptyCustomCategories(),
         }),
     }),
     {
@@ -114,6 +178,7 @@ export const useLedgerStore = create<LedgerStore>()(
         records: state.records,
         budgets: state.budgets,
         privacy: state.privacy,
+        customCategories: state.customCategories,
       }),
     },
   ),

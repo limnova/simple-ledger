@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import type { DonutSlice } from '../../components/charts/DonutChart';
 import type { ReportMode } from '../../store/useUiStore';
 import type { CategoryMeta } from '../../theme/tokens';
-import type { LedgerRecord, RecordType } from '../../types/ledger';
+import type { CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
 import {
   addDaysStr,
   catOf,
@@ -50,6 +50,7 @@ export interface UseReportDataParams {
   weekStart: string;
   month: YearMonth;
   year: number;
+  customCategories?: CustomCategories;
 }
 
 export interface UseReportDataResult {
@@ -135,21 +136,23 @@ export function getDrillTargetMonth(params: {
 function toDonutSlice(
   type: RecordType,
   [key, value]: [string, number],
+  customCategories?: CustomCategories,
 ): DonutSlice {
-  const c = catOf(type, key);
+  const c = catOf(type, key, customCategories);
   return { key, name: c.name, color: c.color, value };
 }
 
 function buildDonutSlices(
   ranked: Array<[string, number]>,
   type: RecordType,
+  customCategories?: CustomCategories,
 ): DonutSlice[] {
   if (ranked.length <= 6) {
-    return ranked.map(entry => toDonutSlice(type, entry));
+    return ranked.map(entry => toDonutSlice(type, entry, customCategories));
   }
   const restVal = ranked.slice(5).reduce((acc, [, v]) => acc + v, 0);
   return [
-    ...ranked.slice(0, 5).map(entry => toDonutSlice(type, entry)),
+    ...ranked.slice(0, 5).map(entry => toDonutSlice(type, entry, customCategories)),
     { key: '__rest', name: '其他', color: '#8a8794', value: restVal, isRest: true },
   ];
 }
@@ -184,6 +187,7 @@ export function useReportData({
   weekStart,
   month,
   year,
+  customCategories,
 }: UseReportDataParams): UseReportDataResult {
   const today = todayStr();
   const curMo = currentMonth();
@@ -254,9 +258,9 @@ export function useReportData({
     }
 
     const ranked = rankByCat(typed);
-    const donutSlices = buildDonutSlices(ranked, type);
+    const donutSlices = buildDonutSlices(ranked, type, customCategories);
     const rankRows: ReportRankRow[] = ranked.map(([key, val]) => ({
-      cat: catOf(type, key),
+      cat: catOf(type, key, customCategories),
       val,
       pct: total > 0 ? (val / total) * 100 : 0,
     }));
@@ -279,7 +283,7 @@ export function useReportData({
       donutSlices,
       rankRows,
     };
-  }, [curMo.m, curMo.y, curYear, mode, month, records, today, type, weekStart, year]);
+  }, [curMo.m, curMo.y, curYear, customCategories, mode, month, records, today, type, weekStart, year]);
 
   return {
     reportData,

@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { categories, type CategoryMeta } from '../theme/tokens';
-import type { LedgerRecord, RecordType } from '../types/ledger';
+import type { CustomCategories, LedgerRecord, RecordType } from '../types/ledger';
 
 export interface YearMonth {
   y: number;
@@ -11,9 +11,27 @@ export const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周�
 
 export const MASK_TEXT = '••••';
 
-export function catOf(type: RecordType, key: string): CategoryMeta {
-  const list = categories[type];
-  return list.find(c => c.key === key) ?? list[list.length - 1];
+export function getCategoriesForType(
+  type: RecordType,
+  customCategories?: CustomCategories,
+): CategoryMeta[] {
+  const builtIn = categories[type];
+  const custom = customCategories?.[type] ?? [];
+  return custom.length > 0 ? [...builtIn, ...custom] : [...builtIn];
+}
+
+export function catOf(
+  type: RecordType,
+  key: string,
+  customCategories?: CustomCategories,
+): CategoryMeta {
+  const builtIn = categories[type];
+  const custom = customCategories?.[type] ?? [];
+  return (
+    builtIn.find(c => c.key === key) ??
+    custom.find(c => c.key === key) ??
+    builtIn[builtIn.length - 1]
+  );
 }
 
 export function todayStr(): string {

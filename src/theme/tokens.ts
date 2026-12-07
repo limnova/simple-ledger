@@ -147,7 +147,26 @@ export interface CategoryMeta {
   icon: string;
   color: string;
   fill: string;
+  isCustom?: boolean;
 }
+
+export interface CategoryColorPreset {
+  color: string;
+  fill: string;
+}
+
+/** 自定义分类可选配色（1:1 复用内置分类色板） */
+export const categoryColorPresets: readonly CategoryColorPreset[] = [
+  { color: '#e2653a', fill: '#ffd9c4' },
+  { color: '#e9932f', fill: '#ffe0c2' },
+  { color: '#d4548c', fill: '#ffd3e6' },
+  { color: '#4a7de0', fill: '#cfe0ff' },
+  { color: '#9a6bde', fill: '#e6d9ff' },
+  { color: '#2fa47a', fill: '#c9f0dd' },
+  { color: '#2aa79b', fill: '#c6ece5' },
+  { color: '#e5484d', fill: '#ffd2d3' },
+  { color: '#8a8794', fill: '#e8e6ee' },
+];
 
 export const categories: {
   expense: readonly CategoryMeta[];

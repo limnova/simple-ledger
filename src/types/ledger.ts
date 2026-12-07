@@ -1,4 +1,11 @@
+import type { CategoryMeta } from '../theme/tokens';
+
 export type RecordType = 'expense' | 'income';
+
+export interface CustomCategories {
+  expense: CategoryMeta[];
+  income: CategoryMeta[];
+}
 
 export interface LedgerRecord {
   id: string;
@@ -24,4 +31,5 @@ export interface LedgerPersistedState {
   records: LedgerRecord[];
   budgets: Budgets;
   privacy: boolean;
+  customCategories: CustomCategories;
 }

@@ -43,6 +43,7 @@ export function MeScreen() {
   const insets = useSafeAreaInsets();
 
   const records = useLedgerStore(s => s.records);
+  const customCategories = useLedgerStore(s => s.customCategories);
   const resetToSeed = useLedgerStore(s => s.resetToSeed);
   const clearAll = useLedgerStore(s => s.clearAll);
 
@@ -105,7 +106,7 @@ export function MeScreen() {
           rows.push([
             r.date,
             r.type === 'expense' ? '支出' : '收入',
-            catOf(r.type, r.cat).name,
+            catOf(r.type, r.cat, customCategories).name,
             (r.amount / 100).toFixed(2),
             r.note || '',
           ]);
