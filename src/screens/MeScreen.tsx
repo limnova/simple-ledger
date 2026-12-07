@@ -21,7 +21,6 @@ import { colors, heatmapLevel, layout, radius, shadows } from '../theme/tokens';
 import {
   addDaysStr,
   catOf,
-  currentMonth,
   mondayOfStr,
   sumByType,
   todayStr,
@@ -44,13 +43,9 @@ export function MeScreen() {
 
   const records = useLedgerStore(s => s.records);
   const customCategories = useLedgerStore(s => s.customCategories);
-  const resetToSeed = useLedgerStore(s => s.resetToSeed);
-  const clearAll = useLedgerStore(s => s.clearAll);
 
   const drillToRecords = useUiStore(s => s.drillToRecords);
-  const setRecordsMonth = useUiStore(s => s.setRecordsMonth);
   const openHelpSheet = useUiStore(s => s.openHelpSheet);
-  const showConfirm = useUiStore(s => s.showConfirm);
   const showToast = useUiStore(s => s.showToast);
 
   const today = todayStr();
@@ -135,31 +130,6 @@ export function MeScreen() {
     } catch {
       showToast('导出失败，请稍后重试');
     }
-  };
-
-  const handleReseed = () => {
-    showConfirm({
-      title: '恢复示例数据',
-      text: '将丢弃当前所有账单与预算，恢复为演示数据。确定继续吗？',
-      confirmLabel: '确认恢复',
-      onConfirm: () => {
-        resetToSeed();
-        setRecordsMonth(currentMonth());
-        showToast('已恢复示例数据');
-      },
-    });
-  };
-
-  const handleClearAll = () => {
-    showConfirm({
-      title: '清空所有数据',
-      text: '将永久删除全部账单与预算设置，此操作无法撤销。确定清空吗？',
-      confirmLabel: '确认清空',
-      onConfirm: () => {
-        clearAll();
-        showToast('已清空，从第一笔开始吧');
-      },
-    });
   };
 
   return (
@@ -252,7 +222,7 @@ export function MeScreen() {
           </View>
         </Card>
 
-        {/* 菜单列表（安全排序，危险项置底） */}
+        {/* 菜单列表 */}
         <Card style={styles.menuCard}>
           <MenuItem
             icon="target"
@@ -284,29 +254,12 @@ export function MeScreen() {
             iconFill="#ffe0c2"
             title="关于简账"
             subtitle="版本与本地存储说明"
+            isLast
             onPress={() =>
-              showToast('简账 v0.3 · 设计规范 v3 · 数据仅保存在本机', {
+              showToast('简账 v1.0 · 数据仅保存在本机', {
                 duration: 3600,
               })
             }
-          />
-          <MenuItem
-            icon="wallet"
-            iconColor="#2aa79b"
-            iconFill="#c6ece5"
-            title="恢复示例数据"
-            subtitle="重置为演示账单"
-            onPress={handleReseed}
-          />
-          <MenuItem
-            icon="parcel"
-            iconColor="#e5484d"
-            iconFill="#ffd2d3"
-            title="清空所有数据"
-            subtitle="删除全部账单与预算"
-            danger
-            isLast
-            onPress={handleClearAll}
           />
         </Card>
 
@@ -322,7 +275,6 @@ interface MenuItemProps {
   iconFill: string;
   title: string;
   subtitle: string;
-  danger?: boolean;
   isLast?: boolean;
   onPress: () => void;
 }
@@ -333,7 +285,6 @@ function MenuItem({
   iconFill,
   title,
   subtitle,
-  danger = false,
   isLast = false,
   onPress,
 }: MenuItemProps) {
@@ -344,9 +295,7 @@ function MenuItem({
       pressedStyle={styles.menuItemPressed}>
       <CatIcon name={icon} color={iconColor} fill={iconFill} size={32} />
       <View style={styles.menuTextWrap}>
-        <Text style={[styles.menuTitle, danger && styles.menuTitleDanger]}>
-          {title}
-        </Text>
+        <Text style={styles.menuTitle}>{title}</Text>
         <Text style={styles.menuSubtitle}>{subtitle}</Text>
       </View>
       <UiIcon name="chevron-right" size={16} color={colors.ink3} />
@@ -495,9 +444,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.ink,
     lineHeight: 20,
-  },
-  menuTitleDanger: {
-    color: colors.danger,
   },
   menuSubtitle: {
     fontSize: 12,

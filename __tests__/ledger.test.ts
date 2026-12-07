@@ -1,7 +1,6 @@
 import { budgetState, colors, heatmapLevel } from '../src/theme/tokens';
 import { fmtMoney, fmtShort } from '../src/utils/format';
-import { catOf, rankByCat, sumByType } from '../src/utils/ledger';
-import { generateSeedRecords } from '../src/utils/seed';
+import { catOf, getCategoriesForType, rankByCat, sumByType } from '../src/utils/ledger';
 
 describe('简账格式化与核心计算', () => {
   test('fmtMoney 正确格式化分金额（含千分位与负数）', () => {
@@ -20,18 +19,15 @@ describe('简账格式化与核心计算', () => {
     expect(fmtShort(1500000)).toBe('1.5万');
   });
 
-  test('generateSeedRecords 生成确定性、合法的 12 个月账单数据', () => {
-    const fixedNow = new Date(2026, 11, 3, 17, 30, 0);
-    const a = generateSeedRecords(fixedNow);
-    const b = generateSeedRecords(fixedNow);
-    expect(a.length).toBeGreaterThan(200);
-    expect(a).toEqual(b);
-
-    for (const r of a) {
-      expect(Number.isInteger(r.amount)).toBe(true);
-      expect(r.amount).toBeGreaterThan(0);
-      expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
+  test('自定义分类查询与列表拼接正确', () => {
+    const custom = {
+      expense: [
+        { key: 'custom-coffee', name: '咖啡', icon: 'food', color: '#e2653a', fill: '#ffd9c4', isCustom: true },
+      ],
+      income: [],
+    };
+    expect(catOf('expense', 'custom-coffee', custom).name).toBe('咖啡');
+    expect(getCategoriesForType('expense', custom).some(c => c.key === 'custom-coffee')).toBe(true);
   });
 
   test('预算阈值色与热力图分档与设计规范一致', () => {

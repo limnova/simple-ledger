@@ -9,7 +9,6 @@ import type {
   LedgerRecord,
   RecordType,
 } from '../types/ledger';
-import { DEFAULT_SEED_BUDGETS, generateSeedRecords } from '../utils/seed';
 
 export const STORAGE_KEY = 'jz-proto-v1';
 
@@ -26,16 +25,14 @@ interface LedgerActions {
   setTotalBudget: (cents: number) => void;
   setCategoryBudget: (catKey: string, cents: number) => void;
   togglePrivacy: () => void;
-  resetToSeed: () => void;
-  clearAll: () => void;
 }
 
 export type LedgerStore = LedgerPersistedState & LedgerActions;
 
-function cloneDefaultBudgets(): Budgets {
+function emptyBudgets(): Budgets {
   return {
-    total: DEFAULT_SEED_BUDGETS.total,
-    cats: { ...DEFAULT_SEED_BUDGETS.cats },
+    total: 0,
+    cats: {},
   };
 }
 
@@ -49,8 +46,8 @@ function emptyCustomCategories(): CustomCategories {
 export const useLedgerStore = create<LedgerStore>()(
   persist(
     (set, get) => ({
-      records: generateSeedRecords(),
-      budgets: cloneDefaultBudgets(),
+      records: [],
+      budgets: emptyBudgets(),
       privacy: false,
       customCategories: emptyCustomCategories(),
 
@@ -157,19 +154,6 @@ export const useLedgerStore = create<LedgerStore>()(
         }),
 
       togglePrivacy: () => set(state => ({ privacy: !state.privacy })),
-
-      resetToSeed: () =>
-        set({
-          records: generateSeedRecords(),
-          budgets: cloneDefaultBudgets(),
-        }),
-
-      clearAll: () =>
-        set({
-          records: [],
-          budgets: { total: 0, cats: {} },
-          customCategories: emptyCustomCategories(),
-        }),
     }),
     {
       name: STORAGE_KEY,
