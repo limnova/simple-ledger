@@ -1,17 +1,16 @@
 import { useMemo } from 'react';
+import { useTodayKey } from '../../hooks/useTodayKey';
 import type { CategoryMeta } from '../../theme/tokens';
 import type { Budgets, CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
 import {
   addDaysStr,
   catOf,
-  currentMonth,
   daysInMonth,
   mondayOfStr,
   monthRecords,
   rangeRecords,
   rankByCat,
   sumByType,
-  todayStr,
   type YearMonth,
 } from '../../utils/ledger';
 
@@ -79,11 +78,10 @@ export function useHomeStats(
   budgets: Budgets,
   customCategories?: CustomCategories,
 ): HomeStats {
-  const now = useMemo(() => new Date(), []);
-  const today = todayStr();
-  const curMo = useMemo(() => currentMonth(), []);
-  const nowYear = now.getFullYear();
+  const { today, currentMo: curMo } = useTodayKey();
+  const nowYear = curMo.y;
   const yearStr = String(nowYear);
+  const todayDayOfMonth = Number(today.slice(8, 10)) || 1;
 
   const stats = useMemo(() => {
     const mRecs = monthRecords(records, curMo);
@@ -95,7 +93,7 @@ export function useHomeStats(
       inc > 0 ? `支出占收入 ${Math.round((out / inc) * 100)}%` : '本月暂无收入';
 
     const dim = daysInMonth(curMo);
-    const daysLeft = dim - now.getDate() + 1;
+    const daysLeft = dim - todayDayOfMonth + 1;
 
     // 今天 / 本周 / 本年
     const weekStart = mondayOfStr(today);
@@ -162,13 +160,13 @@ export function useHomeStats(
       },
       daily,
       dailyLabels,
-      dailyAvg: out / Math.max(now.getDate(), 1),
+      dailyAvg: out / Math.max(todayDayOfMonth, 1),
       outCount: outRecs.length,
       inCount: inRecs.length,
       outRank: buildCategoryRank(outRecs, 'expense', out, customCategories, 5),
       inRank: buildCategoryRank(inRecs, 'income', inc, customCategories),
     };
-  }, [curMo, customCategories, now, records, today, yearStr]);
+  }, [curMo, customCategories, records, today, todayDayOfMonth, yearStr]);
 
   const totalBudget = budgets.total || 0;
   const remainBudget = totalBudget - stats.out;
@@ -180,7 +178,7 @@ export function useHomeStats(
     curMo,
     today,
     nowYear,
-    todayDayOfMonth: now.getDate(),
+    todayDayOfMonth,
     ...stats,
     totalBudget,
     remainBudget,

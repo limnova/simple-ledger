@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -115,9 +116,13 @@ export function RecordMetaInputs({
         ) : null}
       </View>
 
-      {/* 历史常用备注推荐 */}
+      {/* 历史常用备注推荐（单行横向滑动，不挤占键盘空间） */}
       {suggestions.length > 0 ? (
-        <View style={styles.suggestRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.suggestRow}>
           {suggestions.map(s => (
             <AppPressable
               key={s}
@@ -127,7 +132,7 @@ export function RecordMetaInputs({
               <Text style={styles.suggestText}>{s}</Text>
             </AppPressable>
           ))}
-        </View>
+        </ScrollView>
       ) : null}
     </>
   );
@@ -210,10 +215,11 @@ const styles = StyleSheet.create({
   },
   suggestRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
     paddingTop: 6,
+    paddingBottom: 2,
   },
   suggestChip: {
     height: 28,

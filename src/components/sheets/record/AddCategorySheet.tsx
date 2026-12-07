@@ -28,8 +28,10 @@ import { BaseSheet } from '../BaseSheet';
 export interface AddCategorySheetProps {
   visible: boolean;
   type: RecordType;
+  editingCategory?: CategoryMeta | null;
   onClose: () => void;
   onCreated: (created: CategoryMeta) => void;
+  onUpdated?: (updated: CategoryMeta) => void;
 }
 
 const DEFAULT_ICON_BY_TYPE: Record<RecordType, CatIconKey> = {
@@ -40,11 +42,14 @@ const DEFAULT_ICON_BY_TYPE: Record<RecordType, CatIconKey> = {
 export function AddCategorySheet({
   visible,
   type,
+  editingCategory = null,
   onClose,
   onCreated,
+  onUpdated,
 }: AddCategorySheetProps) {
   const customCategories = useLedgerStore(s => s.customCategories);
   const addCategory = useLedgerStore(s => s.addCategory);
+  const updateCategory = useLedgerStore(s => s.updateCategory);
   const showToast = useUiStore(s => s.showToast);
 
   const [name, setName] = useState('');
@@ -55,10 +60,23 @@ export function AddCategorySheet({
     if (!visible) {
       return;
     }
+    if (editingCategory) {
+      setName(editingCategory.name);
+      const foundIdx = categoryColorPresets.findIndex(
+        p => p.color === editingCategory.color,
+      );
+      setColorIdx(foundIdx >= 0 ? foundIdx : 0);
+      setIcon(
+        (CAT_ICON_KEYS.includes(editingCategory.icon as CatIconKey)
+          ? editingCategory.icon
+          : DEFAULT_ICON_BY_TYPE[type]) as CatIconKey,
+      );
+      return;
+    }
     setName('');
     setColorIdx(type === 'expense' ? 0 : 1);
     setIcon(DEFAULT_ICON_BY_TYPE[type]);
-  }, [type, visible]);
+  }, [editingCategory, type, visible]);
 
   const preset = categoryColorPresets[colorIdx] ?? categoryColorPresets[0];
 
@@ -76,13 +94,37 @@ export function AddCategorySheet({
     }
 
     const existing = getCategoriesForType(type, customCategories);
-    if (existing.some(c => c.name === trimmed)) {
+    if (
+      existing.some(
+        c => c.name === trimmed && c.key !== editingCategory?.key,
+      )
+    ) {
       triggerHaptic('notificationWarning');
       showToast(`已有「${trimmed}」分类`);
       return;
     }
 
     triggerHaptic('notificationSuccess');
+    if (editingCategory) {
+      const updated: CategoryMeta = {
+        ...editingCategory,
+        name: trimmed,
+        icon,
+        color: preset.color,
+        fill: preset.fill,
+      };
+      updateCategory(type, editingCategory.key, {
+        name: trimmed,
+        icon,
+        color: preset.color,
+        fill: preset.fill,
+      });
+      Keyboard.dismiss();
+      onUpdated?.(updated);
+      showToast(`已更新分类「${trimmed}」`);
+      return;
+    }
+
     const created = addCategory(type, {
       name: trimmed,
       icon,
@@ -91,14 +133,16 @@ export function AddCategorySheet({
     });
     Keyboard.dismiss();
     onCreated(created);
-    showToast(`已添加「${created.name}」· 长按可删除`);
+    showToast(`已添加「${created.name}」· 长按可管理`);
   };
 
   return (
     <BaseSheet visible={visible} onClose={handleClose} avoidKeyboard zIndex={70}>
       <View style={styles.head}>
         <Text style={styles.title}>
-          新增{type === 'expense' ? '支出' : '收入'}分类
+          {editingCategory
+            ? `编辑${type === 'expense' ? '支出' : '收入'}分类`
+            : `新增${type === 'expense' ? '支出' : '收入'}分类`}
         </Text>
         <CircleButton
           icon="x"

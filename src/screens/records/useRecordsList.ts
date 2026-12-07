@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
-import type { SortMode, TypeFilter } from '../../store/useUiStore';
+import { useTodayKey } from '../../hooks/useTodayKey';
+import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
 import type { CategoryMeta } from '../../theme/tokens';
 import type { CustomCategories, LedgerRecord } from '../../types/ledger';
 import {
   catOf,
-  currentMonth,
   dayLabel,
   monthRecords,
   sumByType,
-  todayStr,
   type YearMonth,
 } from '../../utils/ledger';
 
@@ -53,12 +52,15 @@ export function stepRecordsMonth(
   return { ok: true, month: { y, m } };
 }
 
-interface UseRecordsListParams {
+export interface ComputeRecordsListParams {
   records: readonly LedgerRecord[];
   month: YearMonth;
+  curMo: YearMonth;
+  today: string;
   typeFilter: TypeFilter;
   catFilter: string | null;
   search: string;
+  searchScope: SearchScope;
   sort: SortMode;
   customCategories?: CustomCategories;
 }
@@ -66,17 +68,39 @@ interface UseRecordsListParams {
 export interface UseRecordsListResult {
   curMo: YearMonth;
   isCurMonth: boolean;
+  isGlobalScope: boolean;
   todayOut: number;
   monthOut: number;
   monthIn: number;
+  matchedCount: number;
+  matchedOut: number;
+  matchedIn: number;
   rows: ListRowItem[];
   activeCatMeta: CategoryMeta | null;
   hasActiveFilter: boolean;
 }
 
+function formatGroupDateTitle(
+  dateStr: string,
+  curYear: number,
+  includeYear: boolean,
+): string {
+  const base = dayLabel(dateStr);
+  if (!includeYear) {
+    return base;
+  }
+  const y = Number(dateStr.slice(0, 4));
+  if (y && y !== curYear) {
+    return `${y}年 ${base}`;
+  }
+  return base;
+}
+
 function buildFlatRows(
   sorted: readonly LedgerRecord[],
   sort: SortMode,
+  curYear: number,
+  includeYear: boolean,
 ): ListRowItem[] {
   const flat: ListRowItem[] = [];
   if (sort === 'time') {
@@ -93,7 +117,7 @@ function buildFlatRows(
       flat.push({
         kind: 'header',
         key: `h-${date}`,
-        title: dayLabel(date),
+        title: formatGroupDateTitle(date, curYear, includeYear),
         dayOut: sumByType(items, 'expense'),
         dayIn: sumByType(items, 'income'),
       });
@@ -132,75 +156,130 @@ function buildFlatRows(
   return flat;
 }
 
-export function useRecordsList({
+export function computeRecordsList({
   records,
   month,
+  curMo,
+  today,
   typeFilter,
   catFilter,
   search,
+  searchScope,
   sort,
   customCategories,
-}: UseRecordsListParams): UseRecordsListResult {
-  const curMo = currentMonth();
-  const today = todayStr();
+}: ComputeRecordsListParams): UseRecordsListResult {
   const isCurMonth = month.y === curMo.y && month.m === curMo.m;
+  const isGlobalScope = searchScope === 'all';
 
-  const { todayOut, monthOut, monthIn, rows } = useMemo(() => {
-    const tOut = sumByType(
-      records.filter(r => r.date === today),
-      'expense',
+  const todayOut = sumByType(
+    records.filter(r => r.date === today),
+    'expense',
+  );
+  const mAll = monthRecords(records, month);
+  const monthOut = sumByType(mAll, 'expense');
+  const monthIn = sumByType(mAll, 'income');
+
+  let filtered: readonly LedgerRecord[] = isGlobalScope ? records : mAll;
+  if (typeFilter !== 'all') {
+    filtered = filtered.filter(r => r.type === typeFilter);
+  }
+  if (catFilter && typeFilter !== 'all') {
+    filtered = filtered.filter(
+      r => r.cat === catFilter && r.type === typeFilter,
     );
-    const mAll = monthRecords(records, month);
-    const mOut = sumByType(mAll, 'expense');
-    const mIn = sumByType(mAll, 'income');
-
-    let filtered = mAll;
-    if (typeFilter !== 'all') {
-      filtered = filtered.filter(r => r.type === typeFilter);
-    }
-    if (catFilter && typeFilter !== 'all') {
-      filtered = filtered.filter(
-        r => r.cat === catFilter && r.type === typeFilter,
-      );
-    }
-    const q = search.trim().toLowerCase();
-    if (q) {
-      filtered = filtered.filter(
-        r =>
-          (r.note || '').toLowerCase().includes(q) ||
-          catOf(r.type, r.cat, customCategories).name.includes(q),
-      );
-    }
-
-    const sorted = [...filtered].sort(
-      sort === 'time'
-        ? (a, b) => b.date.localeCompare(a.date) || b.ts - a.ts
-        : (a, b) => b.amount - a.amount,
+  }
+  const q = search.trim().toLowerCase();
+  if (q) {
+    filtered = filtered.filter(
+      r =>
+        (r.note || '').toLowerCase().includes(q) ||
+        catOf(r.type, r.cat, customCategories).name.toLowerCase().includes(q),
     );
+  }
 
-    return {
-      todayOut: tOut,
-      monthOut: mOut,
-      monthIn: mIn,
-      rows: buildFlatRows(sorted, sort),
-    };
-  }, [catFilter, customCategories, month, records, search, sort, today, typeFilter]);
+  const sorted = [...filtered].sort(
+    sort === 'time'
+      ? (a, b) => b.date.localeCompare(a.date) || b.ts - a.ts
+      : (a, b) => b.amount - a.amount,
+  );
+
+  const matchedOut = sumByType(sorted, 'expense');
+  const matchedIn = sumByType(sorted, 'income');
 
   const activeCatMeta =
     catFilter && typeFilter !== 'all'
       ? catOf(typeFilter, catFilter, customCategories)
       : null;
   const hasActiveFilter =
-    search.trim().length > 0 || catFilter !== null || typeFilter !== 'all';
+    search.trim().length > 0 ||
+    catFilter !== null ||
+    typeFilter !== 'all' ||
+    isGlobalScope;
 
   return {
     curMo,
     isCurMonth,
+    isGlobalScope,
     todayOut,
     monthOut,
     monthIn,
-    rows,
+    matchedCount: sorted.length,
+    matchedOut,
+    matchedIn,
+    rows: buildFlatRows(sorted, sort, curMo.y, isGlobalScope),
     activeCatMeta,
     hasActiveFilter,
   };
+}
+
+interface UseRecordsListParams {
+  records: readonly LedgerRecord[];
+  month: YearMonth;
+  typeFilter: TypeFilter;
+  catFilter: string | null;
+  search: string;
+  searchScope: SearchScope;
+  sort: SortMode;
+  customCategories?: CustomCategories;
+}
+
+export function useRecordsList({
+  records,
+  month,
+  typeFilter,
+  catFilter,
+  search,
+  searchScope,
+  sort,
+  customCategories,
+}: UseRecordsListParams): UseRecordsListResult {
+  const { today, currentMo: curMo } = useTodayKey();
+
+  return useMemo(
+    () =>
+      computeRecordsList({
+        records,
+        month,
+        curMo,
+        today,
+        typeFilter,
+        catFilter,
+        search,
+        searchScope,
+        sort,
+        customCategories,
+      }),
+    [
+      catFilter,
+      curMo,
+      customCategories,
+      month,
+      records,
+      search,
+      searchScope,
+      sort,
+      today,
+      typeFilter,
+    ],
+  );
 }

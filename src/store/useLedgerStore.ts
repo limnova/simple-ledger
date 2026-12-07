@@ -11,6 +11,9 @@ import type {
 } from '../types/ledger';
 
 export const STORAGE_KEY = 'jz-proto-v1';
+export const STORAGE_VERSION = 1;
+
+export type BackupImportMode = 'replace' | 'merge';
 
 interface LedgerActions {
   addRecord: (record: Omit<LedgerRecord, 'id' | 'ts'>) => LedgerRecord;
@@ -21,26 +24,82 @@ interface LedgerActions {
     type: RecordType,
     input: Pick<CategoryMeta, 'name' | 'icon' | 'color' | 'fill'>,
   ) => CategoryMeta;
-  deleteCategory: (type: RecordType, key: string) => void;
+  updateCategory: (
+    type: RecordType,
+    key: string,
+    patch: Partial<Pick<CategoryMeta, 'name' | 'icon' | 'color' | 'fill'>>,
+  ) => void;
+  moveCategory: (type: RecordType, key: string, direction: 'prev' | 'next') => void;
+  deleteCategory: (type: RecordType, key: string, migrateToCatKey?: string) => void;
   setTotalBudget: (cents: number) => void;
   setCategoryBudget: (catKey: string, cents: number) => void;
   togglePrivacy: () => void;
+  importBackup: (
+    data: LedgerPersistedState,
+    mode: BackupImportMode,
+  ) => { addedRecords: number; totalRecords: number };
+  setHasHydrated: (hydrated: boolean) => void;
 }
 
-export type LedgerStore = LedgerPersistedState & LedgerActions;
+export interface LedgerStore extends LedgerPersistedState, LedgerActions {
+  hasHydrated: boolean;
+}
 
-function emptyBudgets(): Budgets {
+export function emptyBudgets(): Budgets {
   return {
     total: 0,
     cats: {},
   };
 }
 
-function emptyCustomCategories(): CustomCategories {
+export function emptyCustomCategories(): CustomCategories {
   return {
     expense: [],
     income: [],
   };
+}
+
+export function migratePersistedState(
+  persisted: unknown,
+  _version: number,
+): LedgerPersistedState {
+  const raw = (persisted && typeof persisted === 'object' ? persisted : {}) as Partial<
+    LedgerPersistedState
+  >;
+  const rawBudgets = raw.budgets;
+  const rawCustom = raw.customCategories;
+
+  return {
+    records: Array.isArray(raw.records) ? raw.records : [],
+    budgets: {
+      total: typeof rawBudgets?.total === 'number' ? Math.max(0, Math.round(rawBudgets.total)) : 0,
+      cats:
+        rawBudgets?.cats && typeof rawBudgets.cats === 'object'
+          ? { ...rawBudgets.cats }
+          : {},
+    },
+    privacy: Boolean(raw.privacy),
+    customCategories: {
+      expense: Array.isArray(rawCustom?.expense) ? rawCustom.expense : [],
+      income: Array.isArray(rawCustom?.income) ? rawCustom.income : [],
+    },
+  };
+}
+
+function mergeCategories(
+  existing: CategoryMeta[],
+  incoming: CategoryMeta[],
+): CategoryMeta[] {
+  const seen = new Set(existing.map(c => c.key));
+  const merged = [...existing];
+  for (let i = 0; i < incoming.length; i++) {
+    const item = incoming[i];
+    if (!seen.has(item.key)) {
+      seen.add(item.key);
+      merged.push(item);
+    }
+  }
+  return merged;
 }
 
 export const useLedgerStore = create<LedgerStore>()(
@@ -50,6 +109,9 @@ export const useLedgerStore = create<LedgerStore>()(
       budgets: emptyBudgets(),
       privacy: false,
       customCategories: emptyCustomCategories(),
+      hasHydrated: false,
+
+      setHasHydrated: hydrated => set({ hasHydrated: hydrated }),
 
       addRecord: input => {
         const record: LedgerRecord = {
@@ -115,7 +177,50 @@ export const useLedgerStore = create<LedgerStore>()(
         return created;
       },
 
-      deleteCategory: (type, key) =>
+      updateCategory: (type, key, patch) =>
+        set(state => {
+          const prev = state.customCategories ?? emptyCustomCategories();
+          const list = prev[type] ?? [];
+          const nextList = list.map(item =>
+            item.key === key
+              ? {
+                  ...item,
+                  ...patch,
+                  name: patch.name !== undefined ? patch.name.trim() : item.name,
+                }
+              : item,
+          );
+          return {
+            customCategories: {
+              ...prev,
+              [type]: nextList,
+            },
+          };
+        }),
+
+      moveCategory: (type, key, direction) =>
+        set(state => {
+          const prev = state.customCategories ?? emptyCustomCategories();
+          const list = [...(prev[type] ?? [])];
+          const idx = list.findIndex(item => item.key === key);
+          if (idx < 0) {
+            return state;
+          }
+          const targetIdx = direction === 'prev' ? idx - 1 : idx + 1;
+          if (targetIdx < 0 || targetIdx >= list.length) {
+            return state;
+          }
+          const [moved] = list.splice(idx, 1);
+          list.splice(targetIdx, 0, moved);
+          return {
+            customCategories: {
+              ...prev,
+              [type]: list,
+            },
+          };
+        }),
+
+      deleteCategory: (type, key, migrateToCatKey) =>
         set(state => {
           const prev = state.customCategories ?? emptyCustomCategories();
           const list = prev[type] ?? [];
@@ -124,7 +229,16 @@ export const useLedgerStore = create<LedgerStore>()(
           if (type === 'expense') {
             delete nextBudgetsCats[key];
           }
+          const nextRecords =
+            migrateToCatKey && migrateToCatKey !== key
+              ? state.records.map(r =>
+                  r.type === type && r.cat === key
+                    ? { ...r, cat: migrateToCatKey }
+                    : r,
+                )
+              : state.records;
           return {
+            records: nextRecords,
             customCategories: {
               ...prev,
               [type]: nextList,
@@ -154,16 +268,77 @@ export const useLedgerStore = create<LedgerStore>()(
         }),
 
       togglePrivacy: () => set(state => ({ privacy: !state.privacy })),
+
+      importBackup: (data, mode) => {
+        if (mode === 'replace') {
+          set({
+            records: [...data.records],
+            budgets: {
+              total: data.budgets.total,
+              cats: { ...data.budgets.cats },
+            },
+            privacy: data.privacy,
+            customCategories: {
+              expense: [...data.customCategories.expense],
+              income: [...data.customCategories.income],
+            },
+          });
+          return {
+            addedRecords: data.records.length,
+            totalRecords: data.records.length,
+          };
+        }
+
+        const current = get();
+        const existingIds = new Set(current.records.map(r => r.id));
+        const newRecords = data.records.filter(r => !existingIds.has(r.id));
+        const mergedRecords = [...newRecords, ...current.records].sort(
+          (a, b) => b.date.localeCompare(a.date) || b.ts - a.ts,
+        );
+        const mergedCats: Record<string, number> = {
+          ...data.budgets.cats,
+          ...current.budgets.cats,
+        };
+        const mergedTotal =
+          current.budgets.total > 0 ? current.budgets.total : data.budgets.total;
+
+        set({
+          records: mergedRecords,
+          budgets: {
+            total: mergedTotal,
+            cats: mergedCats,
+          },
+          customCategories: {
+            expense: mergeCategories(
+              current.customCategories.expense,
+              data.customCategories.expense,
+            ),
+            income: mergeCategories(
+              current.customCategories.income,
+              data.customCategories.income,
+            ),
+          },
+        });
+        return {
+          addedRecords: newRecords.length,
+          totalRecords: mergedRecords.length,
+        };
+      },
     }),
     {
       name: STORAGE_KEY,
+      version: STORAGE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
+      migrate: migratePersistedState,
       partialize: state => ({
         records: state.records,
         budgets: state.budgets,
         privacy: state.privacy,
         customCategories: state.customCategories,
       }),
+      onRehydrateStorage: () => state => {
+        state?.setHasHydrated(true);
+      },
     },
   ),
 );

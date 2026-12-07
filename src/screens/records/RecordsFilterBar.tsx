@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { CircleButton } from '../../components/ui/CircleButton';
-import type { SortMode, TypeFilter } from '../../store/useUiStore';
+import { MoneyText } from '../../components/ui/MoneyText';
+import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
 import { colors, layout, radius, shadows } from '../../theme/tokens';
 import { monthLabel, type YearMonth } from '../../utils/ledger';
 
@@ -17,11 +18,16 @@ interface RecordsFilterBarProps {
   month: YearMonth;
   sort: SortMode;
   search: string;
+  searchScope: SearchScope;
   typeFilter: TypeFilter;
   activeCatName: string | null;
+  matchedCount: number;
+  matchedOut: number;
+  matchedIn: number;
   onShiftMonth: (delta: number) => void;
   onToggleSort: () => void;
   onChangeSearch: (value: string) => void;
+  onChangeSearchScope: (scope: SearchScope) => void;
   onChangeTypeFilter: (type: TypeFilter) => void;
   onClearCatFilter: () => void;
 }
@@ -30,30 +36,49 @@ export function RecordsFilterBar({
   month,
   sort,
   search,
+  searchScope,
   typeFilter,
   activeCatName,
+  matchedCount,
+  matchedOut,
+  matchedIn,
   onShiftMonth,
   onToggleSort,
   onChangeSearch,
+  onChangeSearchScope,
   onChangeTypeFilter,
   onClearCatFilter,
 }: RecordsFilterBarProps) {
+  const isGlobal = searchScope === 'all';
+
   return (
     <View style={styles.tools}>
       <View style={styles.monthRow}>
-        <CircleButton
-          icon="chevron-left"
-          variant="card"
-          accessibilityLabel="上个月"
-          onPress={() => onShiftMonth(-1)}
-        />
-        <Text style={styles.monthLabel}>{monthLabel(month)}</Text>
-        <CircleButton
-          icon="chevron-right"
-          variant="card"
-          accessibilityLabel="下个月"
-          onPress={() => onShiftMonth(1)}
-        />
+        {isGlobal ? (
+          <AppPressable
+            onPress={() => onChangeSearchScope('month')}
+            style={[styles.globalPill, shadows.card]}
+            pressedStyle={styles.pressedSoft}>
+            <Text style={styles.globalPillText}>全部时间 · 点此按月浏览</Text>
+          </AppPressable>
+        ) : (
+          <>
+            <CircleButton
+              icon="chevron-left"
+              variant="card"
+              accessibilityLabel="上个月"
+              onPress={() => onShiftMonth(-1)}
+            />
+            <Text style={styles.monthLabel}>{monthLabel(month)}</Text>
+            <CircleButton
+              icon="chevron-right"
+              variant="card"
+              accessibilityLabel="下个月"
+              onPress={() => onShiftMonth(1)}
+            />
+          </>
+        )}
+
         <AppPressable
           onPress={onToggleSort}
           style={[styles.sortBtn, shadows.card]}
@@ -68,7 +93,7 @@ export function RecordsFilterBar({
         <TextInput
           value={search}
           onChangeText={onChangeSearch}
-          placeholder="搜索备注或分类…"
+          placeholder={isGlobal ? '跨月搜索全部备注或分类…' : '搜索本月备注或分类…'}
           placeholderTextColor={colors.ink3}
           returnKeyType="search"
           style={styles.searchInput}
@@ -81,7 +106,51 @@ export function RecordsFilterBar({
             <UiIcon name="x" size={16} color={colors.ink3} />
           </Pressable>
         ) : null}
+        <Pressable
+          onPress={() => onChangeSearchScope(isGlobal ? 'month' : 'all')}
+          accessibilityLabel={isGlobal ? '切换为仅搜本月' : '切换为跨月搜索全部'}
+          style={[styles.scopeToggle, isGlobal && styles.scopeToggleActive]}>
+          <Text
+            style={[
+              styles.scopeToggleText,
+              isGlobal && styles.scopeToggleTextActive,
+            ]}>
+            {isGlobal ? '全部时间' : '仅本月'}
+          </Text>
+        </Pressable>
       </View>
+
+      {isGlobal ? (
+        <View style={styles.globalSummary}>
+          <Text style={styles.globalSummaryText}>
+            共 {matchedCount} 笔
+          </Text>
+          {matchedOut > 0 ? (
+            <View style={styles.summaryPart}>
+              <Text style={styles.globalSummaryText}> · 支 </Text>
+              <MoneyText
+                cents={matchedOut}
+                prefix="¥"
+                style={styles.summaryOutNum}
+                maskColor={colors.expense}
+                maskDotSize={3.5}
+              />
+            </View>
+          ) : null}
+          {matchedIn > 0 ? (
+            <View style={styles.summaryPart}>
+              <Text style={styles.globalSummaryText}> · 收 </Text>
+              <MoneyText
+                cents={matchedIn}
+                prefix="¥"
+                style={styles.summaryInNum}
+                maskColor={colors.income}
+                maskDotSize={3.5}
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.chipRow}>
         {TYPE_CHIPS.map(item => {
@@ -128,6 +197,19 @@ const styles = StyleSheet.create({
     minWidth: 104,
     textAlign: 'center',
   },
+  globalPill: {
+    height: layout.chipHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.peachBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  globalPillText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: colors.coral,
+  },
   sortBtn: {
     marginLeft: 'auto',
     flexDirection: 'row',
@@ -153,13 +235,56 @@ const styles = StyleSheet.create({
     height: layout.buttonHeight,
     backgroundColor: colors.card,
     borderRadius: radius.ctrl,
-    paddingHorizontal: 12,
+    paddingLeft: 12,
+    paddingRight: 8,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
     color: colors.ink,
     paddingVertical: 0,
+  },
+  scopeToggle: {
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scopeToggleActive: {
+    backgroundColor: colors.peachBg,
+  },
+  scopeToggleText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.ink2,
+  },
+  scopeToggleTextActive: {
+    color: colors.coral,
+  },
+  globalSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    paddingHorizontal: 4,
+    paddingTop: 8,
+  },
+  summaryPart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  globalSummaryText: {
+    fontSize: 12,
+    color: colors.ink3,
+  },
+  summaryOutNum: {
+    fontSize: 12,
+    color: colors.expense,
+  },
+  summaryInNum: {
+    fontSize: 12,
+    color: colors.income,
   },
   chipRow: {
     flexDirection: 'row',

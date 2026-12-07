@@ -5,6 +5,7 @@ import { currentMonth, mondayOfStr, type YearMonth } from '../utils/ledger';
 export type TypeFilter = 'all' | RecordType;
 export type SortMode = 'time' | 'amount';
 export type ReportMode = 'week' | 'month' | 'year';
+export type SearchScope = 'month' | 'all';
 
 export interface ToastState {
   id: number;
@@ -34,6 +35,7 @@ interface UiState {
   recordsTypeFilter: TypeFilter;
   recordsCatFilter: string | null;
   recordsSearch: string;
+  recordsSearchScope: SearchScope;
   recordsSort: SortMode;
   recordsScrollNonce: number;
   flashRecordId: string | null;
@@ -50,6 +52,7 @@ interface UiState {
   detailRecordId: string | null;
   budgetSheetTarget: string | null;
   helpSheetOpen: boolean;
+  backupSheetOpen: boolean;
   confirmDialog: ConfirmState | null;
   toast: ToastState | null;
 
@@ -58,6 +61,7 @@ interface UiState {
   setRecordsTypeFilter: (type: TypeFilter) => void;
   setRecordsCatFilter: (cat: string | null) => void;
   setRecordsSearch: (q: string) => void;
+  setRecordsSearchScope: (scope: SearchScope) => void;
   toggleRecordsSort: () => void;
   drillToRecords: (type: TypeFilter, cat: string | null, mo: YearMonth) => void;
   setFlashRecordId: (id: string | null) => void;
@@ -76,6 +80,8 @@ interface UiState {
   closeBudgetSheet: () => void;
   openHelpSheet: () => void;
   closeHelpSheet: () => void;
+  openBackupSheet: () => void;
+  closeBackupSheet: () => void;
   closeAllSheets: () => void;
 
   showConfirm: (confirm: ConfirmState) => void;
@@ -92,6 +98,7 @@ export const useUiStore = create<UiState>()(set => ({
   recordsTypeFilter: 'all',
   recordsCatFilter: null,
   recordsSearch: '',
+  recordsSearchScope: 'month',
   recordsSort: 'time',
   recordsScrollNonce: 0,
   flashRecordId: null,
@@ -106,6 +113,7 @@ export const useUiStore = create<UiState>()(set => ({
   detailRecordId: null,
   budgetSheetTarget: null,
   helpSheetOpen: false,
+  backupSheetOpen: false,
   confirmDialog: null,
   toast: null,
 
@@ -117,6 +125,7 @@ export const useUiStore = create<UiState>()(set => ({
     })),
   setRecordsCatFilter: cat => set({ recordsCatFilter: cat }),
   setRecordsSearch: q => set({ recordsSearch: q }),
+  setRecordsSearchScope: scope => set({ recordsSearchScope: scope }),
   toggleRecordsSort: () =>
     set(state => ({
       recordsSort: state.recordsSort === 'time' ? 'amount' : 'time',
@@ -127,6 +136,7 @@ export const useUiStore = create<UiState>()(set => ({
       recordsTypeFilter: type,
       recordsCatFilter: cat,
       recordsSearch: '',
+      recordsSearchScope: 'month',
       recordsScrollNonce: state.recordsScrollNonce + 1,
     })),
   setFlashRecordId: id => set({ flashRecordId: id }),
@@ -142,6 +152,7 @@ export const useUiStore = create<UiState>()(set => ({
       detailRecordId: null,
       budgetSheetTarget: null,
       helpSheetOpen: false,
+      backupSheetOpen: false,
       recordSheet: {
         open: true,
         mode: editRecord && !asCopy ? 'edit' : 'add',
@@ -159,6 +170,7 @@ export const useUiStore = create<UiState>()(set => ({
       recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
       budgetSheetTarget: null,
       helpSheetOpen: false,
+      backupSheetOpen: false,
       detailRecordId: id,
     }),
   closeDetailSheet: () => set({ detailRecordId: null }),
@@ -168,6 +180,7 @@ export const useUiStore = create<UiState>()(set => ({
       recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
       detailRecordId: null,
       helpSheetOpen: false,
+      backupSheetOpen: false,
       budgetSheetTarget: target,
     }),
   closeBudgetSheet: () => set({ budgetSheetTarget: null }),
@@ -177,9 +190,20 @@ export const useUiStore = create<UiState>()(set => ({
       recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
       detailRecordId: null,
       budgetSheetTarget: null,
+      backupSheetOpen: false,
       helpSheetOpen: true,
     }),
   closeHelpSheet: () => set({ helpSheetOpen: false }),
+
+  openBackupSheet: () =>
+    set({
+      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      detailRecordId: null,
+      budgetSheetTarget: null,
+      helpSheetOpen: false,
+      backupSheetOpen: true,
+    }),
+  closeBackupSheet: () => set({ backupSheetOpen: false }),
 
   closeAllSheets: () =>
     set({
@@ -187,6 +211,7 @@ export const useUiStore = create<UiState>()(set => ({
       detailRecordId: null,
       budgetSheetTarget: null,
       helpSheetOpen: false,
+      backupSheetOpen: false,
     }),
 
   showConfirm: confirm => set({ confirmDialog: confirm }),

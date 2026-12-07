@@ -39,6 +39,7 @@ export function RecordsScreen() {
   const typeFilter = useUiStore(s => s.recordsTypeFilter);
   const catFilter = useUiStore(s => s.recordsCatFilter);
   const search = useUiStore(s => s.recordsSearch);
+  const searchScope = useUiStore(s => s.recordsSearchScope);
   const sort = useUiStore(s => s.recordsSort);
   const scrollNonce = useUiStore(s => s.recordsScrollNonce);
   const flashRecordId = useUiStore(s => s.flashRecordId);
@@ -47,6 +48,7 @@ export function RecordsScreen() {
   const setRecordsTypeFilter = useUiStore(s => s.setRecordsTypeFilter);
   const setRecordsCatFilter = useUiStore(s => s.setRecordsCatFilter);
   const setRecordsSearch = useUiStore(s => s.setRecordsSearch);
+  const setRecordsSearchScope = useUiStore(s => s.setRecordsSearchScope);
   const toggleRecordsSort = useUiStore(s => s.toggleRecordsSort);
   const setFlashRecordId = useUiStore(s => s.setFlashRecordId);
   const openRecordSheet = useUiStore(s => s.openRecordSheet);
@@ -73,11 +75,23 @@ export function RecordsScreen() {
     typeFilter,
     catFilter,
     search,
+    searchScope,
     sort,
     customCategories,
   });
-  const { curMo, isCurMonth, todayOut, monthOut, monthIn, rows, activeCatMeta, hasActiveFilter } =
-    listState;
+  const {
+    curMo,
+    isCurMonth,
+    todayOut,
+    monthOut,
+    monthIn,
+    matchedCount,
+    matchedOut,
+    matchedIn,
+    rows,
+    activeCatMeta,
+    hasActiveFilter,
+  } = listState;
 
   const shiftMonth = useCallback(
     (delta: number) => {
@@ -201,19 +215,25 @@ export function RecordsScreen() {
           month={month}
           sort={sort}
           search={search}
+          searchScope={searchScope}
           typeFilter={typeFilter}
           activeCatName={activeCatMeta ? activeCatMeta.name : null}
+          matchedCount={matchedCount}
+          matchedOut={matchedOut}
+          matchedIn={matchedIn}
           onShiftMonth={shiftMonth}
           onToggleSort={toggleRecordsSort}
           onChangeSearch={setRecordsSearch}
+          onChangeSearchScope={setRecordsSearchScope}
           onChangeTypeFilter={setRecordsTypeFilter}
           onClearCatFilter={() => setRecordsCatFilter(null)}
         />
       </View>
     ),
     [
-      activeCatMeta, handleTogglePrivacy, insets.top, isCurMonth, month, monthIn,
-      monthOut, privacy, search, setRecordsCatFilter, setRecordsSearch,
+      activeCatMeta, handleTogglePrivacy, insets.top, isCurMonth, matchedCount,
+      matchedIn, matchedOut, month, monthIn, monthOut, privacy, search, searchScope,
+      setRecordsCatFilter, setRecordsSearch, setRecordsSearchScope,
       setRecordsTypeFilter, shiftMonth, sort, todayOut, toggleRecordsSort, typeFilter,
     ],
   );

@@ -32,15 +32,17 @@ function NumKey({ label, flex = 1, onPress }: NumKeyProps) {
 interface RecordKeypadProps {
   isReady: boolean;
   isEditMode: boolean;
+  hasOperator: boolean;
   onKeyPress: (key: string) => void;
 }
 
 export function RecordKeypad({
   isReady,
   isEditMode,
+  hasOperator,
   onKeyPress,
 }: RecordKeypadProps) {
-  const doneLabel = isEditMode ? '保存' : '完成';
+  const doneLabel = hasOperator ? '=' : isEditMode ? '保存' : '完成';
 
   return (
     <View style={styles.keypad}>
@@ -53,7 +55,26 @@ export function RecordKeypad({
           </View>
         ))}
         <View style={styles.keyRow}>
-          <NumKey label="0" flex={2.06} onPress={() => onKeyPress('0')} />
+          {isEditMode ? (
+            <AppPressable
+              accessibilityRole="button"
+              accessibilityLabel="清零"
+              onPress={() => onKeyPress('clear')}
+              style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
+              pressedStyle={styles.keyPressed}>
+              <Text style={styles.keyAgainText}>清零</Text>
+            </AppPressable>
+          ) : (
+            <AppPressable
+              accessibilityRole="button"
+              accessibilityLabel="再记一笔"
+              onPress={() => onKeyPress('again')}
+              style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
+              pressedStyle={styles.keyPressed}>
+              <Text style={styles.keyAgainText}>再记</Text>
+            </AppPressable>
+          )}
+          <NumKey label="0" flex={1} onPress={() => onKeyPress('0')} />
           <NumKey label="." flex={1} onPress={() => onKeyPress('.')} />
         </View>
       </View>
@@ -68,34 +89,54 @@ export function RecordKeypad({
           <UiIcon name="backspace" size={20} color={colors.ink} />
         </AppPressable>
 
+        {/* 加减运算快捷键 */}
+        <View style={styles.opRow}>
+          <AppPressable
+            accessibilityRole="button"
+            accessibilityLabel="加"
+            onPress={() => onKeyPress('+')}
+            style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
+            pressedStyle={styles.keyPressed}>
+            <NumText style={styles.keyOpText}>+</NumText>
+          </AppPressable>
+          <AppPressable
+            accessibilityRole="button"
+            accessibilityLabel="减"
+            onPress={() => onKeyPress('-')}
+            style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
+            pressedStyle={styles.keyPressed}>
+            <NumText style={styles.keyOpText}>−</NumText>
+          </AppPressable>
+        </View>
+
         <AppPressable
           accessibilityRole="button"
           accessibilityLabel={doneLabel}
           onPress={() => onKeyPress('done')}
-          style={[styles.keyDoneOuter, isReady && styles.keyDoneReadyShadow]}
+          style={[
+            styles.keyDoneOuter,
+            (isReady || hasOperator) && styles.keyDoneReadyShadow,
+          ]}
           pressedStyle={styles.keyDonePressed}>
-          {isReady ? (
+          {isReady || hasOperator ? (
             <LinearGradient
               colors={[colors.peach2, colors.coral]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.keyDoneInner}>
-              <Text style={styles.keyDoneTextReady}>{doneLabel}</Text>
+              <Text
+                style={[
+                  styles.keyDoneTextReady,
+                  hasOperator && styles.keyDoneEqualText,
+                ]}>
+                {doneLabel}
+              </Text>
             </LinearGradient>
           ) : (
             <View style={[styles.keyDoneInner, styles.keyDoneDisabled]}>
               <Text style={styles.keyDoneTextDisabled}>{doneLabel}</Text>
             </View>
           )}
-        </AppPressable>
-
-        <AppPressable
-          accessibilityRole="button"
-          accessibilityLabel="再记一笔"
-          onPress={() => onKeyPress('again')}
-          style={[styles.keyBase, styles.keyFn]}
-          pressedStyle={styles.keyPressed}>
-          <Text style={styles.keyAgainText}>再记</Text>
         </AppPressable>
       </View>
     </View>
@@ -123,6 +164,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
+  opRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  keyFlexOne: {
+    flex: 1,
+  },
   keyBase: {
     height: layout.keypadKeyHeight,
     borderRadius: radius.ctrl,
@@ -139,6 +187,10 @@ const styles = StyleSheet.create({
   },
   keyNumText: {
     fontSize: 24,
+    color: colors.ink,
+  },
+  keyOpText: {
+    fontSize: 22,
     color: colors.ink,
   },
   keyDoneOuter: {
@@ -169,13 +221,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#ffffff',
   },
+  keyDoneEqualText: {
+    fontSize: 24,
+  },
   keyDoneTextDisabled: {
     fontSize: 16,
     fontWeight: '600',
     color: colors.ink3,
   },
   keyAgainText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: colors.ink2,
   },

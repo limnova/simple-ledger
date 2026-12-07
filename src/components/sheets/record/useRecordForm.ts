@@ -3,44 +3,70 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, type TextInput } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
+import { useTodayKey } from '../../../hooks/useTodayKey';
 import { useLedgerStore } from '../../../store/useLedgerStore';
 import { useUiStore } from '../../../store/useUiStore';
 import { categories } from '../../../theme/tokens';
-import type { RecordType } from '../../../types/ledger';
+import type { LedgerRecord, RecordType } from '../../../types/ledger';
+import {
+  applyAmountKey,
+  centsToAmountStr,
+  evaluateAmountExpr,
+} from '../../../utils/amountExpr';
 import { fmtMoney } from '../../../utils/format';
 import { triggerHaptic } from '../../../utils/haptics';
-import { addDaysStr, MASK_TEXT, todayStr } from '../../../utils/ledger';
+import { addDaysStr, MASK_TEXT } from '../../../utils/ledger';
+
+export { applyAmountKey };
 
 export interface QuickDateOption {
   label: string;
   value: string;
 }
 
-export function applyAmountKey(prev: string, k: string): string {
-  if (/^\d$/.test(k)) {
-    const [intPart, decPart] = prev.split('.');
-    if (decPart !== undefined) {
-      return decPart.length < 2 ? prev + k : prev;
+/**
+ * 基于使用频次与最近使用时间排序，并按当前输入实时过滤备注推荐（最多 5 条）。
+ */
+export function buildNoteSuggestions(
+  records: readonly LedgerRecord[],
+  type: RecordType,
+  cat: string,
+  query: string,
+  limit = 5,
+): string[] {
+  const stats = new Map<string, { count: number; lastTs: number }>();
+  const trimmedQuery = query.trim().toLowerCase();
+
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    if (r.type !== type || r.cat !== cat) {
+      continue;
     }
-    if (intPart === '0') {
-      return k;
+    const cleanNote = r.note.trim();
+    if (!cleanNote) {
+      continue;
     }
-    if (intPart.length < 7) {
-      return prev + k;
+    if (trimmedQuery && !cleanNote.toLowerCase().includes(trimmedQuery)) {
+      continue;
     }
-    return prev;
+    if (trimmedQuery && cleanNote.toLowerCase() === trimmedQuery) {
+      continue;
+    }
+    const prev = stats.get(cleanNote);
+    if (prev) {
+      prev.count += 1;
+      if (r.ts > prev.lastTs) {
+        prev.lastTs = r.ts;
+      }
+    } else {
+      stats.set(cleanNote, { count: 1, lastTs: r.ts });
+    }
   }
-  if (k === '.') {
-    return prev.includes('.') ? prev : `${prev}.`;
-  }
-  if (k === 'del') {
-    let next = prev.length > 1 ? prev.slice(0, -1) : '0';
-    if (next.endsWith('.')) {
-      next = next.slice(0, -1) || '0';
-    }
-    return next;
-  }
-  return prev;
+
+  return [...stats.entries()]
+    .sort((a, b) => b[1].count - a[1].count || b[1].lastTs - a[1].lastTs)
+    .slice(0, limit)
+    .map(([text]) => text);
 }
 
 interface UseRecordFormOptions {
@@ -48,6 +74,7 @@ interface UseRecordFormOptions {
 }
 
 export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
+  const { today } = useTodayKey();
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
   const addRecord = useLedgerStore(s => s.addRecord);
@@ -61,7 +88,7 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
 
   const [type, setType] = useState<RecordType>('expense');
   const [cat, setCat] = useState<string>(categories.expense[0].key);
-  const [date, setDate] = useState<string>(todayStr());
+  const [date, setDate] = useState<string>(today);
   const [note, setNote] = useState<string>('');
   const [amountStr, setAmountStr] = useState<string>('0');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -85,29 +112,18 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
     const nextType: RecordType = rec ? rec.type : 'expense';
     setType(nextType);
     setCat(rec ? rec.cat : categories[nextType][0].key);
-    setAmountStr(rec ? String(rec.amount / 100).replace(/\.0+$/, '') : '0');
-    setDate(sheet.asCopy ? todayStr() : rec ? rec.date : todayStr());
+    setAmountStr(rec ? centsToAmountStr(rec.amount) : '0');
+    setDate(sheet.asCopy ? today : rec ? rec.date : today);
     setNote(rec ? rec.note || '' : '');
     setShowDatePicker(false);
     setIsNoteFocused(false);
-  }, [sheet]);
+  }, [sheet, today]);
 
-  // 历史常用备注推荐（最多 4 个）
-  const suggestions = useMemo(() => {
-    const seen = new Set<string>();
-    const list: string[] = [];
-    const sorted = [...records].sort((a, b) => b.ts - a.ts);
-    for (let i = 0; i < sorted.length && list.length < 4; i++) {
-      const r = sorted[i];
-      if (r.type === type && r.cat === cat && r.note && !seen.has(r.note)) {
-        seen.add(r.note);
-        list.push(r.note);
-      }
-    }
-    return list;
-  }, [cat, records, type]);
+  const suggestions = useMemo(
+    () => buildNoteSuggestions(records, type, cat, note, 5),
+    [cat, note, records, type],
+  );
 
-  const today = todayStr();
   const quickDates = useMemo<QuickDateOption[]>(
     () => [
       { label: '今天', value: today },
@@ -117,7 +133,10 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
     [today],
   );
 
-  const isReady = parseFloat(amountStr) > 0;
+  const exprEval = useMemo(() => evaluateAmountExpr(amountStr), [amountStr]);
+  const isReady = (exprEval.cents ?? 0) > 0;
+  const hasOperator = exprEval.hasOperator;
+  const previewCents = hasOperator ? exprEval.cents : null;
 
   const handleSwitchType = (nextType: RecordType) => {
     if (type === nextType) {
@@ -169,15 +188,14 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   };
 
   const commit = (keepOpen: boolean) => {
-    const val = parseFloat(amountStr);
-    if (!(val > 0)) {
+    const { cents } = evaluateAmountExpr(amountStr);
+    if (!cents || cents <= 0) {
       triggerHaptic('notificationWarning');
       onEmptyAmount();
       showToast('先输入金额哦');
       return;
     }
 
-    const cents = Math.round(val * 100);
     const trimmedNote = note.trim();
     const targetDate = date || today;
     const [y, m] = targetDate.split('-').map(Number);
@@ -223,6 +241,10 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   const handleKeyPress = (k: string) => {
     triggerHaptic('selection');
     if (k === 'done') {
+      if (hasOperator) {
+        setAmountStr(prev => applyAmountKey(prev, '='));
+        return;
+      }
       commit(false);
       return;
     }
@@ -240,6 +262,8 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
     date,
     note,
     amountStr,
+    hasOperator,
+    previewCents,
     showDatePicker,
     isNoteFocused,
     isReady,

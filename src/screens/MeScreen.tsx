@@ -1,11 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useCallback } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CachesDirectoryPath, writeFile } from '@dr.pogodin/react-native-fs';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import Share from 'react-native-share';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatIcon } from '../components/icons/CatIcon';
 import { UiIcon } from '../components/icons/UiIcon';
@@ -14,123 +12,60 @@ import { Card } from '../components/ui/Card';
 import { MoneyText } from '../components/ui/MoneyText';
 import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
+import { useTodayKey } from '../hooks/useTodayKey';
 import type { MainTabParamList, RootStackParamList } from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, heatmapLevel, layout, radius, shadows } from '../theme/tokens';
-import {
-  addDaysStr,
-  catOf,
-  mondayOfStr,
-  sumByType,
-  todayStr,
-} from '../utils/ledger';
+import { colors, layout, radius, shadows } from '../theme/tokens';
+import { exportRecordsCsv } from '../utils/exportData';
+import type { YearMonth } from '../utils/ledger';
+import { ActivityHeatmapCard } from './me/ActivityHeatmapCard';
+import { useMeStats } from './me/useMeStats';
 
 type MeNavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Me'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-interface HeatCellData {
-  date: string;
-  count: number;
-  isFuture: boolean;
-}
-
 export function MeScreen() {
   const navigation = useNavigation<MeNavProp>();
   const insets = useSafeAreaInsets();
+  const { today } = useTodayKey();
 
   const records = useLedgerStore(s => s.records);
   const customCategories = useLedgerStore(s => s.customCategories);
 
   const drillToRecords = useUiStore(s => s.drillToRecords);
   const openHelpSheet = useUiStore(s => s.openHelpSheet);
+  const openBackupSheet = useUiStore(s => s.openBackupSheet);
   const showToast = useUiStore(s => s.showToast);
 
-  const today = todayStr();
+  const { daysCount, monthsCount, totalOut, heatmapCols } = useMeStats(
+    records,
+    today,
+  );
 
-  const { daysCount, monthsCount, totalOut, heatmapCols } = useMemo(() => {
-    const daySet = new Set<string>();
-    const monthSet = new Set<string>();
-    const counts = new Map<string, number>();
+  const handleSelectHeatMonth = useCallback(
+    (mo: YearMonth) => {
+      drillToRecords('all', null, mo);
+      navigation.navigate('Records');
+    },
+    [drillToRecords, navigation],
+  );
 
-    for (let i = 0; i < records.length; i++) {
-      const r = records[i];
-      daySet.add(r.date);
-      monthSet.add(r.date.slice(0, 7));
-      counts.set(r.date, (counts.get(r.date) ?? 0) + 1);
-    }
-
-    const mon = mondayOfStr(today);
-    const start = addDaysStr(mon, -11 * 7);
-    const cols: HeatCellData[][] = [];
-
-    for (let w = 0; w < 12; w++) {
-      const col: HeatCellData[] = [];
-      for (let d = 0; d < 7; d++) {
-        const ds = addDaysStr(start, w * 7 + d);
-        col.push({
-          date: ds,
-          count: counts.get(ds) ?? 0,
-          isFuture: ds > today,
-        });
-      }
-      cols.push(col);
-    }
-
-    return {
-      daysCount: daySet.size,
-      monthsCount: monthSet.size,
-      totalOut: sumByType(records, 'expense'),
-      heatmapCols: cols,
-    };
-  }, [records, today]);
-
-  const handleExportCSV = async () => {
+  const handleExportCSV = useCallback(async () => {
     if (records.length === 0) {
       showToast('暂无账单可导出');
       return;
     }
 
     try {
-      const rows: string[][] = [['日期', '类型', '分类', '金额(元)', '备注']];
-      [...records]
-        .sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts)
-        .forEach(r => {
-          rows.push([
-            r.date,
-            r.type === 'expense' ? '支出' : '收入',
-            catOf(r.type, r.cat, customCategories).name,
-            (r.amount / 100).toFixed(2),
-            r.note || '',
-          ]);
-        });
-
-      const csv =
-        '\uFEFF' +
-        rows
-          .map(row =>
-            row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','),
-          )
-          .join('\r\n');
-
-      const filename = `简账账单_${today}.csv`;
-      const path = `${CachesDirectoryPath}/${filename}`;
-      await writeFile(path, csv, 'utf8');
-
-      await Share.open({
-        title: '导出简账账单',
-        url: `file://${path}`,
-        type: 'text/csv',
-        filename,
-        failOnCancel: false,
-      });
+      await exportRecordsCsv(records, customCategories, today);
       showToast(`已导出 ${records.length} 笔账单`);
     } catch {
       showToast('导出失败，请稍后重试');
     }
-  };
+  }, [customCategories, records, showToast, today]);
 
   return (
     <PaperBg style={styles.screen}>
@@ -175,52 +110,10 @@ export function MeScreen() {
         </View>
 
         {/* 12 周记账热力图 */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>记账热力</Text>
-            <Text style={styles.cardSub}>近 12 周 · 点按跳转月份</Text>
-          </View>
-
-          <View style={styles.heatGrid}>
-            {heatmapCols.map((col, wIdx) => (
-              <View key={wIdx} style={styles.heatCol}>
-                {col.map(cell => {
-                  if (cell.isFuture) {
-                    return <View key={cell.date} style={styles.heatCellFuture} />;
-                  }
-                  const lv = heatmapLevel(cell.count);
-                  return (
-                    <AppPressable
-                      key={cell.date}
-                      accessibilityLabel={`${cell.date} ${cell.count} 笔`}
-                      onPress={() => {
-                        const [y, m] = cell.date.split('-').map(Number);
-                        drillToRecords('all', null, { y, m });
-                        navigation.navigate('Records');
-                      }}
-                      style={[
-                        styles.heatCell,
-                        { backgroundColor: colors.heatmap[lv] },
-                      ]}
-                      pressedStyle={{ transform: [{ scale: 0.86 }] }}
-                    />
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.heatLegend}>
-            <Text style={styles.legendText}>少</Text>
-            {colors.heatmap.map((bg, i) => (
-              <View
-                key={i}
-                style={[styles.legendSwatch, { backgroundColor: bg }]}
-              />
-            ))}
-            <Text style={styles.legendText}>多</Text>
-          </View>
-        </Card>
+        <ActivityHeatmapCard
+          heatmapCols={heatmapCols}
+          onSelectMonth={handleSelectHeatMonth}
+        />
 
         {/* 菜单列表 */}
         <Card style={styles.menuCard}>
@@ -231,6 +124,14 @@ export function MeScreen() {
             title="预算设置"
             subtitle="总预算与分类预算"
             onPress={() => navigation.navigate('Budget')}
+          />
+          <MenuItem
+            icon="book"
+            iconColor="#8d5ae0"
+            iconFill="#e2d1fb"
+            title="备份与恢复"
+            subtitle="JSON 全量备份（含账单、预算与分类）"
+            onPress={openBackupSheet}
           />
           <MenuItem
             icon="export"
@@ -360,60 +261,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.ink3,
     marginTop: 2,
-  },
-  sectionCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  heatGrid: {
-    flexDirection: 'row',
-    gap: 5,
-    marginTop: 12,
-  },
-  heatCol: {
-    flex: 1,
-    gap: 5,
-  },
-  heatCell: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 5,
-  },
-  heatCellFuture: {
-    width: '100%',
-    aspectRatio: 1,
-    opacity: 0,
-  },
-  heatLegend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-    marginTop: 12,
-  },
-  legendText: {
-    fontSize: 11,
-    color: colors.ink3,
-  },
-  legendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 3,
   },
   menuCard: {
     marginHorizontal: 16,

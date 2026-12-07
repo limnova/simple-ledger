@@ -14,20 +14,20 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import { useUiStore } from '../../store/useUiStore';
 import {
-  categories,
   colors,
   layout,
   radius,
   type CategoryMeta,
 } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
+import { fmtMoney } from '../../utils/format';
 import { getCategoriesForType } from '../../utils/ledger';
 import { CircleButton } from '../ui/CircleButton';
 import { NumText } from '../ui/NumText';
 import { BaseSheet } from './BaseSheet';
 import { AddCategorySheet } from './record/AddCategorySheet';
+import { ManageCategorySheet } from './record/ManageCategorySheet';
 import { RecordCategoryGrid } from './record/RecordCategoryGrid';
 import { RecordKeypad } from './record/RecordKeypad';
 import { RecordMetaInputs } from './record/RecordMetaInputs';
@@ -39,11 +39,10 @@ export function RecordSheet() {
   const reducedMotion = useReducedMotion();
   const shakeX = useSharedValue(0);
   const [addCatOpen, setAddCatOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState<CategoryMeta | null>(null);
+  const [managingCat, setManagingCat] = useState<CategoryMeta | null>(null);
 
   const customCategories = useLedgerStore(s => s.customCategories);
-  const deleteCategory = useLedgerStore(s => s.deleteCategory);
-  const showConfirm = useUiStore(s => s.showConfirm);
-  const showToast = useUiStore(s => s.showToast);
 
   const shakeStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shakeX.value }],
@@ -67,34 +66,58 @@ export function RecordSheet() {
     [customCategories, form.type],
   );
 
+  // 确保管理面板始终读取最新分类元数据（编辑/排序后即时同步）
+  const liveManagingCat = useMemo(() => {
+    if (!managingCat) {
+      return null;
+    }
+    return (
+      (customCategories[form.type] ?? []).find(c => c.key === managingCat.key) ??
+      null
+    );
+  }, [customCategories, form.type, managingCat]);
+
   const handleOpenAddCat = () => {
     Keyboard.dismiss();
     form.setIsNoteFocused(false);
+    setEditingCat(null);
     setAddCatOpen(true);
   };
 
   const handleCategoryCreated = (created: CategoryMeta) => {
     setAddCatOpen(false);
+    setEditingCat(null);
     form.handleSelectCat(created.key);
   };
 
+  const handleCategoryUpdated = () => {
+    setAddCatOpen(false);
+    setEditingCat(null);
+  };
+
   const handleLongPressCustomCat = (target: CategoryMeta) => {
-    showConfirm({
-      title: `删除分类「${target.name}」`,
-      text: '删除后该分类不再可选，已有账单将保留并归入「其他」。确定删除吗？',
-      confirmLabel: '确认删除',
-      onConfirm: () => {
-        deleteCategory(form.type, target.key);
-        if (form.cat === target.key) {
-          form.handleSelectCat(categories[form.type][0].key);
-        }
-        showToast(`已删除分类「${target.name}」`);
-      },
-    });
+    Keyboard.dismiss();
+    form.setIsNoteFocused(false);
+    setManagingCat(target);
+  };
+
+  const handleEditFromManage = (target: CategoryMeta) => {
+    setManagingCat(null);
+    setEditingCat(target);
+    setAddCatOpen(true);
+  };
+
+  const handleDeletedFromManage = (deletedKey: string, fallbackKey: string) => {
+    setManagingCat(null);
+    if (form.cat === deletedKey) {
+      form.handleSelectCat(fallbackKey);
+    }
   };
 
   const handleCloseAll = () => {
     setAddCatOpen(false);
+    setEditingCat(null);
+    setManagingCat(null);
     form.handleCloseSheet();
   };
 
@@ -165,19 +188,32 @@ export function RecordSheet() {
           onSelectSuggestion={form.handleSelectSuggestion}
         />
 
-        {/* 金额显示 */}
+        {/* 金额显示（含表达式实时结果预览） */}
         <Animated.View style={[styles.amountDisplay, shakeStyle]}>
-          <NumText style={styles.amountCur}>¥</NumText>
-          <NumText style={styles.amountVal} numberOfLines={1}>
-            {form.amountStr}
-          </NumText>
+          {form.hasOperator && form.previewCents && form.previewCents > 0 ? (
+            <NumText style={styles.amountPreview} numberOfLines={1}>
+              = ¥{fmtMoney(form.previewCents)}
+            </NumText>
+          ) : null}
+          <View style={styles.amountMainRow}>
+            <NumText style={styles.amountCur}>¥</NumText>
+            <NumText
+              style={[
+                styles.amountVal,
+                form.hasOperator && styles.amountValExpr,
+              ]}
+              numberOfLines={1}>
+              {form.amountStr}
+            </NumText>
+          </View>
         </Animated.View>
 
-        {/* 4 行自绘键盘（输入备注时自动折叠避让系统输入法） */}
+        {/* 4 行自绘键盘（支持加减运算；输入备注时自动折叠避让系统输入法） */}
         {!form.isNoteFocused ? (
           <RecordKeypad
             isReady={form.isReady}
             isEditMode={form.sheet.mode === 'edit'}
+            hasOperator={form.hasOperator}
             onKeyPress={form.handleKeyPress}
           />
         ) : null}
@@ -186,8 +222,22 @@ export function RecordSheet() {
       <AddCategorySheet
         visible={form.sheet.open && addCatOpen}
         type={form.type}
-        onClose={() => setAddCatOpen(false)}
+        editingCategory={editingCat}
+        onClose={() => {
+          setAddCatOpen(false);
+          setEditingCat(null);
+        }}
         onCreated={handleCategoryCreated}
+        onUpdated={handleCategoryUpdated}
+      />
+
+      <ManageCategorySheet
+        visible={form.sheet.open && liveManagingCat !== null}
+        type={form.type}
+        target={liveManagingCat}
+        onClose={() => setManagingCat(null)}
+        onEdit={handleEditFromManage}
+        onDeleted={handleDeletedFromManage}
       />
     </>
   );
@@ -238,9 +288,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'flex-end',
-    gap: 4,
+    gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 8,
+  },
+  amountPreview: {
+    fontSize: 16,
+    color: colors.coral,
+  },
+  amountMainRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
   },
   amountCur: {
     fontSize: 20,
@@ -251,5 +310,8 @@ const styles = StyleSheet.create({
     lineHeight: 42,
     color: colors.ink,
     letterSpacing: 0.5,
+  },
+  amountValExpr: {
+    fontSize: 32,
   },
 });
