@@ -1,8 +1,10 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../../theme/tokens';
 import { cn } from '../../utils/cn';
+import { triggerHaptic } from '../../utils/haptics';
+import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
 import { NumText } from '../ui/NumText';
 
@@ -49,6 +51,11 @@ export function DonutChart({
     ? `${total > 0 ? ((activeSlice.value / total) * 100).toFixed(1) : '0.0'}% · 再点取消`
     : `${count} 笔`;
 
+  const handleSelect = (key: string) => {
+    triggerHaptic('selection');
+    onSelectKey(selectedKey === key ? null : key);
+  };
+
   return (
     <View className="flex-row items-center gap-s4 mt-s3">
       <View className="w-[148px] h-[148px] relative">
@@ -86,9 +93,7 @@ export function DonutChart({
                 originX={100}
                 originY={100}
                 onPress={
-                  slice.isRest
-                    ? undefined
-                    : () => onSelectKey(isSelected ? null : slice.key)
+                  slice.isRest ? undefined : () => handleSelect(slice.key)
                 }
               />
             );
@@ -119,14 +124,16 @@ export function DonutChart({
           const pct = total > 0 ? ((slice.value / total) * 100).toFixed(1) : '0.0';
           const isSelected = selectedKey === slice.key;
           return (
-            <Pressable
+            <AppPressable
               key={slice.key}
               disabled={slice.isRest}
-              onPress={() => onSelectKey(isSelected ? null : slice.key)}
+              onPress={() => handleSelect(slice.key)}
+              accessibilityState={{ selected: isSelected, disabled: slice.isRest }}
               className={cn(
                 'flex-row items-center gap-s2 py-[2px] px-s1 rounded-[6px]',
                 isSelected && 'bg-peach-bg',
-              )}>
+              )}
+              pressedClassName="opacity-80">
               <View
                 className="w-s2 h-s2 rounded-[2px]"
                 style={{ backgroundColor: slice.color }}
@@ -135,7 +142,7 @@ export function DonutChart({
                 {slice.name}
               </Text>
               <NumText className="text-[12px] text-ink">{pct}%</NumText>
-            </Pressable>
+            </AppPressable>
           );
         })}
       </View>

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -15,6 +15,7 @@ import { useLedgerStore } from '../../store/useLedgerStore';
 import { colors, gestures, motion } from '../../theme/tokens';
 import type { LedgerRecord } from '../../types/ledger';
 import { cn } from '../../utils/cn';
+import { triggerHaptic } from '../../utils/haptics';
 import { CatIcon } from '../icons/CatIcon';
 import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
@@ -79,23 +80,44 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRowImpl({
     }
   }, [flashProgress, isFlashing, reducedMotion]);
 
+  const handleEdit = () => {
+    triggerHaptic('selection');
+    onOpenChange(null);
+    onEdit(record);
+  };
+
+  const handleDelete = () => {
+    onOpenChange(null);
+    onDelete(record);
+  };
+
   const pan = Gesture.Pan()
     .activeOffsetX([-gestures.swipeIntentPx, gestures.swipeIntentPx])
     .failOffsetY([-10, 10])
     .onBegin(() => {
       startX.value = translateX.value;
+      // 开始滑动另一行时立即收起已展开的行
+      if (!isOpen) {
+        runOnJS(onOpenChange)(null);
+      }
     })
     .onUpdate(e => {
       const next = Math.max(OPEN_X, Math.min(0, startX.value + e.translationX));
       translateX.value = next;
     })
-    .onEnd(() => {
-      const shouldOpen = translateX.value < THRESHOLD;
+    .onEnd(e => {
+      // 快速甩动优先于位移阈值，让左滑/右滑更跟手
+      const shouldOpen =
+        e.velocityX < -500 ||
+        (e.velocityX <= 500 && translateX.value < THRESHOLD);
       const target = shouldOpen ? OPEN_X : 0;
       translateX.value = withTiming(target, {
         duration: motion.dur2,
         easing: Easing.bezier(0.32, 0.72, 0.28, 1),
       });
+      if (shouldOpen !== isOpen) {
+        runOnJS(triggerHaptic)('selection');
+      }
       if (shouldOpen) {
         runOnJS(onOpenChange)(record.id);
       } else if (isOpen) {
@@ -119,27 +141,24 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRowImpl({
         isLast && 'rounded-b-card mb-s3',
       )}>
       {/* 右侧左滑露出的编辑 / 删除操作 */}
-      <View className="absolute right-0 top-0 bottom-0 flex-row">
-        <Pressable
-          accessibilityRole="button"
+      <View
+        className="absolute right-0 top-0 bottom-0 flex-row"
+        accessibilityElementsHidden={!isOpen}
+        importantForAccessibility={isOpen ? 'yes' : 'no-hide-descendants'}>
+        <AppPressable
           accessibilityLabel={`编辑${cat.name}账单`}
           className="w-[66px] items-center justify-center bg-ink"
-          onPress={() => {
-            onOpenChange(null);
-            onEdit(record);
-          }}>
+          pressedClassName="opacity-85"
+          onPress={handleEdit}>
           <Text className="text-white text-[14px] font-medium">编辑</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+        </AppPressable>
+        <AppPressable
           accessibilityLabel={`删除${cat.name}账单`}
           className="w-[66px] items-center justify-center bg-danger"
-          onPress={() => {
-            onOpenChange(null);
-            onDelete(record);
-          }}>
+          pressedClassName="opacity-85"
+          onPress={handleDelete}>
           <Text className="text-white text-[14px] font-medium">删除</Text>
-        </Pressable>
+        </AppPressable>
       </View>
 
       <GestureDetector gesture={pan}>
@@ -149,6 +168,19 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRowImpl({
             style={[styles.flashOverlay, flashAnimStyle]}
           />
           <AppPressable
+            accessibilityHint="左滑可编辑或删除"
+            accessibilityState={{ expanded: isOpen }}
+            accessibilityActions={[
+              { name: 'edit', label: `编辑${cat.name}账单` },
+              { name: 'delete', label: `删除${cat.name}账单` },
+            ]}
+            onAccessibilityAction={event => {
+              if (event.nativeEvent.actionName === 'edit') {
+                handleEdit();
+              } else if (event.nativeEvent.actionName === 'delete') {
+                handleDelete();
+              }
+            }}
             onPress={() => {
               if (isOpen) {
                 onOpenChange(null);

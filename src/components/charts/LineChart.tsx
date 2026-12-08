@@ -13,6 +13,7 @@ import Svg, {
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { colors } from '../../theme/tokens';
 import { fmtShort } from '../../utils/format';
+import { triggerHaptic } from '../../utils/haptics';
 import { MASK_TEXT } from '../../utils/ledger';
 import { MoneyText } from '../ui/MoneyText';
 
@@ -130,7 +131,10 @@ export function LineChart({
 
   const tapGesture = Gesture.Tap()
     .runOnJS(true)
-    .onEnd(e => selectAtX(e.x));
+    .onEnd(e => {
+      selectAtX(e.x);
+      triggerHaptic('selection');
+    });
 
   const composed = Gesture.Race(panGesture, tapGesture);
 

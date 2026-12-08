@@ -1,5 +1,5 @@
 import './global.css';
-import React from 'react';
+import React, { useState } from 'react';
 import { LogBox, StatusBar, StyleSheet, View } from 'react-native';
 
 LogBox.ignoreLogs(['ImageBackground is deprecated']);
@@ -33,6 +33,7 @@ const AppNavTheme = {
 
 function AppContent() {
   const hasHydrated = useLedgerStore(s => s.hasHydrated);
+  const [tabBarVisible, setTabBarVisible] = useState(true);
 
   if (!hasHydrated) {
     return <View style={styles.hydrationPlaceholder} />;
@@ -40,7 +41,12 @@ function AppContent() {
 
   return (
     <>
-      <NavigationContainer theme={AppNavTheme}>
+      <NavigationContainer
+        theme={AppNavTheme}
+        onStateChange={state => {
+          const topRoute = state?.routes[state.index]?.name;
+          setTabBarVisible(topRoute === 'MainTabs');
+        }}>
         <RootNavigator />
       </NavigationContainer>
 
@@ -51,7 +57,7 @@ function AppContent() {
       <BackupRestoreSheet />
       <HelpSheet />
       <ConfirmModal />
-      <ToastHost />
+      <ToastHost tabBarVisible={tabBarVisible} />
     </>
   );
 }

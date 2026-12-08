@@ -24,6 +24,7 @@ export function AppPressable({
   style,
   pressedClassName,
   pressedStyle,
+  accessibilityRole = 'button',
   onPressIn,
   onPressOut,
   ...rest
@@ -33,6 +34,7 @@ export function AppPressable({
   return (
     <Pressable
       {...rest}
+      accessibilityRole={accessibilityRole}
       className={cn(className, pressed && pressedClassName)}
       onPressIn={e => {
         setPressed(true);

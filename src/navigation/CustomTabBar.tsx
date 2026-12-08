@@ -1,5 +1,12 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import LinearGradient from 'react-native-linear-gradient';
 import Animated, {
@@ -61,13 +68,17 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
     };
 
     const onPress = () => {
+      Keyboard.dismiss();
       const event = navigation.emit({
         type: 'tabPress',
         target: route.key,
         canPreventDefault: true,
       });
-      if (!isFocused && !event.defaultPrevented) {
-        triggerHaptic('selection');
+      if (event.defaultPrevented) {
+        return;
+      }
+      triggerHaptic('selection');
+      if (!isFocused) {
         navigation.navigate(route.name);
       }
     };
@@ -124,6 +135,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
           accessibilityRole="button"
           accessibilityLabel="记一笔"
           onPress={() => {
+            Keyboard.dismiss();
             triggerHaptic('impactLight');
             openRecordSheet();
           }}

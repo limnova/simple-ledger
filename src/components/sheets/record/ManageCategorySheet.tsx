@@ -192,7 +192,8 @@ export function ManageCategorySheet({
                     className={cn(
                       'flex-row items-center gap-[6px] h-[34px] px-[10px] rounded-pill bg-card border border-line',
                       active && 'bg-peach-bg border-coral',
-                    )}>
+                    )}
+                    pressedClassName="opacity-85">
                     <CatIcon
                       name={c.icon}
                       color={c.color}

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineChart } from '../components/charts/LineChart';
@@ -14,6 +14,7 @@ import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore, type ReportMode } from '../store/useUiStore';
 import { colors, layout } from '../theme/tokens';
 import type { RecordType } from '../types/ledger';
+import { triggerHaptic } from '../utils/haptics';
 import { ReportCategoryCard } from './reports/ReportCategoryCard';
 import { ReportFilterBar } from './reports/ReportFilterBar';
 import { ReportStatGrid } from './reports/ReportStatGrid';
@@ -28,6 +29,8 @@ type ReportsNavProp = BottomTabNavigationProp<MainTabParamList, 'Reports'>;
 export function ReportsScreen() {
   const navigation = useNavigation<ReportsNavProp>();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef);
 
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
@@ -49,6 +52,11 @@ export function ReportsScreen() {
 
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
 
+  // 切换周期/报表模式/收支类型后回到顶部，避免停留在旧内容位置
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [mode, month, type, weekStart, year]);
+
   const { reportData, periodWord, typeWord, cmpWord, today, curMo, curYear } =
     useReportData({
       records,
@@ -61,11 +69,17 @@ export function ReportsScreen() {
     });
 
   const handleChangeMode = (nextMode: ReportMode) => {
+    if (nextMode !== mode) {
+      triggerHaptic('selection');
+    }
     setReportMode(nextMode);
     setSelectedCat(null);
   };
 
   const handleChangeType = (nextType: RecordType) => {
+    if (nextType !== type) {
+      triggerHaptic('selection');
+    }
     setReportType(nextType);
     setSelectedCat(null);
   };
@@ -82,9 +96,11 @@ export function ReportsScreen() {
       curYear,
     });
     if (!result.ok) {
+      triggerHaptic('notificationWarning');
       showToast(result.message);
       return;
     }
+    triggerHaptic('selection');
     if (result.kind === 'week') {
       setReportWeekStart(result.weekStart);
     } else if (result.kind === 'month') {
@@ -96,6 +112,7 @@ export function ReportsScreen() {
   };
 
   const handleDrillCategory = (catKey: string) => {
+    triggerHaptic('selection');
     const targetMo = getDrillTargetMonth({
       mode,
       month,
@@ -113,6 +130,7 @@ export function ReportsScreen() {
   return (
     <PaperBg>
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top + 12,

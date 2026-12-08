@@ -184,6 +184,8 @@ export function AddCategorySheet({
           return (
             <AppPressable
               key={c.color}
+              accessibilityLabel={`选择颜色 ${idx + 1}`}
+              accessibilityState={{ selected: active }}
               onPress={() => {
                 triggerHaptic('selection');
                 setColorIdx(idx);
@@ -207,7 +209,7 @@ export function AddCategorySheet({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
         <View className="flex-row flex-wrap">
-          {CAT_ICON_KEYS.map(key => {
+          {CAT_ICON_KEYS.map((key, keyIdx) => {
             const active = key === icon;
             const activeCircleStyle = active
               ? {
@@ -219,6 +221,8 @@ export function AddCategorySheet({
             return (
               <AppPressable
                 key={key}
+                accessibilityLabel={`选择图标 ${keyIdx + 1}`}
+                accessibilityState={{ selected: active }}
                 onPress={() => {
                   triggerHaptic('selection');
                   setIcon(key);

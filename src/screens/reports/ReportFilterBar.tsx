@@ -1,11 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Animated, {
   Easing,
@@ -14,6 +8,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { AppPressable } from '../../components/ui/AppPressable';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { NumText } from '../../components/ui/NumText';
 import type { ReportMode } from '../../store/useUiStore';
@@ -103,10 +98,13 @@ export function ReportFilterBar({
         {MODES.map(m => {
           const active = mode === m.key;
           return (
-            <Pressable
+            <AppPressable
               key={m.key}
               onPress={() => onChangeMode(m.key)}
-              className="flex-1 h-10 items-center justify-center">
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              className="flex-1 h-10 items-center justify-center"
+              pressedClassName="opacity-80">
               <Text
                 className={cn(
                   'text-[14px] font-medium text-ink-2',
@@ -114,7 +112,7 @@ export function ReportFilterBar({
                 )}>
                 {m.label}
               </Text>
-            </Pressable>
+            </AppPressable>
           );
         })}
       </View>
@@ -143,13 +141,15 @@ export function ReportFilterBar({
           {RECORD_TYPES.map(t => {
             const active = type === t;
             return (
-              <Pressable
+              <AppPressable
                 key={t}
                 onPress={() => onChangeType(t)}
+                accessibilityState={{ selected: active }}
                 className={cn(
                   'h-[28px] px-s4 rounded-pill items-center justify-center',
                   active && 'bg-coral',
-                )}>
+                )}
+                pressedClassName="opacity-80">
                 <Text
                   className={cn(
                     'text-[14px] font-medium text-ink-2',
@@ -157,7 +157,7 @@ export function ReportFilterBar({
                   )}>
                   {t === 'expense' ? '支出' : '收入'}
                 </Text>
-              </Pressable>
+              </AppPressable>
             );
           })}
         </View>

@@ -4,6 +4,7 @@ import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
 import type { LedgerRecord } from '../types/ledger';
 import { fmtMoney } from '../utils/format';
+import { triggerHaptic } from '../utils/haptics';
 import { MASK_TEXT } from '../utils/ledger';
 
 /**
@@ -24,6 +25,7 @@ export function useDeleteRecordWithUndo() {
       if (!removed) {
         return;
       }
+      triggerHaptic('impactMedium');
       const cat = catOf(removed.record.type, removed.record.cat, customCategories);
       const amtLabel = privacy
         ? MASK_TEXT

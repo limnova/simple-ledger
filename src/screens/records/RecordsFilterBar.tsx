@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Text, TextInput, View } from 'react-native';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { CircleButton } from '../../components/ui/CircleButton';
@@ -85,6 +85,7 @@ export function RecordsFilterBar({
 
         <AppPressable
           onPress={onToggleSort}
+          hitSlop={{ top: 6, bottom: 6 }}
           className="ml-auto flex-row items-center gap-s1 bg-card rounded-pill h-chip px-s3"
           style={shadows.card}
           pressedClassName="bg-fill-soft">
@@ -100,22 +101,27 @@ export function RecordsFilterBar({
         <TextInput
           value={search}
           onChangeText={onChangeSearch}
+          onSubmitEditing={Keyboard.dismiss}
           placeholder={isGlobal ? '跨月搜索全部备注或分类…' : '搜索本月备注或分类…'}
           placeholderTextColor={colors.ink3}
           returnKeyType="search"
           className="flex-1 text-[14px] text-ink py-0"
         />
         {search.length > 0 ? (
-          <Pressable
+          <AppPressable
             hitSlop={8}
             onPress={() => onChangeSearch('')}
-            accessibilityLabel="清空搜索">
+            accessibilityLabel="清空搜索"
+            pressedClassName="opacity-60">
             <UiIcon name="x" size={16} color={colors.ink3} />
-          </Pressable>
+          </AppPressable>
         ) : null}
-        <Pressable
+        <AppPressable
           onPress={() => onChangeSearchScope(isGlobal ? 'month' : 'all')}
           accessibilityLabel={isGlobal ? '切换为仅搜本月' : '切换为全部时间搜索'}
+          accessibilityState={{ selected: isGlobal }}
+          hitSlop={{ top: 8, bottom: 8 }}
+          pressedClassName="opacity-70"
           className={cn(
             'h-[28px] px-[10px] rounded-pill bg-fill items-center justify-center',
             isGlobal && 'bg-peach-bg',
@@ -127,7 +133,7 @@ export function RecordsFilterBar({
             )}>
             {isGlobal ? '全部时间' : '仅本月'}
           </Text>
-        </Pressable>
+        </AppPressable>
       </View>
 
       {isGlobal ? (
@@ -164,13 +170,16 @@ export function RecordsFilterBar({
         {TYPE_CHIPS.map(item => {
           const active = typeFilter === item.key;
           return (
-            <Pressable
+            <AppPressable
               key={item.key}
               onPress={() => onChangeTypeFilter(item.key)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              accessibilityState={{ selected: active }}
               className={cn(
                 'h-chip px-s3 rounded-pill bg-card flex-row items-center justify-center',
                 active && 'bg-coral',
               )}
+              pressedClassName="opacity-85"
               style={shadows.card}>
               <Text
                 className={cn(
@@ -179,18 +188,21 @@ export function RecordsFilterBar({
                 )}>
                 {item.label}
               </Text>
-            </Pressable>
+            </AppPressable>
           );
         })}
 
         {activeCatName ? (
-          <Pressable
+          <AppPressable
             onPress={onClearCatFilter}
+            accessibilityLabel={`移除分类筛选：${activeCatName}`}
+            hitSlop={{ top: 6, bottom: 6 }}
             className="h-chip px-s3 rounded-pill bg-card flex-row items-center justify-center gap-s1"
+            pressedClassName="opacity-85"
             style={shadows.card}>
             <Text className="text-[14px] font-medium text-coral">{activeCatName}</Text>
             <UiIcon name="x" size={14} color={colors.coral} />
-          </Pressable>
+          </AppPressable>
         ) : null}
       </View>
     </View>

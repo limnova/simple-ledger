@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Keyboard, Text, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useIsFocused, useScrollToTop } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SwipeableBillRow } from '../components/records/SwipeableBillRow';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -8,9 +9,14 @@ import { MoneyText } from '../components/ui/MoneyText';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useDeleteRecordWithUndo } from '../hooks/useDeleteRecordWithUndo';
 import { useLedgerStore } from '../store/useLedgerStore';
-import { useUiStore } from '../store/useUiStore';
+import {
+  useUiStore,
+  type SearchScope,
+  type TypeFilter,
+} from '../store/useUiStore';
 import { colors, layout, shadows } from '../theme/tokens';
 import type { LedgerRecord } from '../types/ledger';
+import { triggerHaptic } from '../utils/haptics';
 import { DailyReceiptCard } from './records/DailyReceiptCard';
 import { RecordsFilterBar } from './records/RecordsFilterBar';
 import {
@@ -24,8 +30,10 @@ const getItemType = (item: ListRowItem) => item.kind;
 
 export function RecordsScreen() {
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
   const listRef = useRef<FlashListRef<ListRowItem>>(null);
+  useScrollToTop(listRef);
 
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
@@ -58,13 +66,10 @@ export function RecordsScreen() {
     }
   }, [scrollNonce]);
 
+  // 切换月份 / 筛选条件后回到列表顶部，避免停留在旧位置
   useEffect(() => {
-    if (!flashRecordId) {
-      return;
-    }
-    const timer = setTimeout(() => setFlashRecordId(null), 1300);
-    return () => clearTimeout(timer);
-  }, [flashRecordId, setFlashRecordId]);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [catFilter, month.m, month.y, searchScope, sort, typeFilter]);
 
   const listState = useRecordsList({
     records,
@@ -90,32 +95,95 @@ export function RecordsScreen() {
     hasActiveFilter,
   } = listState;
 
+  // 高亮新增/编辑/恢复的账单时，把它滚动到可视区域
+  useEffect(() => {
+    if (!flashRecordId) {
+      return;
+    }
+    const index = rows.findIndex(
+      item => item.kind === 'record' && item.record.id === flashRecordId,
+    );
+    if (index >= 0) {
+      listRef.current
+        ?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
+        .catch(() => {});
+    }
+  }, [flashRecordId, rows]);
+
+  // 仅在流水页可见时启动高亮消失计时，避免在别的 Tab 记账时高亮被提前消耗
+  useEffect(() => {
+    if (!flashRecordId || !isFocused) {
+      return;
+    }
+    const timer = setTimeout(() => setFlashRecordId(null), 1300);
+    return () => clearTimeout(timer);
+  }, [flashRecordId, isFocused, setFlashRecordId]);
+
   const shiftMonth = useCallback(
     (delta: number) => {
       const result = stepRecordsMonth(month, delta, { y: curMo.y, m: curMo.m });
       if (!result.ok) {
+        triggerHaptic('notificationWarning');
         showToast(result.message);
         return;
       }
+      triggerHaptic('selection');
       setOpenSwipeId(null);
       setRecordsMonth(result.month);
     },
     [curMo.m, curMo.y, month, setRecordsMonth, showToast],
   );
 
+  const handleToggleSort = useCallback(() => {
+    triggerHaptic('selection');
+    setOpenSwipeId(null);
+    toggleRecordsSort();
+  }, [toggleRecordsSort]);
+
+  const handleChangeTypeFilter = useCallback(
+    (next: TypeFilter) => {
+      triggerHaptic('selection');
+      setOpenSwipeId(null);
+      setRecordsTypeFilter(next);
+    },
+    [setRecordsTypeFilter],
+  );
+
+  const handleChangeSearchScope = useCallback(
+    (scope: SearchScope) => {
+      triggerHaptic('selection');
+      setOpenSwipeId(null);
+      setRecordsSearchScope(scope);
+    },
+    [setRecordsSearchScope],
+  );
+
+  const handleClearCatFilter = useCallback(() => {
+    triggerHaptic('selection');
+    setOpenSwipeId(null);
+    setRecordsCatFilter(null);
+  }, [setRecordsCatFilter]);
+
   const handleTogglePrivacy = useCallback(() => {
+    triggerHaptic('selection');
     const next = !privacy;
     togglePrivacy();
     showToast(next ? '金额已隐藏' : '金额已显示');
   }, [privacy, showToast, togglePrivacy]);
 
   const handlePressRow = useCallback(
-    (rec: LedgerRecord) => openDetailSheet(rec.id),
+    (rec: LedgerRecord) => {
+      Keyboard.dismiss();
+      openDetailSheet(rec.id);
+    },
     [openDetailSheet],
   );
 
   const handleEditRow = useCallback(
-    (rec: LedgerRecord) => openRecordSheet(rec, false),
+    (rec: LedgerRecord) => {
+      Keyboard.dismiss();
+      openRecordSheet(rec, false);
+    },
     [openRecordSheet],
   );
 
@@ -202,19 +270,20 @@ export function RecordsScreen() {
           matchedOut={matchedOut}
           matchedIn={matchedIn}
           onShiftMonth={shiftMonth}
-          onToggleSort={toggleRecordsSort}
+          onToggleSort={handleToggleSort}
           onChangeSearch={setRecordsSearch}
-          onChangeSearchScope={setRecordsSearchScope}
-          onChangeTypeFilter={setRecordsTypeFilter}
-          onClearCatFilter={() => setRecordsCatFilter(null)}
+          onChangeSearchScope={handleChangeSearchScope}
+          onChangeTypeFilter={handleChangeTypeFilter}
+          onClearCatFilter={handleClearCatFilter}
         />
       </View>
     ),
     [
-      activeCatMeta, handleTogglePrivacy, insets.top, isCurMonth, matchedCount,
-      matchedIn, matchedOut, month, monthIn, monthOut, privacy, search, searchScope,
-      setRecordsCatFilter, setRecordsSearch, setRecordsSearchScope,
-      setRecordsTypeFilter, shiftMonth, sort, todayOut, toggleRecordsSort, typeFilter,
+      activeCatMeta, handleChangeSearchScope, handleChangeTypeFilter,
+      handleClearCatFilter, handleTogglePrivacy, handleToggleSort, insets.top,
+      isCurMonth, matchedCount, matchedIn, matchedOut, month, monthIn, monthOut,
+      privacy, search, searchScope, setRecordsSearch, shiftMonth, sort, todayOut,
+      typeFilter,
     ],
   );
 
@@ -251,6 +320,8 @@ export function RecordsScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
         showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         onScrollBeginDrag={() => {
           if (openSwipeId) {
             setOpenSwipeId(null);

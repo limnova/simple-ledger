@@ -1,6 +1,6 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,6 +17,7 @@ import type { MainTabParamList, RootStackParamList } from '../navigation/RootNav
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
 import { colors, layout, shadows } from '../theme/tokens';
+import { triggerHaptic } from '../utils/haptics';
 import type { YearMonth } from '../utils/ledger';
 import { ActivityHeatmapCard } from './me/ActivityHeatmapCard';
 import { useMeStats } from './me/useMeStats';
@@ -29,6 +30,8 @@ type MeNavProp = CompositeNavigationProp<
 export function MeScreen() {
   const navigation = useNavigation<MeNavProp>();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef);
   const { today } = useTodayKey();
 
   const records = useLedgerStore(s => s.records);
@@ -44,6 +47,7 @@ export function MeScreen() {
 
   const handleSelectHeatMonth = useCallback(
     (mo: YearMonth) => {
+      triggerHaptic('selection');
       drillToRecords('all', null, mo);
       navigation.navigate('Records');
     },
@@ -53,6 +57,7 @@ export function MeScreen() {
   return (
     <PaperBg>
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top + 16,
@@ -164,7 +169,10 @@ function MenuItem({
 }: MenuItemProps) {
   return (
     <AppPressable
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic('selection');
+        onPress();
+      }}
       className={
         isLast
           ? 'flex-row items-center gap-s3 py-s3'

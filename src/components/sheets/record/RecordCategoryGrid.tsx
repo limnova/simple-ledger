@@ -11,6 +11,7 @@ import {
 import { colors, layout } from '../../../theme/tokens';
 import type { CategoryMeta, RecordType } from '../../../types/ledger';
 import { cn } from '../../../utils/cn';
+import { triggerHaptic } from '../../../utils/haptics';
 import { CatIcon } from '../../icons/CatIcon';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
@@ -88,8 +89,14 @@ export function RecordCategoryGrid({
     if (pageWidth <= 0) {
       return;
     }
-    const nextPage = Math.round(e.nativeEvent.contentOffset.x / pageWidth);
-    setActivePage(Math.max(0, Math.min(nextPage, pages.length - 1)));
+    const nextPage = Math.max(
+      0,
+      Math.min(Math.round(e.nativeEvent.contentOffset.x / pageWidth), pages.length - 1),
+    );
+    if (nextPage !== activePage) {
+      triggerHaptic('selection');
+    }
+    setActivePage(nextPage);
   };
 
   const showPagerDots = pages.length > 1;
@@ -135,8 +142,15 @@ export function RecordCategoryGrid({
                   onPress={() => onSelectCat(c.key)}
                   onLongPress={
                     c.isCustom && onLongPressCustomCat
-                      ? () => onLongPressCustomCat(c)
+                      ? () => {
+                          triggerHaptic('selection');
+                          onLongPressCustomCat(c);
+                        }
                       : undefined
+                  }
+                  accessibilityState={{ selected }}
+                  accessibilityHint={
+                    c.isCustom ? '长按可管理该分类' : undefined
                   }
                   delayLongPress={450}
                   className="w-1/5 items-center gap-[5px] py-[6px]"

@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
@@ -60,13 +53,16 @@ export function RecordMetaInputs({
         {quickDates.map(qd => {
           const active = date === qd.value;
           return (
-            <Pressable
+            <AppPressable
               key={qd.label}
               onPress={() => onSelectDate(qd.value)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              accessibilityState={{ selected: active }}
               className={cn(
                 'h-chip px-s3 rounded-pill bg-fill items-center justify-center',
                 active && 'bg-peach-bg',
-              )}>
+              )}
+              pressedClassName="opacity-80">
               <Text
                 className={cn(
                   'text-[14px] font-medium text-ink-2',
@@ -74,16 +70,20 @@ export function RecordMetaInputs({
                 )}>
                 {qd.label}
               </Text>
-            </Pressable>
+            </AppPressable>
           );
         })}
 
-        <Pressable
+        <AppPressable
           onPress={onToggleDatePicker}
-          className="ml-auto flex-row items-center gap-[6px] h-chip px-s3 rounded-pill bg-fill">
+          accessibilityLabel={`选择日期，当前 ${date}`}
+          hitSlop={{ top: 6, bottom: 6 }}
+          accessibilityState={{ expanded: showDatePicker }}
+          className="ml-auto flex-row items-center gap-[6px] h-chip px-s3 rounded-pill bg-fill"
+          pressedClassName="opacity-80">
           <UiIcon name="calendar-day" size={16} color={colors.ink2} />
           <NumText className="text-[12px] text-ink-2 font-num-medium">{date}</NumText>
-        </Pressable>
+        </AppPressable>
       </View>
 
       {showDatePicker ? (

@@ -5,6 +5,7 @@ import { catOf } from '../../domain/categories';
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
 import { colors } from '../../theme/tokens';
+import { triggerHaptic } from '../../utils/haptics';
 import { AppPressable } from '../ui/AppPressable';
 import { CircleButton } from '../ui/CircleButton';
 import { NumText } from '../ui/NumText';
@@ -62,6 +63,7 @@ export function BudgetEditSheet() {
     } else {
       setCategoryBudget(target, cents);
     }
+    triggerHaptic('notificationSuccess');
     closeBudgetSheet();
     showToast(cents > 0 ? '预算已更新' : '已取消该项预算');
   };
@@ -86,6 +88,7 @@ export function BudgetEditSheet() {
           keyboardType="decimal-pad"
           placeholder="0"
           placeholderTextColor={colors.ink3}
+          selectTextOnFocus
           autoFocus={!!target}
           className="flex-1 font-num-semibold text-[32px] text-ink py-0"
         />
@@ -95,7 +98,10 @@ export function BudgetEditSheet() {
         {QUICK_AMOUNTS.map(q => (
           <AppPressable
             key={q}
-            onPress={() => setValueStr(q)}
+            onPress={() => {
+              triggerHaptic('selection');
+              setValueStr(q);
+            }}
             className="flex-1 h-seg-lg rounded-ctrl bg-fill items-center justify-center"
             pressedClassName="bg-peach-bg">
             <NumText className="text-[14px] text-ink-2">{q}</NumText>

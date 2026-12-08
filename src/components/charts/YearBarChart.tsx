@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
 import { cn } from '../../utils/cn';
+import { triggerHaptic } from '../../utils/haptics';
+import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
 import { NumText } from '../ui/NumText';
 
@@ -66,12 +68,16 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
           );
           const isDim = selectedMonth !== null && selectedMonth !== idx;
           return (
-            <Pressable
+            <AppPressable
               key={idx}
               className="flex-1 h-full items-center justify-end gap-s1"
-              onPress={() =>
-                setSelectedMonth(prev => (prev === idx ? null : idx))
-              }>
+              pressedClassName="opacity-70"
+              accessibilityLabel={`${idx + 1}月${word}`}
+              accessibilityState={{ selected: selectedMonth === idx }}
+              onPress={() => {
+                triggerHaptic('selection');
+                setSelectedMonth(prev => (prev === idx ? null : idx));
+              }}>
               <View
                 className={cn(
                   'w-full max-w-[16px] items-center justify-end',
@@ -87,7 +93,7 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
               <NumText className="text-[11px] text-ink-3 font-num-regular">
                 {idx + 1}月
               </NumText>
-            </Pressable>
+            </AppPressable>
           );
         })}
       </View>

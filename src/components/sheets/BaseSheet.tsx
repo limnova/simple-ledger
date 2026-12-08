@@ -50,6 +50,7 @@ export function BaseSheet({
 
   const scrimOpacity = useSharedValue(0);
   const translateY = useSharedValue(SCREEN_H);
+  const sheetHeight = useSharedValue(SCREEN_H);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {
@@ -111,7 +112,15 @@ export function BaseSheet({
 
   const pan = Gesture.Pan()
     .onUpdate(e => {
-      translateY.value = Math.max(0, e.translationY);
+      const dy = Math.max(0, e.translationY);
+      translateY.value = dy;
+      // 遮罩透明度跟随下拉距离，拖拽时背景同步变暗/变亮
+      if (!reducedMotion) {
+        scrimOpacity.value = Math.max(
+          0,
+          1 - dy / Math.max(sheetHeight.value, 1),
+        );
+      }
     })
     .onEnd(e => {
       const shouldDismiss =
@@ -120,6 +129,7 @@ export function BaseSheet({
       if (shouldDismiss) {
         runOnJS(onClose)();
       } else {
+        scrimOpacity.value = withTiming(1, { duration: motion.dur2 });
         translateY.value = withTiming(0, {
           duration: motion.dur2,
           easing: Easing.bezier(0.32, 0.72, 0.28, 1),
@@ -149,7 +159,11 @@ export function BaseSheet({
   };
 
   const content = (
-    <Animated.View style={[styles.sheet, sheetFrame, sheetStyle]}>
+    <Animated.View
+      style={[styles.sheet, sheetFrame, sheetStyle]}
+      onLayout={e => {
+        sheetHeight.value = e.nativeEvent.layout.height;
+      }}>
       <GestureDetector gesture={pan}>
         <View className="h-6 items-center justify-center">
           <View className="w-10 h-s1 rounded-pill bg-line-2" />
@@ -160,7 +174,12 @@ export function BaseSheet({
   );
 
   return (
-    <View className="absolute inset-0 justify-end" style={{ zIndex }} pointerEvents="box-none">
+    <View
+      className="absolute inset-0 justify-end"
+      style={{ zIndex }}
+      pointerEvents="box-none"
+      accessibilityViewIsModal
+      onAccessibilityEscape={onClose}>
       <Animated.View style={[styles.scrim, scrimStyle]}>
         <Pressable className="absolute inset-0" onPress={onClose} />
       </Animated.View>

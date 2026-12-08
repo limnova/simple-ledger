@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,6 +16,7 @@ import type { MainTabParamList, RootStackParamList } from '../navigation/RootNav
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
 import { colors, layout } from '../theme/tokens';
+import { triggerHaptic } from '../utils/haptics';
 import { mondayOfStr } from '../utils/ledger';
 import { CategoryRankCard } from './home/CategoryRankCard';
 import { HomeHeroCard } from './home/HomeHeroCard';
@@ -30,6 +31,8 @@ type HomeNavProp = CompositeNavigationProp<
 export function HomeScreen() {
   const navigation = useNavigation<HomeNavProp>();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scrollRef);
 
   const records = useLedgerStore(s => s.records);
   const budgets = useLedgerStore(s => s.budgets);
@@ -51,6 +54,7 @@ export function HomeScreen() {
     stats;
 
   const handleTogglePrivacy = () => {
+    triggerHaptic('selection');
     const next = !privacy;
     togglePrivacy();
     showToast(next ? '金额已隐藏' : '金额已显示');
@@ -59,6 +63,7 @@ export function HomeScreen() {
   return (
     <PaperBg>
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top + 8,
@@ -78,7 +83,10 @@ export function HomeScreen() {
 
         {/* 预算横幅 */}
         <AppPressable
-          onPress={() => navigation.navigate('Budget')}
+          onPress={() => {
+            triggerHaptic('selection');
+            navigation.navigate('Budget');
+          }}
           className="flex-row items-center justify-between gap-s2 mx-s4 mt-s3 py-s3 px-s4 bg-peach-bg border border-[rgba(226,101,58,0.14)] rounded-ctrl"
           pressedClassName="bg-[#fbe4d2]">
           <View className="flex-1 min-w-0">
@@ -134,15 +142,18 @@ export function HomeScreen() {
         <OverviewTrioTiles
           trio={stats.trio}
           onPressToday={() => {
+            triggerHaptic('selection');
             drillToRecords('all', null, curMo);
             navigation.navigate('Records');
           }}
           onPressWeek={() => {
+            triggerHaptic('selection');
             setReportMode('week');
             setReportWeekStart(mondayOfStr(today));
             navigation.navigate('Reports');
           }}
           onPressYear={() => {
+            triggerHaptic('selection');
             setReportMode('year');
             setReportYear(nowYear);
             navigation.navigate('Reports');
@@ -186,11 +197,13 @@ export function HomeScreen() {
           emptyActionLabel="记一笔"
           onEmptyAction={() => openRecordSheet()}
           onPressItem={catKey => {
+            triggerHaptic('selection');
             drillToRecords('expense', catKey, curMo);
             navigation.navigate('Records');
           }}
           moreLabel="查看全部报表"
           onPressMore={() => {
+            triggerHaptic('selection');
             setReportMode('month');
             setReportMonth(curMo);
             setReportType('expense');
@@ -209,6 +222,7 @@ export function HomeScreen() {
           emptyTitle="本月还没有分类收入"
           emptySubtitle="工资、奖金或兼职入账后会汇总在这里"
           onPressItem={catKey => {
+            triggerHaptic('selection');
             drillToRecords('income', catKey, curMo);
             navigation.navigate('Records');
           }}

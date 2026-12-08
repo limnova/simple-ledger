@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { colors } from '../../../theme/tokens';
 import { cn } from '../../../utils/cn';
 import type { RecordType } from '../../../types/ledger';
 import { UiIcon } from '../../icons/UiIcon';
+import { AppPressable } from '../../ui/AppPressable';
 import { CircleButton } from '../../ui/CircleButton';
 
 export type RecordEntryMode = 'manual' | 'ai';
@@ -41,12 +42,15 @@ export function RecordEntrySwitch({
         {/* 手动 / AI 切换（编辑已有账单时不显示） */}
         {allowAi ? (
           <View className="flex-row h-seg bg-fill rounded-pill p-s1">
-            <Pressable
+            <AppPressable
               onPress={() => onChangeMode('manual')}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === 'manual' }}
               className={cn(
                 'h-[28px] px-s3 rounded-pill items-center justify-center',
                 mode === 'manual' && 'bg-card',
               )}
+              pressedClassName="opacity-80"
               style={mode === 'manual' ? SEG_ACTIVE_SHADOW : undefined}>
               <Text
                 className={cn(
@@ -55,13 +59,16 @@ export function RecordEntrySwitch({
                 )}>
                 手动
               </Text>
-            </Pressable>
-            <Pressable
+            </AppPressable>
+            <AppPressable
               onPress={() => onChangeMode('ai')}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === 'ai' }}
               className={cn(
                 'h-[28px] px-s3 rounded-pill flex-row items-center justify-center gap-[3px]',
                 mode === 'ai' && 'bg-card',
               )}
+              pressedClassName="opacity-80"
               style={mode === 'ai' ? SEG_ACTIVE_SHADOW : undefined}>
               <UiIcon
                 name="sparkle"
@@ -75,7 +82,7 @@ export function RecordEntrySwitch({
                 )}>
                 AI
               </Text>
-            </Pressable>
+            </AppPressable>
           </View>
         ) : null}
 
@@ -85,13 +92,16 @@ export function RecordEntrySwitch({
             {RECORD_TYPES.map(t => {
               const active = type === t;
               return (
-                <Pressable
+                <AppPressable
                   key={t}
                   onPress={() => onChangeType(t)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
                   className={cn(
                     'h-[28px] px-s4 rounded-pill items-center justify-center',
                     active && 'bg-card',
                   )}
+                  pressedClassName="opacity-80"
                   style={active ? SEG_ACTIVE_SHADOW : undefined}>
                   <Text
                     className={cn(
@@ -100,7 +110,7 @@ export function RecordEntrySwitch({
                     )}>
                     {t === 'expense' ? '支出' : '收入'}
                   </Text>
-                </Pressable>
+                </AppPressable>
               );
             })}
           </View>

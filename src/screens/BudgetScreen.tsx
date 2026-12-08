@@ -7,6 +7,7 @@ import { PaperBg } from '../components/ui/PaperBg';
 import { useTodayKey } from '../hooks/useTodayKey';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
+import { triggerHaptic } from '../utils/haptics';
 import { monthLabel } from '../utils/ledger';
 import { BudgetOverviewCard } from './budget/BudgetOverviewCard';
 import { CategoryBudgetList } from './budget/CategoryBudgetList';
@@ -26,8 +27,17 @@ export function BudgetScreen() {
   const stats = useBudgetStats(records, budgets, customCategories, currentMo, today);
 
   const handleEditTotal = useCallback(() => {
+    triggerHaptic('selection');
     openBudgetSheet('total');
   }, [openBudgetSheet]);
+
+  const handlePressCategory = useCallback(
+    (catKey: string) => {
+      triggerHaptic('selection');
+      openBudgetSheet(catKey);
+    },
+    [openBudgetSheet],
+  );
 
   return (
     <PaperBg>
@@ -60,7 +70,7 @@ export function BudgetScreen() {
           sortedCats={stats.sortedCats}
           catBudgets={budgets.cats}
           catSpent={stats.catSpent}
-          onPressCategory={openBudgetSheet}
+          onPressCategory={handlePressCategory}
         />
       </ScrollView>
     </PaperBg>

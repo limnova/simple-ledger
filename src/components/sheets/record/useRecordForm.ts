@@ -163,7 +163,11 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   };
 
   const handleToggleDatePicker = () => {
-    setShowDatePicker(prev => !prev);
+    if (!showDatePicker) {
+      Keyboard.dismiss();
+      setIsNoteFocused(false);
+    }
+    setShowDatePicker(!showDatePicker);
   };
 
   const handleDateChange = (event: DateTimePickerEvent, selected?: Date) => {
@@ -171,6 +175,7 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
       setShowDatePicker(false);
     }
     if (event.type === 'set' && selected) {
+      triggerHaptic('selection');
       const formatted = dayjs(selected).format('YYYY-MM-DD');
       setDate(formatted > today ? today : formatted);
     }
