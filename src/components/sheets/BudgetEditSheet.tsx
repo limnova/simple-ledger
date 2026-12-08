@@ -1,16 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import { catOf } from '../../domain/categories';
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
-import { colors, layout, radius } from '../../theme/tokens';
-import { catOf } from '../../utils/ledger';
+import { colors } from '../../theme/tokens';
 import { AppPressable } from '../ui/AppPressable';
 import { CircleButton } from '../ui/CircleButton';
 import { NumText } from '../ui/NumText';
 import { BaseSheet } from './BaseSheet';
 
 const QUICK_AMOUNTS = ['2000', '3500', '5000', '8000'];
+
+const SAVE_SHADOW = {
+  shadowColor: '#f08150',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.35,
+  shadowRadius: 16,
+  elevation: 4,
+} as const;
+
+const SAVE_GRADIENT = {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 export function BudgetEditSheet() {
   const budgets = useLedgerStore(s => s.budgets);
@@ -54,8 +68,8 @@ export function BudgetEditSheet() {
 
   return (
     <BaseSheet visible={!!target} onClose={closeBudgetSheet} avoidKeyboard>
-      <View style={styles.head}>
-        <Text style={styles.title}>{title}</Text>
+      <View className="flex-row items-center justify-between px-s4 pt-s1 pb-s2">
+        <Text className="text-[16px] font-semibold text-ink">{title}</Text>
         <CircleButton
           icon="x"
           variant="fill"
@@ -64,8 +78,8 @@ export function BudgetEditSheet() {
         />
       </View>
 
-      <View style={styles.inputRow}>
-        <NumText style={styles.currency}>¥</NumText>
+      <View className="flex-row items-center gap-s2 h-14 mx-s4 my-s3 px-s4 bg-bg rounded-ctrl">
+        <NumText className="text-[24px] text-ink-2">¥</NumText>
         <TextInput
           value={valueStr}
           onChangeText={setValueStr}
@@ -73,123 +87,37 @@ export function BudgetEditSheet() {
           placeholder="0"
           placeholderTextColor={colors.ink3}
           autoFocus={!!target}
-          style={styles.input}
+          className="flex-1 font-num-semibold text-[32px] text-ink py-0"
         />
       </View>
 
-      <View style={styles.quickRow}>
+      <View className="flex-row gap-s2 mx-s4">
         {QUICK_AMOUNTS.map(q => (
           <AppPressable
             key={q}
             onPress={() => setValueStr(q)}
-            style={styles.quickBtn}
-            pressedStyle={styles.quickBtnPressed}>
-            <NumText style={styles.quickText}>{q}</NumText>
+            className="flex-1 h-seg-lg rounded-ctrl bg-fill items-center justify-center"
+            pressedClassName="bg-peach-bg">
+            <NumText className="text-[14px] text-ink-2">{q}</NumText>
           </AppPressable>
         ))}
       </View>
 
-      <Text style={styles.tip}>输入 0 表示取消该项预算</Text>
+      <Text className="text-[12px] text-ink-3 mx-s4 my-s3">输入 0 表示取消该项预算</Text>
 
       <AppPressable
         onPress={handleSave}
-        style={styles.saveWrap}
-        pressedStyle={{ opacity: 0.9 }}>
+        className="mx-s4 mt-s1 mb-s1 h-btn rounded-ctrl overflow-hidden"
+        style={SAVE_SHADOW}
+        pressedClassName="opacity-90">
         <LinearGradient
           colors={[colors.peach1, colors.peach2]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.saveBtn}>
-          <Text style={styles.saveText}>保存</Text>
+          style={SAVE_GRADIENT}>
+          <Text className="text-[14px] font-semibold text-white">保存</Text>
         </LinearGradient>
       </AppPressable>
     </BaseSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 56,
-    marginHorizontal: 16,
-    marginVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: colors.bg,
-    borderRadius: radius.ctrl,
-  },
-  currency: {
-    fontSize: 24,
-    color: colors.ink2,
-  },
-  input: {
-    flex: 1,
-    fontFamily: 'BarlowSemiCondensed-SemiBold',
-    fontSize: 32,
-    color: colors.ink,
-    paddingVertical: 0,
-  },
-  quickRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginHorizontal: 16,
-  },
-  quickBtn: {
-    flex: 1,
-    height: layout.segLgHeight,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.fill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickBtnPressed: {
-    backgroundColor: colors.peachBg,
-  },
-  quickText: {
-    fontSize: 14,
-    color: colors.ink2,
-  },
-  tip: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginHorizontal: 16,
-    marginVertical: 12,
-  },
-  saveWrap: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 4,
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-    shadowColor: '#f08150',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  saveBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-});

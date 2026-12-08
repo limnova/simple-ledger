@@ -17,8 +17,9 @@ import Animated, {
 import { CircleButton } from '../../components/ui/CircleButton';
 import { NumText } from '../../components/ui/NumText';
 import type { ReportMode } from '../../store/useUiStore';
-import { colors, layout, motion, radius, shadows } from '../../theme/tokens';
+import { colors, motion, shadows } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
+import { cn } from '../../utils/cn';
 
 const MODES: Array<{ key: ReportMode; label: string }> = [
   { key: 'week', label: '周报' },
@@ -80,7 +81,8 @@ export function ReportFilterBar({
     <>
       {/* 周报 / 月报 / 年报 胶囊分段器 */}
       <View
-        style={[styles.segContainer, shadows.card]}
+        className="mx-s4 mt-s1 h-12 p-s1 rounded-pill bg-card flex-row relative"
+        style={shadows.card}
         onLayout={handleSegLayout}>
         {segWidth > 0 ? (
           <Animated.View
@@ -104,8 +106,12 @@ export function ReportFilterBar({
             <Pressable
               key={m.key}
               onPress={() => onChangeMode(m.key)}
-              style={styles.segTab}>
-              <Text style={[styles.segText, active && styles.segTextActive]}>
+              className="flex-1 h-10 items-center justify-center">
+              <Text
+                className={cn(
+                  'text-[14px] font-medium text-ink-2',
+                  active && 'text-white',
+                )}>
                 {m.label}
               </Text>
             </Pressable>
@@ -114,15 +120,15 @@ export function ReportFilterBar({
       </View>
 
       {/* 期间切换 + 支出/收入胶囊 */}
-      <View style={styles.rptBar}>
-        <View style={styles.periodWrap}>
+      <View className="flex-row items-center justify-between gap-s2 mx-s4 mt-s3">
+        <View className="flex-row items-center gap-s2 flex-1 min-w-0">
           <CircleButton
             icon="chevron-left"
             variant="card"
             accessibilityLabel="上一期"
             onPress={() => onShiftPeriod(-1)}
           />
-          <NumText style={styles.periodLabel} numberOfLines={1}>
+          <NumText className="text-[14px] text-ink shrink" numberOfLines={1}>
             {periodLabel}
           </NumText>
           <CircleButton
@@ -133,22 +139,22 @@ export function ReportFilterBar({
           />
         </View>
 
-        <View style={[styles.typePill, shadows.card]}>
+        <View className="flex-row h-seg bg-card rounded-pill p-s1" style={shadows.card}>
           {RECORD_TYPES.map(t => {
             const active = type === t;
             return (
               <Pressable
                 key={t}
                 onPress={() => onChangeType(t)}
-                style={[
-                  styles.typePillBtn,
-                  active && styles.typePillBtnActive,
-                ]}>
+                className={cn(
+                  'h-[28px] px-s4 rounded-pill items-center justify-center',
+                  active && 'bg-coral',
+                )}>
                 <Text
-                  style={[
-                    styles.typePillText,
-                    active && styles.typePillTextActive,
-                  ]}>
+                  className={cn(
+                    'text-[14px] font-medium text-ink-2',
+                    active && 'text-white',
+                  )}>
                   {t === 'expense' ? '支出' : '收入'}
                 </Text>
               </Pressable>
@@ -161,22 +167,13 @@ export function ReportFilterBar({
 }
 
 const styles = StyleSheet.create({
-  segContainer: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    height: 48,
-    padding: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    flexDirection: 'row',
-    position: 'relative',
-  },
+  // Animated.View 与 LinearGradient 不是 NativeWind 包装组件，静态样式保留在 style
   segThumbWrap: {
     position: 'absolute',
     top: 4,
     bottom: 4,
     left: 4,
-    borderRadius: radius.pill,
+    borderRadius: 999,
     overflow: 'hidden',
     shadowColor: '#e2653a',
     shadowOffset: { width: 0, height: 4 },
@@ -186,65 +183,6 @@ const styles = StyleSheet.create({
   },
   segThumb: {
     flex: 1,
-    borderRadius: radius.pill,
-  },
-  segTab: {
-    flex: 1,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  segTextActive: {
-    color: '#ffffff',
-  },
-  rptBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  periodWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-    minWidth: 0,
-  },
-  periodLabel: {
-    fontSize: 14,
-    color: colors.ink,
-    flexShrink: 1,
-  },
-  typePill: {
-    flexDirection: 'row',
-    height: layout.segHeight,
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    padding: 4,
-  },
-  typePillBtn: {
-    height: 28,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  typePillBtnActive: {
-    backgroundColor: colors.coral,
-  },
-  typePillText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  typePillTextActive: {
-    color: '#ffffff',
+    borderRadius: 999,
   },
 });

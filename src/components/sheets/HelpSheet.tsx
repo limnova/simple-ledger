@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useUiStore } from '../../store/useUiStore';
 import { colors } from '../../theme/tokens';
 import { UiIcon, type UiIconName } from '../icons/UiIcon';
@@ -40,8 +40,8 @@ export function HelpSheet() {
 
   return (
     <BaseSheet visible={open} onClose={closeHelpSheet}>
-      <View style={styles.head}>
-        <Text style={styles.title}>功能手册</Text>
+      <View className="flex-row items-center justify-between px-s4 pt-s1 pb-s2">
+        <Text className="text-[16px] font-semibold text-ink">功能手册</Text>
         <CircleButton
           icon="x"
           variant="fill"
@@ -50,20 +50,23 @@ export function HelpSheet() {
         />
       </View>
 
-      <View style={styles.list}>
+      <View className="px-s4 pt-s1 pb-s2">
         {HELP_ITEMS.map((item, idx) => (
           <View
             key={item.title}
-            style={[
-              styles.item,
-              idx === HELP_ITEMS.length - 1 && styles.itemLast,
-            ]}>
-            <View style={styles.badge}>
+            className={
+              idx === HELP_ITEMS.length - 1
+                ? 'flex-row gap-s3 py-s3'
+                : 'flex-row gap-s3 py-s3 border-b border-line'
+            }>
+            <View className="w-9 h-9 rounded-full bg-peach-bg items-center justify-center">
               <UiIcon name={item.icon} size={20} color={colors.coral} />
             </View>
-            <View style={styles.body}>
-              <Text style={styles.itemTitle}>{item.title}</Text>
-              <Text style={styles.itemDesc}>{item.desc}</Text>
+            <View className="flex-1 min-w-0">
+              <Text className="text-[14px] font-semibold text-ink">{item.title}</Text>
+              <Text className="text-[14px] text-ink-2 leading-[22px] mt-[2px]">
+                {item.desc}
+              </Text>
             </View>
           </View>
         ))}
@@ -71,57 +74,3 @@ export function HelpSheet() {
     </BaseSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  list: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  item: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  itemLast: {
-    borderBottomWidth: 0,
-  },
-  badge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.peachBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: {
-    flex: 1,
-    minWidth: 0,
-  },
-  itemTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  itemDesc: {
-    fontSize: 14,
-    color: colors.ink2,
-    lineHeight: 22,
-    marginTop: 2,
-  },
-});

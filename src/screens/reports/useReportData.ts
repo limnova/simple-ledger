@@ -1,20 +1,25 @@
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
 import type { DonutSlice } from '../../components/charts/DonutChart';
+import { catOf } from '../../domain/categories';
+import { useTodayKey } from '../../hooks/useTodayKey';
 import type { ReportMode } from '../../store/useUiStore';
-import type { CategoryMeta } from '../../theme/tokens';
-import type { CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
+import type {
+  CategoryMeta,
+  CustomCategories,
+  LedgerRecord,
+  RecordType,
+} from '../../types/ledger';
 import {
   addDaysStr,
-  catOf,
-  currentMonth,
   daysInMonth,
+  isFutureMonth,
   monthLabel,
   monthRecords,
   rangeRecords,
   rankByCat,
+  shiftMonth,
   sumByType,
-  todayStr,
   type YearMonth,
 } from '../../utils/ledger';
 
@@ -90,19 +95,11 @@ export function stepReportPeriod(params: {
   }
 
   if (mode === 'month') {
-    let { y, m } = month;
-    m += delta;
-    if (m < 1) {
-      m = 12;
-      y -= 1;
-    } else if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-    if (y > curMo.y || (y === curMo.y && m > curMo.m)) {
+    const next = shiftMonth(month, delta);
+    if (isFutureMonth(next, curMo)) {
       return { ok: false, message: '还没到这个月哦' };
     }
-    return { ok: true, kind: 'month', month: { y, m } };
+    return { ok: true, kind: 'month', month: next };
   }
 
   if (year + delta > curYear) {
@@ -189,9 +186,8 @@ export function useReportData({
   year,
   customCategories,
 }: UseReportDataParams): UseReportDataResult {
-  const today = todayStr();
-  const curMo = currentMonth();
-  const curYear = new Date().getFullYear();
+  const { today, currentMo: curMo } = useTodayKey();
+  const curYear = curMo.y;
 
   const reportData = useMemo<ReportData>(() => {
     const { start, end, periodLabel } = resolvePeriodRange(mode, weekStart, month, year);
@@ -220,9 +216,9 @@ export function useReportData({
       rawDivisor = today >= start && today <= end ? dayjs(today).diff(dayjs(start), 'day') + 1 : 7;
     } else if (mode === 'month') {
       const isCur = month.y === curMo.y && month.m === curMo.m;
-      rawDivisor = isCur ? new Date().getDate() : daysInMonth(month);
+      rawDivisor = isCur ? Number(today.slice(8, 10)) || 1 : daysInMonth(month);
     } else {
-      rawDivisor = year === curYear ? new Date().getMonth() + 1 : 12;
+      rawDivisor = year === curYear ? curMo.m : 12;
     }
     const divisor = Math.max(rawDivisor, 1);
 

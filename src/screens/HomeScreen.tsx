@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
@@ -15,7 +15,7 @@ import { PaperBg } from '../components/ui/PaperBg';
 import type { MainTabParamList, RootStackParamList } from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, radius } from '../theme/tokens';
+import { colors, layout } from '../theme/tokens';
 import { mondayOfStr } from '../utils/ledger';
 import { CategoryRankCard } from './home/CategoryRankCard';
 import { HomeHeroCard } from './home/HomeHeroCard';
@@ -57,7 +57,7 @@ export function HomeScreen() {
   };
 
   return (
-    <PaperBg style={styles.screen}>
+    <PaperBg>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -79,49 +79,53 @@ export function HomeScreen() {
         {/* 预算横幅 */}
         <AppPressable
           onPress={() => navigation.navigate('Budget')}
-          style={styles.banner}
-          pressedStyle={styles.bannerPressed}>
-          <View style={styles.bannerTextWrap}>
+          className="flex-row items-center justify-between gap-s2 mx-s4 mt-s3 py-s3 px-s4 bg-peach-bg border border-[rgba(226,101,58,0.14)] rounded-ctrl"
+          pressedClassName="bg-[#fbe4d2]">
+          <View className="flex-1 min-w-0">
             {!totalBudget ? (
-              <Text style={styles.bannerText}>设置预算，让每一笔都心中有数</Text>
+              <Text className="text-[14px] text-[#a84d22] leading-5">
+                设置预算，让每一笔都心中有数
+              </Text>
             ) : remainBudget < 0 ? (
-              <View style={styles.bannerInlineRow}>
-                <Text style={styles.bannerText}>本月预算已超 </Text>
+              <View className="flex-row flex-wrap items-center">
+                <Text className="text-[14px] text-[#a84d22] leading-5">本月预算已超 </Text>
                 <MoneyText
                   cents={-remainBudget}
                   short
                   prefix="¥"
-                  style={styles.bannerNum}
+                  className="text-[14px] text-[#a84d22]"
                   maskColor="#a84d22"
                   maskDotSize={4}
                 />
-                <Text style={styles.bannerText}>，注意控制节奏</Text>
+                <Text className="text-[14px] text-[#a84d22] leading-5">，注意控制节奏</Text>
               </View>
             ) : (
-              <View style={styles.bannerInlineRow}>
-                <Text style={styles.bannerText}>本月预算剩余 </Text>
+              <View className="flex-row flex-wrap items-center">
+                <Text className="text-[14px] text-[#a84d22] leading-5">本月预算剩余 </Text>
                 <MoneyText
                   cents={remainBudget}
                   short
                   prefix="¥"
-                  style={styles.bannerNum}
+                  className="text-[14px] text-[#a84d22]"
                   maskColor="#a84d22"
                   maskDotSize={4}
                 />
-                <Text style={styles.bannerText}>，日均还可花 </Text>
+                <Text className="text-[14px] text-[#a84d22] leading-5">，日均还可花 </Text>
                 <MoneyText
                   cents={dailyAvail}
                   short
                   prefix="¥"
-                  style={styles.bannerNum}
+                  className="text-[14px] text-[#a84d22]"
                   maskColor="#a84d22"
                   maskDotSize={4}
                 />
               </View>
             )}
           </View>
-          <View style={styles.bannerGo}>
-            <Text style={styles.bannerGoText}>{totalBudget ? '查看' : '去设置'}</Text>
+          <View className="flex-row items-center gap-[2px]">
+            <Text className="text-[12px] font-semibold text-coral">
+              {totalBudget ? '查看' : '去设置'}
+            </Text>
             <UiIcon name="chevron-right" size={16} color={colors.coral} />
           </View>
         </AppPressable>
@@ -146,8 +150,8 @@ export function HomeScreen() {
         />
 
         {/* 本月每日支出折线图 */}
-        <Card style={styles.sectionCard}>
-          <Text style={styles.cardTitle}>本月每日支出统计</Text>
+        <Card className="mx-s4 mt-s3">
+          <Text className="text-title font-semibold text-ink">本月每日支出统计</Text>
           {stats.outCount === 0 ? (
             <EmptyState
               variant="chart"
@@ -213,65 +217,3 @@ export function HomeScreen() {
     </PaperBg>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: colors.peachBg,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 101, 58, 0.14)',
-    borderRadius: radius.ctrl,
-  },
-  bannerPressed: {
-    backgroundColor: '#fbe4d2',
-  },
-  bannerTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  bannerInlineRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-  },
-  bannerText: {
-    fontSize: 14,
-    color: '#a84d22',
-    lineHeight: 20,
-  },
-  bannerNum: {
-    fontSize: 14,
-    color: '#a84d22',
-  },
-  bannerGo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  bannerGoText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.coral,
-  },
-  sectionCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-    lineHeight: 22,
-  },
-});

@@ -3,7 +3,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -12,7 +11,8 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
-import { colors, layout, radius } from '../../../theme/tokens';
+import { colors } from '../../../theme/tokens';
+import { cn } from '../../../utils/cn';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 import { NumText } from '../../ui/NumText';
@@ -56,28 +56,33 @@ export function RecordMetaInputs({
   return (
     <>
       {/* 日期快捷选择 */}
-      <View style={styles.datesRow}>
+      <View className="flex-row items-center gap-s2 px-s4 pt-s1 pb-s2">
         {quickDates.map(qd => {
           const active = date === qd.value;
           return (
             <Pressable
               key={qd.label}
               onPress={() => onSelectDate(qd.value)}
-              style={[styles.dateChip, active && styles.dateChipActive]}>
+              className={cn(
+                'h-chip px-s3 rounded-pill bg-fill items-center justify-center',
+                active && 'bg-peach-bg',
+              )}>
               <Text
-                style={[
-                  styles.dateChipText,
-                  active && styles.dateChipTextActive,
-                ]}>
+                className={cn(
+                  'text-[14px] font-medium text-ink-2',
+                  active && 'text-coral',
+                )}>
                 {qd.label}
               </Text>
             </Pressable>
           );
         })}
 
-        <Pressable onPress={onToggleDatePicker} style={styles.datePill}>
+        <Pressable
+          onPress={onToggleDatePicker}
+          className="ml-auto flex-row items-center gap-[6px] h-chip px-s3 rounded-pill bg-fill">
           <UiIcon name="calendar-day" size={16} color={colors.ink2} />
-          <NumText style={styles.datePillText}>{date}</NumText>
+          <NumText className="text-[12px] text-ink-2 font-num-medium">{date}</NumText>
         </Pressable>
       </View>
 
@@ -92,7 +97,7 @@ export function RecordMetaInputs({
       ) : null}
 
       {/* 备注输入 */}
-      <View style={styles.metaRow}>
+      <View className="flex-row items-center gap-s2 px-s4 py-s1">
         <TextInput
           ref={noteInputRef}
           value={note}
@@ -104,14 +109,14 @@ export function RecordMetaInputs({
           maxLength={30}
           placeholder="点击写备注…"
           placeholderTextColor={colors.ink3}
-          style={styles.noteInput}
+          className="flex-1 h-btn bg-bg rounded-ctrl px-s4 text-[14px] text-ink"
         />
         {isNoteFocused ? (
           <AppPressable
             onPress={onDismissNote}
-            style={styles.noteDoneBtn}
-            pressedStyle={styles.noteDonePressed}>
-            <Text style={styles.noteDoneText}>完成</Text>
+            className="h-btn px-[14px] rounded-ctrl bg-peach-bg items-center justify-center"
+            pressedClassName="opacity-80">
+            <Text className="text-[14px] font-semibold text-coral">完成</Text>
           </AppPressable>
         ) : null}
       </View>
@@ -122,14 +127,14 @@ export function RecordMetaInputs({
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.suggestRow}>
+          contentContainerClassName="flex-row items-center gap-s2 px-s4 pt-[6px] pb-[2px]">
           {suggestions.map(s => (
             <AppPressable
               key={s}
               onPress={() => onSelectSuggestion(s)}
-              style={styles.suggestChip}
-              pressedStyle={styles.suggestPressed}>
-              <Text style={styles.suggestText}>{s}</Text>
+              className="h-7 px-s3 rounded-pill bg-peach-bg items-center justify-center"
+              pressedClassName="scale-[0.95]">
+              <Text className="text-[12px] font-medium text-coral">{s}</Text>
             </AppPressable>
           ))}
         </ScrollView>
@@ -137,104 +142,3 @@ export function RecordMetaInputs({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  datesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  dateChip: {
-    height: layout.chipHeight,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    backgroundColor: colors.fill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dateChipActive: {
-    backgroundColor: colors.peachBg,
-  },
-  dateChipText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  dateChipTextActive: {
-    color: colors.coral,
-  },
-  datePill: {
-    marginLeft: 'auto',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: layout.chipHeight,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    backgroundColor: colors.fill,
-  },
-  datePillText: {
-    fontSize: 12,
-    color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Medium',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-  },
-  noteInput: {
-    flex: 1,
-    height: layout.buttonHeight,
-    backgroundColor: colors.bg,
-    borderRadius: radius.ctrl,
-    paddingHorizontal: 16,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  noteDoneBtn: {
-    height: layout.buttonHeight,
-    paddingHorizontal: 14,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.peachBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noteDonePressed: {
-    opacity: 0.8,
-  },
-  noteDoneText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.coral,
-  },
-  suggestRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 2,
-  },
-  suggestChip: {
-    height: 28,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    backgroundColor: colors.peachBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  suggestPressed: {
-    transform: [{ scale: 0.95 }],
-  },
-  suggestText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.coral,
-  },
-});

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { useUiStore } from '../../store/useUiStore';
-import { colors, layout, radius, shadows } from '../../theme/tokens';
+import { shadows } from '../../theme/tokens';
 import { AppPressable } from './AppPressable';
 
 export function ConfirmModal() {
@@ -15,18 +15,22 @@ export function ConfirmModal() {
       animationType="fade"
       statusBarTranslucent
       onRequestClose={hideConfirm}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={hideConfirm} />
+      <View className="flex-1 bg-scrim items-center justify-center px-8">
+        <Pressable className="absolute inset-0" onPress={hideConfirm} />
         {dialog ? (
-          <View style={[styles.box, shadows.pop]}>
-            <Text style={styles.title}>{dialog.title}</Text>
-            <Text style={styles.text}>{dialog.text}</Text>
-            <View style={styles.actions}>
+          <View
+            className="w-full max-w-[320px] bg-card rounded-dialog p-s5"
+            style={shadows.pop}>
+            <Text className="text-[16px] font-semibold text-ink">{dialog.title}</Text>
+            <Text className="text-[14px] text-ink-2 leading-[22px] mt-s2 mb-s4">
+              {dialog.text}
+            </Text>
+            <View className="flex-row gap-s2">
               <AppPressable
                 onPress={hideConfirm}
-                style={styles.btnGhost}
-                pressedStyle={{ backgroundColor: colors.line2 }}>
-                <Text style={styles.btnGhostText}>取消</Text>
+                className="flex-1 h-btn rounded-ctrl bg-fill items-center justify-center"
+                pressedClassName="bg-line-2">
+                <Text className="text-[14px] font-medium text-ink">取消</Text>
               </AppPressable>
               <AppPressable
                 onPress={() => {
@@ -34,9 +38,9 @@ export function ConfirmModal() {
                   hideConfirm();
                   cb();
                 }}
-                style={styles.btnDanger}
-                pressedStyle={{ opacity: 0.9 }}>
-                <Text style={styles.btnDangerText}>
+                className="flex-1 h-btn rounded-ctrl bg-danger items-center justify-center"
+                pressedClassName="opacity-90">
+                <Text className="text-[14px] font-semibold text-white">
                   {dialog.confirmLabel ?? '确认'}
                 </Text>
               </AppPressable>
@@ -47,62 +51,3 @@ export function ConfirmModal() {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: colors.scrim,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  box: {
-    width: '100%',
-    maxWidth: 320,
-    backgroundColor: colors.card,
-    borderRadius: radius.dialog,
-    padding: 20,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  text: {
-    fontSize: 14,
-    color: colors.ink2,
-    lineHeight: 22,
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  btnGhost: {
-    flex: 1,
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.fill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnGhostText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-  },
-  btnDanger: {
-    flex: 1,
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnDangerText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-});

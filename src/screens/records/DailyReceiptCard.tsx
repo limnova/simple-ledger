@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
 
 const BARCODE_BARS = [
   { x: 0, w: 2 },
@@ -22,6 +22,14 @@ const BARCODE_BARS = [
   { x: 56, w: 1 },
   { x: 60, w: 3 },
 ];
+
+const RECEIPT_SHADOW = {
+  shadowColor: '#2b2a33',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.08,
+  shadowRadius: 20,
+  elevation: 4,
+} as const;
 
 function ReceiptSawtooth() {
   const [width, setWidth] = useState(340);
@@ -49,7 +57,7 @@ function ReceiptSawtooth() {
   };
 
   return (
-    <View style={styles.sawtoothWrap} onLayout={handleLayout}>
+    <View className="w-full h-s2 overflow-hidden" onLayout={handleLayout}>
       <Svg width={width} height={8} viewBox={`0 0 ${width} 8`}>
         <Path d={path} fill={colors.card} />
       </Svg>
@@ -79,10 +87,10 @@ export function DailyReceiptCard({
   const monthPrefix = isCurMonth ? '本月' : `${monthNumber}月`;
 
   return (
-    <View style={styles.receiptOuter}>
-      <View style={styles.receipt}>
-        <View style={styles.rcTop}>
-          <Text style={styles.rcLabel}>今日支出（元）</Text>
+    <View className="mx-s4 mt-s1 mb-s5">
+      <View className="bg-card rounded-t-card pt-s4 px-s4 pb-s3" style={RECEIPT_SHADOW}>
+        <View className="flex-row items-center justify-between">
+          <Text className="text-[12px] text-ink-2 tracking-[0.5px]">今日支出（元）</Text>
           <CircleButton
             icon={privacy ? 'eye-off' : 'eye'}
             variant="inkEye"
@@ -91,11 +99,11 @@ export function DailyReceiptCard({
           />
         </View>
 
-        <View style={styles.rcAmountWrap}>
+        <View className="mt-s1 mb-s3 min-h-[44px] justify-center">
           <MoneyText
             cents={todayOut}
             animated
-            style={styles.rcAmount}
+            className="text-[40px] leading-[44px] text-ink tracking-[1px]"
             maskVariant="lg"
             maskColor={colors.ink}
             maskMinHeight={44}
@@ -103,28 +111,28 @@ export function DailyReceiptCard({
         </View>
 
         {/* 撕裂线 */}
-        <View style={styles.rcPerf}>
-          <View style={styles.notchLeft} />
-          <View style={styles.perfDash} />
-          <View style={styles.notchRight} />
+        <View className="flex-row items-center -mx-s4">
+          <View className="w-[9px] h-[18px] bg-bg rounded-r-[9px]" />
+          <View className="flex-1 h-px mx-s1 border-t-2 border-dashed border-line-3" />
+          <View className="w-[9px] h-[18px] bg-bg rounded-l-[9px]" />
         </View>
 
-        <View style={styles.rcRow}>
-          <View style={styles.rcCell}>
-            <Text style={styles.rcCellLabel}>{monthPrefix}支出（元）</Text>
+        <View className="flex-row">
+          <View className="flex-1 pt-s3 gap-[2px]">
+            <Text className="text-[12px] text-ink-3">{monthPrefix}支出（元）</Text>
             <MoneyText
               cents={monthOut}
-              style={[styles.rcCellVal, styles.valExpense]}
+              className="text-num-lg text-expense tracking-[0.5px]"
               maskColor={colors.expense}
               maskDotSize={5.5}
               maskMinHeight={28}
             />
           </View>
-          <View style={[styles.rcCell, styles.rcCellRight]}>
-            <Text style={styles.rcCellLabel}>{monthPrefix}收入（元）</Text>
+          <View className="flex-1 pt-s3 gap-[2px] border-l border-dashed border-line-2 pl-s4">
+            <Text className="text-[12px] text-ink-3">{monthPrefix}收入（元）</Text>
             <MoneyText
               cents={monthIn}
-              style={[styles.rcCellVal, styles.valIncome]}
+              className="text-num-lg text-income tracking-[0.5px]"
               maskColor={colors.income}
               maskDotSize={5.5}
               maskMinHeight={28}
@@ -132,7 +140,7 @@ export function DailyReceiptCard({
           </View>
         </View>
 
-        <View style={styles.rcFoot}>
+        <View className="flex-row items-center justify-between mt-s3 pt-s2 border-t border-line">
           <Svg width={64} height={16} viewBox="0 0 64 16">
             {BARCODE_BARS.map((b, idx) => (
               <Rect
@@ -146,129 +154,12 @@ export function DailyReceiptCard({
               />
             ))}
           </Svg>
-          <Text style={styles.rcFootText}>JIANZHANG · DAILY LEDGER</Text>
+          <Text className="text-[11px] tracking-[2px] text-ink-3 font-num-regular">
+            JIANZHANG · DAILY LEDGER
+          </Text>
         </View>
       </View>
       <ReceiptSawtooth />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  receiptOuter: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 20,
-  },
-  receipt: {
-    backgroundColor: colors.card,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-    paddingTop: 16,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    shadowColor: '#2b2a33',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
-  },
-  sawtoothWrap: {
-    width: '100%',
-    height: 8,
-    overflow: 'hidden',
-  },
-  rcTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rcLabel: {
-    fontSize: 12,
-    color: colors.ink2,
-    letterSpacing: 0.5,
-  },
-  rcAmountWrap: {
-    marginTop: 4,
-    marginBottom: 12,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  rcAmount: {
-    fontSize: 40,
-    lineHeight: 44,
-    color: colors.ink,
-    letterSpacing: 1,
-  },
-  rcPerf: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: -16,
-  },
-  notchLeft: {
-    width: 9,
-    height: 18,
-    backgroundColor: colors.bg,
-    borderTopRightRadius: 9,
-    borderBottomRightRadius: 9,
-  },
-  notchRight: {
-    width: 9,
-    height: 18,
-    backgroundColor: colors.bg,
-    borderTopLeftRadius: 9,
-    borderBottomLeftRadius: 9,
-  },
-  perfDash: {
-    flex: 1,
-    height: 1,
-    marginHorizontal: 4,
-    borderTopWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.line3,
-  },
-  rcRow: {
-    flexDirection: 'row',
-  },
-  rcCell: {
-    flex: 1,
-    paddingTop: 12,
-    gap: 2,
-  },
-  rcCellRight: {
-    borderLeftWidth: 1,
-    borderStyle: 'dashed',
-    borderLeftColor: colors.line2,
-    paddingLeft: 16,
-  },
-  rcCellLabel: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  rcCellVal: {
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: 0.5,
-  },
-  valExpense: {
-    color: colors.expense,
-  },
-  valIncome: {
-    color: colors.income,
-  },
-  rcFoot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  rcFootText: {
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
-  },
-});

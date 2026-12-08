@@ -11,7 +11,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UiIcon, type UiIconName } from '../components/icons/UiIcon';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, motion, radius, shadows } from '../theme/tokens';
+import { colors, layout, motion, shadows } from '../theme/tokens';
+import { cn } from '../utils/cn';
 import { triggerHaptic } from '../utils/haptics';
 
 const TAB_META: Record<string, { label: string; icon: UiIconName }> = {
@@ -23,6 +24,17 @@ const TAB_META: Record<string, { label: string; icon: UiIconName }> = {
 
 const FAB_LIFT = 24;
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const BAR_SHADOW = Platform.select({
+  ios: {
+    shadowColor: '#2b2a33',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+  },
+  android: { elevation: 10 },
+  default: {},
+});
 
 /**
  * 底部导航栏（4 Tab + 中央 56px 蜜桃悬浮 FAB，严格遵循 design/SPEC.md §4）
@@ -67,7 +79,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
         accessibilityState={{ selected: isFocused }}
         accessibilityLabel={meta.label}
         onPress={onPress}
-        style={styles.tabItem}>
+        className="flex-1 items-center justify-center gap-s1">
         <UiIcon
           name={meta.icon}
           size={24}
@@ -75,10 +87,10 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
           strokeWidth={isFocused ? 2.4 : 2}
         />
         <Text
-          style={[
-            styles.tabLabel,
-            isFocused ? styles.tabLabelActive : styles.tabLabelInactive,
-          ]}>
+          className={cn(
+            'text-[11px] font-medium leading-[13px]',
+            isFocused ? 'text-coral' : 'text-ink-3',
+          )}>
           {meta.label}
         </Text>
       </Pressable>
@@ -88,32 +100,26 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   return (
     <View
       pointerEvents="box-none"
-      style={[
-        styles.wrapper,
-        {
-          height: layout.tabbarHeight + insets.bottom + FAB_LIFT,
-        },
-      ]}>
+      className="absolute left-0 right-0 bottom-0 justify-end"
+      style={{ height: layout.tabbarHeight + insets.bottom + FAB_LIFT }}>
       {/* 圆角白底导航条 */}
       <View
+        className="flex-row items-stretch px-1 bg-[rgba(255,255,255,0.96)] rounded-t-overlay border-t border-[rgba(43,42,51,0.05)]"
         style={[
-          styles.bar,
-          {
-            height: layout.tabbarHeight + insets.bottom,
-            paddingBottom: insets.bottom,
-          },
+          BAR_SHADOW,
+          { height: layout.tabbarHeight + insets.bottom, paddingBottom: insets.bottom },
         ]}>
         {leftRoutes.map((route, i) => renderTab(route, i))}
 
-        <View style={styles.fabSlot}>
-          <Text style={styles.fabLabel}>记一笔</Text>
+        <View className="flex-[1.15] items-center justify-end pb-[10px]">
+          <Text className="text-[11px] font-medium leading-[13px] text-ink-3">记一笔</Text>
         </View>
 
         {rightRoutes.map((route, i) => renderTab(route, i + 2))}
       </View>
 
       {/* 独立悬浮的中央蜜桃 FAB（不被底栏圆角/阴影裁切） */}
-      <View pointerEvents="box-none" style={styles.fabAnchor}>
+      <View pointerEvents="box-none" className="absolute top-0 left-0 right-0 items-center z-20">
         <AnimatedPressable
           accessibilityRole="button"
           accessibilityLabel="记一笔"
@@ -146,65 +152,7 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'flex-end',
-  },
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    paddingHorizontal: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderTopLeftRadius: radius.overlay,
-    borderTopRightRadius: radius.overlay,
-    borderTopWidth: 1,
-    borderColor: 'rgba(43, 42, 51, 0.05)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#2b2a33',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 20,
-      },
-      android: {
-        elevation: 10,
-      },
-    }),
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    lineHeight: 13,
-  },
-  tabLabelActive: {
-    color: colors.coral,
-  },
-  tabLabelInactive: {
-    color: colors.ink3,
-  },
-  fabSlot: {
-    flex: 1.15,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 10,
-  },
-  fabAnchor: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 20,
-  },
+  // AnimatedPressable 不经过 NativeWind 的 jsx-runtime；LinearGradient 也不是包装组件
   fabOuter: {
     width: layout.fabSize,
     height: layout.fabSize,
@@ -213,21 +161,10 @@ const styles = StyleSheet.create({
     borderColor: colors.card,
     backgroundColor: colors.peach2,
     overflow: 'hidden',
-    ...Platform.select({
-      android: {
-        elevation: 14,
-      },
-    }),
   },
   fabGradient: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  fabLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    lineHeight: 13,
-    color: colors.ink3,
   },
 });

@@ -93,6 +93,24 @@ interface UiState {
 
 let toastSeq = 0;
 
+/** 所有底部面板关闭时的公共状态，避免每个 open 动作重复展开 */
+function closedSheets(): Pick<
+  UiState,
+  | 'recordSheet'
+  | 'detailRecordId'
+  | 'budgetSheetTarget'
+  | 'helpSheetOpen'
+  | 'backupSheetOpen'
+> {
+  return {
+    recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+    detailRecordId: null,
+    budgetSheetTarget: null,
+    helpSheetOpen: false,
+    backupSheetOpen: false,
+  };
+}
+
 export const useUiStore = create<UiState>()(set => ({
   recordsMonth: currentMonth(),
   recordsTypeFilter: 'all',
@@ -149,10 +167,7 @@ export const useUiStore = create<UiState>()(set => ({
 
   openRecordSheet: (editRecord = null, asCopy = false) =>
     set({
-      detailRecordId: null,
-      budgetSheetTarget: null,
-      helpSheetOpen: false,
-      backupSheetOpen: false,
+      ...closedSheets(),
       recordSheet: {
         open: true,
         mode: editRecord && !asCopy ? 'edit' : 'add',
@@ -165,54 +180,19 @@ export const useUiStore = create<UiState>()(set => ({
       recordSheet: { ...state.recordSheet, open: false },
     })),
 
-  openDetailSheet: id =>
-    set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
-      budgetSheetTarget: null,
-      helpSheetOpen: false,
-      backupSheetOpen: false,
-      detailRecordId: id,
-    }),
+  openDetailSheet: id => set({ ...closedSheets(), detailRecordId: id }),
   closeDetailSheet: () => set({ detailRecordId: null }),
 
-  openBudgetSheet: target =>
-    set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
-      detailRecordId: null,
-      helpSheetOpen: false,
-      backupSheetOpen: false,
-      budgetSheetTarget: target,
-    }),
+  openBudgetSheet: target => set({ ...closedSheets(), budgetSheetTarget: target }),
   closeBudgetSheet: () => set({ budgetSheetTarget: null }),
 
-  openHelpSheet: () =>
-    set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
-      detailRecordId: null,
-      budgetSheetTarget: null,
-      backupSheetOpen: false,
-      helpSheetOpen: true,
-    }),
+  openHelpSheet: () => set({ ...closedSheets(), helpSheetOpen: true }),
   closeHelpSheet: () => set({ helpSheetOpen: false }),
 
-  openBackupSheet: () =>
-    set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
-      detailRecordId: null,
-      budgetSheetTarget: null,
-      helpSheetOpen: false,
-      backupSheetOpen: true,
-    }),
+  openBackupSheet: () => set({ ...closedSheets(), backupSheetOpen: true }),
   closeBackupSheet: () => set({ backupSheetOpen: false }),
 
-  closeAllSheets: () =>
-    set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
-      detailRecordId: null,
-      budgetSheetTarget: null,
-      helpSheetOpen: false,
-      backupSheetOpen: false,
-    }),
+  closeAllSheets: () => set(closedSheets()),
 
   showConfirm: confirm => set({ confirmDialog: confirm }),
   hideConfirm: () => set({ confirmDialog: null }),

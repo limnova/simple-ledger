@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
+import { catOf } from '../../domain/categories';
 import { useTodayKey } from '../../hooks/useTodayKey';
 import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
-import type { CategoryMeta } from '../../theme/tokens';
-import type { CustomCategories, LedgerRecord } from '../../types/ledger';
+import type { CategoryMeta, CustomCategories, LedgerRecord } from '../../types/ledger';
 import {
-  catOf,
   dayLabel,
+  isFutureMonth,
   monthRecords,
+  shiftMonth,
   sumByType,
   type YearMonth,
 } from '../../utils/ledger';
@@ -37,19 +38,11 @@ export function stepRecordsMonth(
   delta: number,
   curMo: YearMonth,
 ): MonthShiftResult {
-  let { y, m } = month;
-  m += delta;
-  if (m < 1) {
-    m = 12;
-    y -= 1;
-  } else if (m > 12) {
-    m = 1;
-    y += 1;
-  }
-  if (y > curMo.y || (y === curMo.y && m > curMo.m)) {
+  const next = shiftMonth(month, delta);
+  if (isFutureMonth(next, curMo)) {
     return { ok: false, message: '还没到这个月哦' };
   }
-  return { ok: true, month: { y, m } };
+  return { ok: true, month: next };
 }
 
 export interface ComputeRecordsListParams {

@@ -10,10 +10,11 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { catOf } from '../../domain/categories';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import { colors, gestures, motion, radius } from '../../theme/tokens';
+import { colors, gestures, motion } from '../../theme/tokens';
 import type { LedgerRecord } from '../../types/ledger';
-import { catOf } from '../../utils/ledger';
+import { cn } from '../../utils/cn';
 import { CatIcon } from '../icons/CatIcon';
 import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
@@ -36,7 +37,7 @@ const THRESHOLD = -gestures.swipeOpenThreshold;
 /**
  * 账单行（支持单行互斥左滑露出 编辑/删除，参数 1:1 对齐 design/theme.js gestures）
  */
-export const SwipeableBillRow = React.memo(function SwipeableBillRow({
+export const SwipeableBillRow = React.memo(function SwipeableBillRowImpl({
   record,
   isFirst,
   isLast,
@@ -110,34 +111,34 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
     opacity: flashProgress.value,
   }));
 
-  const cornerStyle = [
-    isFirst && styles.firstCorners,
-    isLast && styles.lastCorners,
-  ];
-
   return (
-    <View style={[styles.outer, cornerStyle]}>
+    <View
+      className={cn(
+        'mx-s4 bg-card overflow-hidden relative',
+        isFirst && 'rounded-t-card',
+        isLast && 'rounded-b-card mb-s3',
+      )}>
       {/* 右侧左滑露出的编辑 / 删除操作 */}
-      <View style={styles.actions}>
+      <View className="absolute right-0 top-0 bottom-0 flex-row">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`编辑${cat.name}账单`}
-          style={[styles.actionBtn, styles.editBtn]}
+          className="w-[66px] items-center justify-center bg-ink"
           onPress={() => {
             onOpenChange(null);
             onEdit(record);
           }}>
-          <Text style={styles.actionText}>编辑</Text>
+          <Text className="text-white text-[14px] font-medium">编辑</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`删除${cat.name}账单`}
-          style={[styles.actionBtn, styles.delBtn]}
+          className="w-[66px] items-center justify-center bg-danger"
           onPress={() => {
             onOpenChange(null);
             onDelete(record);
           }}>
-          <Text style={styles.actionText}>删除</Text>
+          <Text className="text-white text-[14px] font-medium">删除</Text>
         </Pressable>
       </View>
 
@@ -155,17 +156,20 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
               }
               onPress(record);
             }}
-            style={[styles.row, !isFirst && styles.rowBorder]}
-            pressedStyle={styles.rowPressed}>
-            <View style={styles.iconWrap}>
+            className={cn(
+              'flex-row items-center gap-s3 py-s3 px-s4',
+              !isFirst && 'border-t border-line',
+            )}
+            pressedClassName="bg-fill-soft">
+            <View className="w-8 h-8 items-center justify-center">
               <CatIcon name={cat.icon} color={cat.color} fill={cat.fill} size={32} />
             </View>
-            <View style={styles.main}>
-              <Text style={styles.catName} numberOfLines={1}>
+            <View className="flex-1 min-w-0 gap-[2px]">
+              <Text className="text-[14px] font-medium text-ink leading-5" numberOfLines={1}>
                 {cat.name}
               </Text>
               {record.note ? (
-                <Text style={styles.note} numberOfLines={1}>
+                <Text className="text-[12px] text-ink-3 leading-4" numberOfLines={1}>
                   {record.note}
                 </Text>
               ) : null}
@@ -173,7 +177,10 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
             <MoneyText
               cents={record.amount}
               prefix={sign}
-              style={[styles.amount, { color: amountColor }]}
+              className={cn(
+                'text-[18px] leading-[22px]',
+                isExpense ? 'text-expense' : 'text-income',
+              )}
               maskVariant="pill"
               maskColor={amountColor}
             />
@@ -185,44 +192,7 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
 });
 
 const styles = StyleSheet.create({
-  outer: {
-    marginHorizontal: 16,
-    backgroundColor: colors.card,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  firstCorners: {
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-  },
-  lastCorners: {
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
-    marginBottom: 12,
-  },
-  actions: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    flexDirection: 'row',
-  },
-  actionBtn: {
-    width: gestures.swipeActionWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editBtn: {
-    backgroundColor: colors.ink,
-  },
-  delBtn: {
-    backgroundColor: colors.danger,
-  },
-  actionText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  // Animated.View 不是 NativeWind 包装组件，滑动壳层与闪烁遮罩保留在 style
   foreground: {
     backgroundColor: colors.card,
     position: 'relative',
@@ -234,45 +204,5 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: '#fff4ea',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  rowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  rowPressed: {
-    backgroundColor: colors.fillSoft,
-  },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  main: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  catName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-    lineHeight: 20,
-  },
-  note: {
-    fontSize: 12,
-    color: colors.ink3,
-    lineHeight: 16,
-  },
-  amount: {
-    fontSize: 18,
-    lineHeight: 22,
   },
 });

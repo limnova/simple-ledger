@@ -8,11 +8,16 @@
 
 1. `design/SPEC.md` — 完整视觉与交互规范（v3 定稿）
 2. `design/tokens.json` — 设计 Token（已 1:1 映射到 `tailwind.config.js` 与 `src/theme/tokens.ts`）
-3. `design/theme.js` — 分类元数据、手势阈值与状态函数（TS 版本见 `src/theme/tokens.ts`）
+3. `design/theme.js` — 分类元数据、手势阈值与状态函数（TS 版本见 `src/domain/` 与 `src/theme/tokens.ts`）
 4. `design/prototype/` — 高保真交互原型，全部自绘 SVG 图标路径见 `design/prototype/js/icons.js`
 
 ## 2. 不可违反的核心约束
 
+- **样式写法（NativeWind 唯一入口）**：
+  - 静态布局、颜色、字号、字重、圆角、间距一律使用 `className`（Tailwind，Token 见 `tailwind.config.js`），优先用 `s1..s8`、`rounded-card`、`text-body` 等语义类。
+  - `style` 只用于动态值：进度条宽度、分类色、图表几何、Reanimated 动画、平台阴影（`src/theme/tokens.ts` 的 `shadows`）。
+  - `Animated.View` / `Animated.Image` / `Animated.createAnimatedComponent(...)` 与 `react-native-linear-gradient` **不经过 NativeWind 的 jsx-runtime**，其静态样式继续使用 `StyleSheet`（或在包装组件内显式透传）。
+  - 自定义组件必须显式透传 `className`（参考 `Card`、`NumText`、`AppPressable`）。
 - **语义色唯一**：支出 = 青绿 `#16a394`（`text-expense` / `bg-expense`），收入 = 红橙 `#ef5b2e`（`text-income` / `bg-income`），品牌强调 = 珊瑚 `#e2653a` / 蜜桃渐变 `#ffb38a → #f08150`，**全站不得反用**。
 - **数字字体与字重**：
   - 所有金额/数字必须使用 `<NumText>`（`Barlow Semi Condensed` + `fontVariant: ['tabular-nums']`）。
@@ -49,6 +54,12 @@
 
 - **单文件体量控制**：页面（Screen）与业务组件建议控制在 **300 行以内**；单个组件超过 ~350 行或包含 3 个以上独立业务区块时，必须主动拆分（纯图标路径表、设计 Token、静态种子数据除外）。
 - **页面只做编排**：Screen 文件负责布局组合与导航串联；独立卡片/面板拆至同级 `components/`（如 `src/screens/home/` 或 `src/components/home/`），复杂的数据筛选/统计聚合逻辑抽离为自定义 Hook（`useXxxStats`）或 `src/utils/` 纯函数。
+- **分层边界**：
+  - `src/types/ledger.ts` 是**无依赖纯类型层**，禁止 import `theme` / `store` / `utils`。
+  - `src/domain/categories.ts` 收敛内置分类、自定义分类配色与 `catOf` / `getCategoriesForType`。
+  - `src/domain/ledger.ts` 收敛预算颜色与热力图档位等业务状态映射。
+  - `src/theme/tokens.ts` 只保留纯设计 Token（色板、间距、圆角、字号、阴影、动效、布局常量），不再放分类数据或业务函数。
+  - `src/utils/` 只放无状态纯函数（日期、金额格式化、聚合、导入导出）。
 - **避免过度碎片化**：拆分以“高内聚的业务区块或清晰的数据边界”为准，不为凑行数把简单 JSX 拆成无意义的薄封装。
 
 ## 5. 编码必读 Skill 路由（按场景触发）

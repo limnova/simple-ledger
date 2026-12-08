@@ -46,7 +46,7 @@ export interface UiIconProps {
 /**
  * UI 单色圆头描边图标（1:1 复用 design/prototype/js/icons.js 路径，viewBox 24×24）
  */
-export const UiIcon = React.memo(function UiIcon({
+export const UiIcon = React.memo(function UiIconImpl({
   name,
   size = 20,
   color = colors.ink2,

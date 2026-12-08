@@ -1,8 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { budgetState } from '../../domain/ledger';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import { budgetState, colors } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
+import { cn } from '../../utils/cn';
 import { MoneyText } from '../ui/MoneyText';
 
 export interface BudgetRingProps {
@@ -25,7 +27,7 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
   const isOver = !privacy && remain < 0;
 
   return (
-    <View style={styles.wrap}>
+    <View className="w-[150px] h-[150px] self-center mt-s1 mb-s2 relative">
       <Svg width={150} height={150} viewBox="0 0 160 160">
         <Circle
           cx={80}
@@ -51,13 +53,13 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
         />
       </Svg>
 
-      <View style={styles.center}>
-        <Text style={styles.label}>剩余可用</Text>
+      <View className="absolute inset-0 items-center justify-center gap-s1 px-[14px]">
+        <Text className="text-[12px] text-ink-3">剩余可用</Text>
         <MoneyText
           cents={Math.abs(remain)}
           short
           prefix={remain < 0 ? '-¥' : '¥'}
-          style={[styles.value, isOver && styles.over]}
+          className={cn('text-[24px] leading-[26px]', isOver ? 'text-danger' : 'text-ink')}
           maskColor={colors.ink}
           maskDotSize={5.5}
           maskMinHeight={26}
@@ -66,37 +68,3 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    width: 150,
-    height: 150,
-    alignSelf: 'center',
-    marginTop: 4,
-    marginBottom: 8,
-    position: 'relative',
-  },
-  center: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 14,
-  },
-  label: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  value: {
-    fontSize: 24,
-    lineHeight: 26,
-    color: colors.ink,
-  },
-  over: {
-    color: colors.danger,
-  },
-});

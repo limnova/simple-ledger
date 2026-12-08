@@ -1,6 +1,18 @@
-import type { CategoryMeta } from '../theme/tokens';
-
 export type RecordType = 'expense' | 'income';
+
+export interface CategoryMeta {
+  key: string;
+  name: string;
+  icon: string;
+  color: string;
+  fill: string;
+  isCustom?: boolean;
+}
+
+export interface CategoryColorPreset {
+  color: string;
+  fill: string;
+}
 
 export interface CustomCategories {
   expense: CategoryMeta[];

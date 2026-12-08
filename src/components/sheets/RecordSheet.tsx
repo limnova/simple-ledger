@@ -13,16 +13,11 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { getCategoriesForType } from '../../domain/categories';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import {
-  colors,
-  layout,
-  radius,
-  type CategoryMeta,
-} from '../../theme/tokens';
-import type { RecordType } from '../../types/ledger';
+import type { CategoryMeta, RecordType } from '../../types/ledger';
+import { cn } from '../../utils/cn';
 import { fmtMoney } from '../../utils/format';
-import { getCategoriesForType } from '../../utils/ledger';
 import { CircleButton } from '../ui/CircleButton';
 import { NumText } from '../ui/NumText';
 import { BaseSheet } from './BaseSheet';
@@ -34,6 +29,14 @@ import { RecordMetaInputs } from './record/RecordMetaInputs';
 import { useRecordForm } from './record/useRecordForm';
 
 const RECORD_TYPES: RecordType[] = ['expense', 'income'];
+
+const SEG_ACTIVE_SHADOW = {
+  shadowColor: '#2b2a33',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.1,
+  shadowRadius: 8,
+  elevation: 2,
+} as const;
 
 export function RecordSheet() {
   const reducedMotion = useReducedMotion();
@@ -129,23 +132,25 @@ export function RecordSheet() {
         avoidKeyboard={form.isNoteFocused}
         maxHeightPct={0.96}>
         {/* 顶栏：支出/收入分段 + 关闭 */}
-        <View style={styles.head}>
-          <View style={styles.seg}>
+        <View className="flex-row items-center justify-between px-s4 pb-s2">
+          <View className="flex-row h-seg bg-fill rounded-pill p-s1">
             {RECORD_TYPES.map(t => {
               const active = form.type === t;
               return (
                 <Pressable
                   key={t}
                   onPress={() => form.handleSwitchType(t)}
-                  style={[styles.segBtn, active && styles.segBtnActive]}>
+                  className={cn(
+                    'h-[28px] px-s5 rounded-pill items-center justify-center',
+                    active && 'bg-card',
+                  )}
+                  style={active ? SEG_ACTIVE_SHADOW : undefined}>
                   <Text
-                    style={[
-                      styles.segText,
+                    className={cn(
+                      'text-[14px] font-medium text-ink-2',
                       active &&
-                        (t === 'expense'
-                          ? styles.segTextExpense
-                          : styles.segTextIncome),
-                    ]}>
+                        (t === 'expense' ? 'text-expense' : 'text-income'),
+                    )}>
                     {t === 'expense' ? '支出' : '收入'}
                   </Text>
                 </Pressable>
@@ -191,17 +196,17 @@ export function RecordSheet() {
         {/* 金额显示（含表达式实时结果预览） */}
         <Animated.View style={[styles.amountDisplay, shakeStyle]}>
           {form.hasOperator && form.previewCents && form.previewCents > 0 ? (
-            <NumText style={styles.amountPreview} numberOfLines={1}>
+            <NumText className="text-[16px] text-coral" numberOfLines={1}>
               = ¥{fmtMoney(form.previewCents)}
             </NumText>
           ) : null}
-          <View style={styles.amountMainRow}>
-            <NumText style={styles.amountCur}>¥</NumText>
+          <View className="flex-row items-baseline gap-s1">
+            <NumText className="text-[20px] text-ink-2">¥</NumText>
             <NumText
-              style={[
-                styles.amountVal,
-                form.hasOperator && styles.amountValExpr,
-              ]}
+              className={cn(
+                'text-[40px] leading-[42px] text-ink tracking-[0.5px]',
+                form.hasOperator && 'text-[32px]',
+              )}
               numberOfLines={1}>
               {form.amountStr}
             </NumText>
@@ -244,46 +249,7 @@ export function RecordSheet() {
 }
 
 const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  seg: {
-    flexDirection: 'row',
-    height: layout.segHeight,
-    backgroundColor: colors.fill,
-    borderRadius: radius.pill,
-    padding: 4,
-  },
-  segBtn: {
-    height: 28,
-    paddingHorizontal: 20,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segBtnActive: {
-    backgroundColor: colors.card,
-    shadowColor: '#2b2a33',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  segText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  segTextExpense: {
-    color: colors.expense,
-  },
-  segTextIncome: {
-    color: colors.income,
-  },
+  // Animated.View 不是 NativeWind 包装组件，静态布局保留在 style
   amountDisplay: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -291,27 +257,5 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 8,
-  },
-  amountPreview: {
-    fontSize: 16,
-    color: colors.coral,
-  },
-  amountMainRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-  },
-  amountCur: {
-    fontSize: 20,
-    color: colors.ink2,
-  },
-  amountVal: {
-    fontSize: 40,
-    lineHeight: 42,
-    color: colors.ink,
-    letterSpacing: 0.5,
-  },
-  amountValExpr: {
-    fontSize: 32,
   },
 });

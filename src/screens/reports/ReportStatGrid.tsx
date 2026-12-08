@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Card } from '../../components/ui/Card';
 import { AmountMask, MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
 import { colors } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
+import { cn } from '../../utils/cn';
 import { fmtMoney } from '../../utils/format';
 
 interface ReportStatGridProps {
@@ -33,55 +34,51 @@ export function ReportStatGrid({
   privacy,
 }: ReportStatGridProps) {
   const isDeltaGood = type === 'expense' ? delta <= 0 : delta >= 0;
-  const deltaTextStyle =
-    delta === 0
-      ? undefined
-      : isDeltaGood
-        ? styles.valueOk
-        : styles.valueDanger;
+  const deltaTextClass =
+    delta === 0 ? undefined : isDeltaGood ? 'text-ok' : 'text-danger';
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '-' : '';
 
   return (
-    <Card style={styles.statGridCard}>
-      <View style={styles.statRow}>
-        <View style={[styles.statCell, styles.statCellLeft, styles.statCellTop]}>
-          <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
-            <Text style={styles.statLabel}>
+    <Card className="mx-s4 mt-s3 py-s2 px-s4">
+      <View className="flex-row">
+        <View className="flex-1 py-s3 gap-s1 border-r border-dashed border-line-2 pr-s4 border-b border-line-2">
+          <View className="flex-row items-center gap-s2">
+            <View className="w-[3px] h-s3 rounded-[2px] bg-coral" />
+            <Text className="text-[12px] text-ink-2">
               {periodWord}
               {typeWord}（元）
             </Text>
           </View>
           <MoneyText
             cents={total}
-            style={styles.statValue}
+            className="text-num-lg text-ink"
             maskColor={colors.ink}
             maskMinHeight={28}
           />
         </View>
 
-        <View style={[styles.statCell, styles.statCellRight, styles.statCellTop]}>
-          <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
-            <Text style={styles.statLabel}>
+        <View className="flex-1 py-s3 gap-s1 pl-s4 border-b border-dashed border-line-2">
+          <View className="flex-row items-center gap-s2">
+            <View className="w-[3px] h-s3 rounded-[2px] bg-coral" />
+            <Text className="text-[12px] text-ink-2">
               {avgWord}
               {typeWord}（元）
             </Text>
           </View>
           <MoneyText
             cents={avg}
-            style={styles.statValue}
+            className="text-num-lg text-ink"
             maskColor={colors.ink}
             maskMinHeight={28}
           />
         </View>
       </View>
 
-      <View style={styles.statRow}>
-        <View style={[styles.statCell, styles.statCellLeft]}>
-          <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
-            <Text style={styles.statLabel}>
+      <View className="flex-row">
+        <View className="flex-1 py-s3 gap-s1 border-r border-dashed border-line-2 pr-s4">
+          <View className="flex-row items-center gap-s2">
+            <View className="w-[3px] h-s3 rounded-[2px] bg-coral" />
+            <Text className="text-[12px] text-ink-2">
               比{cmpWord}
               {typeWord}（元）
             </Text>
@@ -89,24 +86,21 @@ export function ReportStatGrid({
           {privacy ? (
             <AmountMask color={colors.ink} minHeight={28} />
           ) : (
-            <NumText style={[styles.statValue, deltaTextStyle]}>
+            <NumText className={cn('text-num-lg text-ink', deltaTextClass)}>
               {deltaSign}
               {fmtMoney(Math.abs(delta))}
             </NumText>
           )}
         </View>
 
-        <View style={[styles.statCell, styles.statCellRight]}>
-          <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
-            <Text style={styles.statLabel}>收支结余（元）</Text>
+        <View className="flex-1 py-s3 gap-s1 pl-s4">
+          <View className="flex-row items-center gap-s2">
+            <View className="w-[3px] h-s3 rounded-[2px] bg-coral" />
+            <Text className="text-[12px] text-ink-2">收支结余（元）</Text>
           </View>
           <MoneyText
             cents={balance}
-            style={[
-              styles.statValue,
-              !privacy && balance < 0 && styles.valueDanger,
-            ]}
+            className={cn('text-num-lg text-ink', !privacy && balance < 0 && 'text-danger')}
             maskColor={colors.ink}
             maskMinHeight={28}
           />
@@ -115,60 +109,3 @@ export function ReportStatGrid({
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  statGridCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-  },
-  statRow: {
-    flexDirection: 'row',
-  },
-  statCell: {
-    flex: 1,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  statCellLeft: {
-    borderRightWidth: 1,
-    borderStyle: 'dashed',
-    borderRightColor: colors.line2,
-    paddingRight: 16,
-  },
-  statCellRight: {
-    paddingLeft: 16,
-  },
-  statCellTop: {
-    borderBottomWidth: 1,
-    borderStyle: 'dashed',
-    borderBottomColor: colors.line2,
-  },
-  statLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  statBar: {
-    width: 3,
-    height: 12,
-    borderRadius: 2,
-    backgroundColor: colors.coral,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: colors.ink2,
-  },
-  statValue: {
-    fontSize: 24,
-    lineHeight: 28,
-    color: colors.ink,
-  },
-  valueOk: {
-    color: colors.ok,
-  },
-  valueDanger: {
-    color: colors.danger,
-  },
-});

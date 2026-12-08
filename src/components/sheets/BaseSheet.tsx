@@ -142,20 +142,17 @@ export function BaseSheet({
   const extraBottom =
     Platform.OS === 'android' && avoidKeyboard ? androidKbHeight : 0;
 
+  const sheetFrame = {
+    maxHeight: SCREEN_H * maxHeightPct - extraBottom,
+    paddingBottom: extraBottom > 0 ? 12 : Math.max(insets.bottom, 16),
+    marginBottom: extraBottom,
+  };
+
   const content = (
-    <Animated.View
-      style={[
-        styles.sheet,
-        {
-          maxHeight: SCREEN_H * maxHeightPct - extraBottom,
-          paddingBottom: extraBottom > 0 ? 12 : Math.max(insets.bottom, 16),
-          marginBottom: extraBottom,
-        },
-        sheetStyle,
-      ]}>
+    <Animated.View style={[styles.sheet, sheetFrame, sheetStyle]}>
       <GestureDetector gesture={pan}>
-        <View style={styles.grabArea}>
-          <View style={styles.grabPill} />
+        <View className="h-6 items-center justify-center">
+          <View className="w-10 h-s1 rounded-pill bg-line-2" />
         </View>
       </GestureDetector>
       {children}
@@ -163,15 +160,15 @@ export function BaseSheet({
   );
 
   return (
-    <View style={[styles.overlay, { zIndex }]} pointerEvents="box-none">
+    <View className="absolute inset-0 justify-end" style={{ zIndex }} pointerEvents="box-none">
       <Animated.View style={[styles.scrim, scrimStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable className="absolute inset-0" onPress={onClose} />
       </Animated.View>
 
       <KeyboardAvoidingView
         enabled={avoidKeyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.kav}
+        className="justify-end"
         pointerEvents="box-none">
         {content}
       </KeyboardAvoidingView>
@@ -180,15 +177,7 @@ export function BaseSheet({
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 60,
-    justifyContent: 'flex-end',
-  },
+  // Animated.View 不是 NativeWind 包装组件，动画壳层的静态样式保留在 style
   scrim: {
     position: 'absolute',
     top: 0,
@@ -196,9 +185,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     backgroundColor: colors.scrim,
-  },
-  kav: {
-    justifyContent: 'flex-end',
   },
   sheet: {
     backgroundColor: colors.card,
@@ -209,16 +195,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 40,
     elevation: 16,
-  },
-  grabArea: {
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  grabPill: {
-    width: 40,
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.line2,
   },
 });

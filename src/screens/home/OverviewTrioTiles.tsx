@@ -1,10 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CatIcon } from '../../components/icons/CatIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius, shadows } from '../../theme/tokens';
+import { colors, shadows } from '../../theme/tokens';
+import { cn } from '../../utils/cn';
 import type { HomeTrioStats } from './useHomeStats';
+
+const TILE_PRESSED = { transform: [{ scale: 0.97 }] } as const;
 
 interface SparkBarsProps {
   values: number[];
@@ -13,18 +16,18 @@ interface SparkBarsProps {
 function SparkBars({ values }: SparkBarsProps) {
   const max = Math.max(...values, 1);
   return (
-    <View style={styles.sparkWrap}>
+    <View className="flex-row items-end gap-[3px] h-s5 mt-s1">
       {values.map((v, i) => {
         const isHot = i === values.length - 1 && v > 0;
         const pct = Math.max(10, Math.round((v / max) * 100));
         return (
           <View
             key={i}
-            style={[
-              styles.sparkBar,
-              { height: `${pct}%` },
-              isHot && styles.sparkBarHot,
-            ]}
+            className={cn(
+              'flex-1 rounded-t-[2px] rounded-b-[1px] bg-[#c6ece5] min-h-[2px]',
+              isHot && 'bg-expense',
+            )}
+            style={{ height: `${pct}%` }}
           />
         );
       })}
@@ -46,26 +49,27 @@ export function OverviewTrioTiles({
   onPressYear,
 }: OverviewTrioTilesProps) {
   return (
-    <View style={styles.trio}>
+    <View className="flex-row gap-s2 mx-s4 mt-s3">
       <AppPressable
         onPress={onPressToday}
-        style={[styles.trioTile, shadows.card]}
-        pressedStyle={styles.tilePressed}>
-        <View style={styles.tileHead}>
+        className="flex-1 bg-card rounded-card p-s3 gap-s1 overflow-hidden"
+        style={shadows.card}
+        pressedStyle={TILE_PRESSED}>
+        <View className="flex-row items-center gap-s1">
           <CatIcon name="calendar" color="#2aa79b" fill="#c6ece5" size={24} />
-          <Text style={styles.tileTitle}>今天</Text>
+          <Text className="text-[12px] font-medium text-ink-2">今天</Text>
         </View>
         <MoneyText
           cents={trio.todayOut}
-          style={styles.tileOut}
+          className="text-num-tile text-expense"
           maskColor={colors.expense}
           maskMinHeight={24}
         />
-        <View style={styles.tileInRow}>
-          <Text style={styles.tileInLabel}>收 </Text>
+        <View className="flex-row items-center min-h-[17px]">
+          <Text className="text-[12px] text-ink-3">收 </Text>
           <MoneyText
             cents={trio.todayIn}
-            style={styles.tileInNum}
+            className="text-[12px] text-income"
             maskColor={colors.income}
             maskDotSize={3.5}
           />
@@ -75,23 +79,24 @@ export function OverviewTrioTiles({
 
       <AppPressable
         onPress={onPressWeek}
-        style={[styles.trioTile, shadows.card]}
-        pressedStyle={styles.tilePressed}>
-        <View style={styles.tileHead}>
+        className="flex-1 bg-card rounded-card p-s3 gap-s1 overflow-hidden"
+        style={shadows.card}
+        pressedStyle={TILE_PRESSED}>
+        <View className="flex-row items-center gap-s1">
           <CatIcon name="week" color="#4a7de0" fill="#cfe0ff" size={24} />
-          <Text style={styles.tileTitle}>本周</Text>
+          <Text className="text-[12px] font-medium text-ink-2">本周</Text>
         </View>
         <MoneyText
           cents={trio.weekOut}
-          style={styles.tileOut}
+          className="text-num-tile text-expense"
           maskColor={colors.expense}
           maskMinHeight={24}
         />
-        <View style={styles.tileInRow}>
-          <Text style={styles.tileInLabel}>收 </Text>
+        <View className="flex-row items-center min-h-[17px]">
+          <Text className="text-[12px] text-ink-3">收 </Text>
           <MoneyText
             cents={trio.weekIn}
-            style={styles.tileInNum}
+            className="text-[12px] text-income"
             maskColor={colors.income}
             maskDotSize={3.5}
           />
@@ -101,25 +106,26 @@ export function OverviewTrioTiles({
 
       <AppPressable
         onPress={onPressYear}
-        style={[styles.trioTile, shadows.card]}
-        pressedStyle={styles.tilePressed}>
-        <View style={styles.tileHead}>
+        className="flex-1 bg-card rounded-card p-s3 gap-s1 overflow-hidden"
+        style={shadows.card}
+        pressedStyle={TILE_PRESSED}>
+        <View className="flex-row items-center gap-s1">
           <CatIcon name="yen" color="#e9932f" fill="#ffe0c2" size={24} />
-          <Text style={styles.tileTitle}>本年</Text>
+          <Text className="text-[12px] font-medium text-ink-2">本年</Text>
         </View>
         <MoneyText
           cents={trio.yearOut}
           short={Math.abs(trio.yearOut) >= 1000000}
-          style={styles.tileOut}
+          className="text-num-tile text-expense"
           maskColor={colors.expense}
           maskMinHeight={24}
         />
-        <View style={styles.tileInRow}>
-          <Text style={styles.tileInLabel}>收 </Text>
+        <View className="flex-row items-center min-h-[17px]">
+          <Text className="text-[12px] text-ink-3">收 </Text>
           <MoneyText
             cents={trio.yearIn}
             short={Math.abs(trio.yearIn) >= 1000000}
-            style={styles.tileInNum}
+            className="text-[12px] text-income"
             maskColor={colors.income}
             maskDotSize={3.5}
           />
@@ -129,70 +135,3 @@ export function OverviewTrioTiles({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  trio: {
-    flexDirection: 'row',
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  trioTile: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: 12,
-    gap: 4,
-    overflow: 'hidden',
-  },
-  tilePressed: {
-    transform: [{ scale: 0.97 }],
-  },
-  tileHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  tileTitle: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  tileOut: {
-    fontSize: 20,
-    lineHeight: 24,
-    color: colors.expense,
-  },
-  tileInRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 17,
-  },
-  tileInLabel: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  tileInNum: {
-    fontSize: 12,
-    color: colors.income,
-  },
-  sparkWrap: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-    height: 20,
-    marginTop: 4,
-  },
-  sparkBar: {
-    flex: 1,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-    borderBottomLeftRadius: 1,
-    borderBottomRightRadius: 1,
-    backgroundColor: '#c6ece5',
-    minHeight: 2,
-  },
-  sparkBarHot: {
-    backgroundColor: colors.expense,
-  },
-});

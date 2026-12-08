@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, {
   Circle,
@@ -159,9 +159,9 @@ export function LineChart({
   }
 
   return (
-    <View style={styles.container} onLayout={handleLayout}>
+    <View className="h-[184px] mt-s3 relative" onLayout={handleLayout}>
       <GestureDetector gesture={composed}>
-        <View style={styles.svgWrap}>
+        <View className="w-full h-[184px]">
           <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
             <Defs>
               <LinearGradient id={`${idPrefix}-grad`} x1="0" y1="0" x2="0" y2="1">
@@ -263,23 +263,25 @@ export function LineChart({
                 setTipWidth(tw);
               }
             }}
-            style={[styles.tooltip, { left: tipLeft, top: tipTop }]}>
-            <View style={[styles.tipDot, { backgroundColor: color }]} />
-            <Text style={styles.tipLabel}>
+            className="absolute flex-row items-center bg-ink px-s2 py-s1 rounded-lg"
+            style={{ left: tipLeft, top: tipTop }}>
+            <View
+              className="w-[6px] h-[6px] rounded-full mr-s1"
+              style={{ backgroundColor: color }}
+            />
+            <Text className="text-white text-[12px] leading-4">
               {labels[safeIdx]} {word}{' '}
             </Text>
             <MoneyText
               cents={values[safeIdx] ?? 0}
-              style={styles.tipValue}
+              className="text-white text-[12px] leading-4"
               maskVariant="light"
               maskColor="#ffffff"
               maskDotSize={4}
             />
             <View
-              style={[
-                styles.tipArrow,
-                { left: arrowOffset - 4 },
-              ]}
+              className="absolute -bottom-s1 w-0 h-0 border-l-[4px] border-r-[4px] border-t-[4px] border-l-transparent border-r-transparent border-t-ink"
+              style={{ left: arrowOffset - 4 }}
             />
           </View>
         </View>
@@ -287,52 +289,3 @@ export function LineChart({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    height: CHART_HEIGHT,
-    marginTop: 12,
-    position: 'relative',
-  },
-  svgWrap: {
-    width: '100%',
-    height: CHART_HEIGHT,
-  },
-  tooltip: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.ink,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  tipDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 4,
-  },
-  tipLabel: {
-    color: '#ffffff',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  tipValue: {
-    color: '#ffffff',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  tipArrow: {
-    position: 'absolute',
-    bottom: -4,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 4,
-    borderRightWidth: 4,
-    borderTopWidth: 4,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: colors.ink,
-  },
-});

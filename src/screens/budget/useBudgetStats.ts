@@ -1,9 +1,14 @@
 import { useMemo } from 'react';
-import { colors, type CategoryMeta } from '../../theme/tokens';
-import type { Budgets, CustomCategories, LedgerRecord } from '../../types/ledger';
+import { getCategoriesForType } from '../../domain/categories';
+import { colors } from '../../theme/tokens';
+import type {
+  Budgets,
+  CategoryMeta,
+  CustomCategories,
+  LedgerRecord,
+} from '../../types/ledger';
 import {
   daysInMonth,
-  getCategoriesForType,
   monthRecords,
   sumByType,
   type YearMonth,

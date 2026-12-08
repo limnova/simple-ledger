@@ -1,6 +1,15 @@
-import { budgetState, colors, heatmapLevel } from '../src/theme/tokens';
+import { catOf, getCategoriesForType } from '../src/domain/categories';
+import { budgetState, heatmapLevel } from '../src/domain/ledger';
+import { stepRecordsMonth } from '../src/screens/records/useRecordsList';
+import { stepReportPeriod } from '../src/screens/reports/useReportData';
+import { colors } from '../src/theme/tokens';
 import { fmtMoney, fmtShort } from '../src/utils/format';
-import { catOf, getCategoriesForType, rankByCat, sumByType } from '../src/utils/ledger';
+import {
+  isFutureMonth,
+  rankByCat,
+  shiftMonth,
+  sumByType,
+} from '../src/utils/ledger';
 
 describe('简账格式化与核心计算', () => {
   test('fmtMoney 正确格式化分金额（含千分位与负数）', () => {
@@ -60,5 +69,39 @@ describe('简账格式化与核心计算', () => {
       ['food', 4000],
       ['transport', 800],
     ]);
+  });
+
+  test('月份步进正确跨年，并拒绝未来月份', () => {
+    expect(shiftMonth({ y: 2026, m: 1 }, -1)).toEqual({ y: 2025, m: 12 });
+    expect(shiftMonth({ y: 2026, m: 12 }, 1)).toEqual({ y: 2027, m: 1 });
+    expect(shiftMonth({ y: 2026, m: 6 }, 0)).toEqual({ y: 2026, m: 6 });
+
+    expect(isFutureMonth({ y: 2027, m: 1 }, { y: 2026, m: 12 })).toBe(true);
+    expect(isFutureMonth({ y: 2026, m: 12 }, { y: 2026, m: 12 })).toBe(false);
+
+    const curMo = { y: 2026, m: 12 };
+    expect(stepRecordsMonth({ y: 2026, m: 11 }, 1, curMo)).toEqual({
+      ok: true,
+      month: { y: 2026, m: 12 },
+    });
+    expect(stepRecordsMonth(curMo, 1, curMo)).toEqual({
+      ok: false,
+      message: '还没到这个月哦',
+    });
+  });
+
+  test('报表月报模式跨年回退', () => {
+    expect(
+      stepReportPeriod({
+        mode: 'month',
+        weekStart: '',
+        month: { y: 2026, m: 1 },
+        year: 2026,
+        delta: -1,
+        today: '2026-12-08',
+        curMo: { y: 2026, m: 12 },
+        curYear: 2026,
+      }),
+    ).toEqual({ ok: true, kind: 'month', month: { y: 2025, m: 12 } });
   });
 });

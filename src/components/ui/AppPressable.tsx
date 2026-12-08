@@ -5,9 +5,13 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { cn } from '../../utils/cn';
 
-export interface AppPressableProps extends Omit<PressableProps, 'style'> {
+export interface AppPressableProps extends Omit<PressableProps, 'style' | 'className'> {
+  className?: string;
   style?: StyleProp<ViewStyle>;
+  /** 按下时追加的 className（静态按压态优先用它） */
+  pressedClassName?: string;
   pressedStyle?: StyleProp<ViewStyle>;
 }
 
@@ -16,7 +20,9 @@ export interface AppPressableProps extends Omit<PressableProps, 'style'> {
  * 始终向底层 Pressable 传递静态样式数组，避免函数式 style 在 css-interop 中丢失样式。
  */
 export function AppPressable({
+  className,
   style,
+  pressedClassName,
   pressedStyle,
   onPressIn,
   onPressOut,
@@ -27,6 +33,7 @@ export function AppPressable({
   return (
     <Pressable
       {...rest}
+      className={cn(className, pressed && pressedClassName)}
       onPressIn={e => {
         setPressed(true);
         onPressIn?.(e);

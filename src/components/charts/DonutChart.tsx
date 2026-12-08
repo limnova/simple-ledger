@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../../theme/tokens';
+import { cn } from '../../utils/cn';
 import { MoneyText } from '../ui/MoneyText';
 import { NumText } from '../ui/NumText';
 
@@ -49,8 +50,8 @@ export function DonutChart({
     : `${count} 笔`;
 
   return (
-    <View style={styles.row}>
-      <View style={styles.donutWrap}>
+    <View className="flex-row items-center gap-s4 mt-s3">
+      <View className="w-[148px] h-[148px] relative">
         <Svg width={148} height={148} viewBox="0 0 200 200">
           <Circle
             cx={100}
@@ -94,26 +95,26 @@ export function DonutChart({
           })}
         </Svg>
 
-        <View pointerEvents="none" style={styles.center}>
-          <Text style={styles.centerLabel} numberOfLines={1}>
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center gap-[2px] px-[18px]">
+          <Text className="text-[12px] text-ink-3" numberOfLines={1}>
             {centerLabel}
           </Text>
           <MoneyText
             cents={centerValue}
             short
             prefix="¥"
-            style={styles.centerValue}
+            className="text-[20px] leading-[22px] text-ink"
             maskColor={colors.ink}
             maskDotSize={5}
             maskMinHeight={22}
           />
-          <Text style={styles.centerSub} numberOfLines={1}>
+          <Text className="text-[11px] text-ink-3" numberOfLines={1}>
             {centerSub}
           </Text>
         </View>
       </View>
 
-      <View style={styles.legend}>
+      <View className="flex-1 gap-s2">
         {slices.map(slice => {
           const pct = total > 0 ? ((slice.value / total) * 100).toFixed(1) : '0.0';
           const isSelected = selectedKey === slice.key;
@@ -122,12 +123,18 @@ export function DonutChart({
               key={slice.key}
               disabled={slice.isRest}
               onPress={() => onSelectKey(isSelected ? null : slice.key)}
-              style={[styles.legendItem, isSelected && styles.legendItemSelected]}>
-              <View style={[styles.swatch, { backgroundColor: slice.color }]} />
-              <Text style={styles.legendName} numberOfLines={1}>
+              className={cn(
+                'flex-row items-center gap-s2 py-[2px] px-s1 rounded-[6px]',
+                isSelected && 'bg-peach-bg',
+              )}>
+              <View
+                className="w-s2 h-s2 rounded-[2px]"
+                style={{ backgroundColor: slice.color }}
+              />
+              <Text className="flex-1 text-[12px] text-ink-2" numberOfLines={1}>
                 {slice.name}
               </Text>
-              <NumText style={styles.legendPct}>{pct}%</NumText>
+              <NumText className="text-[12px] text-ink">{pct}%</NumText>
             </Pressable>
           );
         })}
@@ -135,70 +142,3 @@ export function DonutChart({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginTop: 12,
-  },
-  donutWrap: {
-    width: 148,
-    height: 148,
-    position: 'relative',
-  },
-  center: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: 18,
-  },
-  centerLabel: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  centerValue: {
-    fontSize: 20,
-    lineHeight: 22,
-    color: colors.ink,
-  },
-  centerSub: {
-    fontSize: 11,
-    color: colors.ink3,
-  },
-  legend: {
-    flex: 1,
-    gap: 8,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 2,
-    paddingHorizontal: 4,
-    borderRadius: 6,
-  },
-  legendItemSelected: {
-    backgroundColor: colors.peachBg,
-  },
-  swatch: {
-    width: 8,
-    height: 8,
-    borderRadius: 2,
-  },
-  legendName: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.ink2,
-  },
-  legendPct: {
-    fontSize: 12,
-    color: colors.ink,
-  },
-});

@@ -1,11 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CatIcon } from '../../components/icons/CatIcon';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius, type CategoryMeta } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
+import type { CategoryMeta } from '../../types/ledger';
+import { cn } from '../../utils/cn';
 
 interface CategoryBudgetListProps {
   total: number;
@@ -25,37 +27,37 @@ function CategoryBudgetListImpl({
   onPressCategory,
 }: CategoryBudgetListProps) {
   return (
-    <Card style={styles.sectionCard}>
-      <View style={styles.cardHeaderRow}>
-        <Text style={styles.cardTitle}>分类预算</Text>
+    <Card className="mx-s4 mt-s3">
+      <View className="flex-row items-center justify-between flex-wrap gap-s2">
+        <Text className="text-title font-semibold text-ink">分类预算</Text>
         {total > 0 ? (
-          <View style={styles.allocSubRow}>
-            <Text style={styles.cardSub}>已分配 </Text>
+          <View className="flex-row items-center flex-wrap">
+            <Text className="text-[12px] text-ink-3">已分配 </Text>
             <MoneyText
               cents={allocTotal}
               short
               prefix="¥"
-              style={styles.cardSubNum}
+              className="text-[12px] text-ink-3"
               maskColor={colors.ink3}
               maskDotSize={3.5}
             />
-            <Text style={styles.cardSub}> / 总 </Text>
+            <Text className="text-[12px] text-ink-3"> / 总 </Text>
             <MoneyText
               cents={total}
               short
               prefix="¥"
-              style={styles.cardSubNum}
+              className="text-[12px] text-ink-3"
               maskColor={colors.ink3}
               maskDotSize={3.5}
             />
-            <Text style={styles.cardSub}> · 点击设置</Text>
+            <Text className="text-[12px] text-ink-3"> · 点击设置</Text>
           </View>
         ) : (
-          <Text style={styles.cardSub}>点击设置</Text>
+          <Text className="text-[12px] text-ink-3">点击设置</Text>
         )}
       </View>
 
-      <View style={styles.catList}>
+      <View className="mt-s1">
         {sortedCats.map((c, idx) => {
           const b = catBudgets[c.key] ?? 0;
           const sp = catSpent.get(c.key) ?? 0;
@@ -67,75 +69,75 @@ function CategoryBudgetListImpl({
             <AppPressable
               key={c.key}
               onPress={() => onPressCategory(c.key)}
-              style={[
-                styles.catRow,
-                idx === sortedCats.length - 1 && styles.catRowLast,
-              ]}
-              pressedStyle={styles.catRowPressed}>
+              className={cn(
+                'flex-row items-center gap-s3 py-s3 border-b border-line',
+                idx === sortedCats.length - 1 && 'border-b-0',
+              )}
+              pressedClassName="bg-fill-soft">
               <CatIcon name={c.icon} color={c.color} fill={c.fill} size={32} />
-              <View style={styles.catMain}>
-                <View style={styles.catTop}>
-                  <Text style={styles.catName}>{c.name}</Text>
+              <View className="flex-1 min-w-0">
+                <View className="flex-row items-baseline justify-between gap-s2">
+                  <Text className="text-[14px] font-medium text-ink">{c.name}</Text>
                   {b > 0 ? (
-                    <View style={styles.catNumRow}>
+                    <View className="flex-row items-center">
                       <MoneyText
                         cents={sp}
                         short
                         prefix="¥"
-                        style={[
-                          styles.catNumStrong,
-                          over && { color: colors.danger },
-                        ]}
+                        className={cn(
+                          'text-[12px] text-ink-2',
+                          over && 'text-danger',
+                        )}
                         maskColor={over ? colors.danger : colors.ink2}
                         maskDotSize={3.5}
                       />
                       <Text
-                        style={[
-                          styles.catNumLight,
-                          over && { color: colors.danger },
-                        ]}>
+                        className={cn(
+                          'text-[12px] text-ink-2 font-num-regular',
+                          over && 'text-danger',
+                        )}>
                         {' '}
                         /{' '}
                       </Text>
                       <MoneyText
                         cents={b}
                         short
-                        style={[
-                          styles.catNumLight,
-                          over && { color: colors.danger },
-                        ]}
+                        className={cn(
+                          'text-[12px] text-ink-2 font-num-regular',
+                          over && 'text-danger',
+                        )}
                         maskColor={over ? colors.danger : colors.ink2}
                         maskDotSize={3.5}
                       />
-                      {over ? <Text style={styles.catOverTag}> · 超支</Text> : null}
+                      {over ? (
+                        <Text className="text-[12px] font-semibold text-danger"> · 超支</Text>
+                      ) : null}
                     </View>
                   ) : (
-                    <View style={styles.catNumRow}>
+                    <View className="flex-row items-center">
                       {sp > 0 ? (
                         <>
-                          <Text style={styles.catUnset}>已花 </Text>
+                          <Text className="text-[12px] text-ink-3">已花 </Text>
                           <MoneyText
                             cents={sp}
                             short
                             prefix="¥"
-                            style={styles.catUnsetNum}
+                            className="text-[12px] text-ink-3"
                             maskColor={colors.ink3}
                             maskDotSize={3.5}
                           />
-                          <Text style={styles.catUnset}> · </Text>
+                          <Text className="text-[12px] text-ink-3"> · </Text>
                         </>
                       ) : null}
-                      <Text style={styles.catUnset}>未设置</Text>
+                      <Text className="text-[12px] text-ink-3">未设置</Text>
                     </View>
                   )}
                 </View>
 
-                <View style={styles.catBarTrack}>
+                <View className="h-s1 rounded-pill bg-track mt-[6px] overflow-hidden">
                   <View
-                    style={[
-                      styles.catBarFill,
-                      { width: `${p * 100}%`, backgroundColor: barColor },
-                    ]}
+                    className="h-full rounded-pill"
+                    style={{ width: `${p * 100}%`, backgroundColor: barColor }}
                   />
                 </View>
               </View>
@@ -149,105 +151,3 @@ function CategoryBudgetListImpl({
 }
 
 export const CategoryBudgetList = React.memo(CategoryBudgetListImpl);
-
-const styles = StyleSheet.create({
-  sectionCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  allocSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  cardSubNum: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  catList: {
-    marginTop: 4,
-  },
-  catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  catRowLast: {
-    borderBottomWidth: 0,
-  },
-  catRowPressed: {
-    backgroundColor: colors.fillSoft,
-  },
-  catMain: {
-    flex: 1,
-    minWidth: 0,
-  },
-  catTop: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  catName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-  },
-  catNumRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  catNumStrong: {
-    fontSize: 12,
-    color: colors.ink2,
-  },
-  catNumLight: {
-    fontSize: 12,
-    color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Regular',
-  },
-  catOverTag: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.danger,
-  },
-  catUnset: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  catUnsetNum: {
-    fontSize: 12,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
-  },
-  catBarTrack: {
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.track,
-    marginTop: 6,
-    overflow: 'hidden',
-  },
-  catBarFill: {
-    height: '100%',
-    borderRadius: radius.pill,
-  },
-});

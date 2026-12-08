@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -112,7 +112,7 @@ export function ReportsScreen() {
   const modeUnit = mode === 'week' ? '周' : mode === 'month' ? '月' : '年';
 
   return (
-    <PaperBg style={styles.screen}>
+    <PaperBg>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -142,17 +142,17 @@ export function ReportsScreen() {
         />
 
         {/* 趋势图卡片 */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>{periodWord}趋势</Text>
+        <Card className="mx-s4 mt-s3">
+          <View className="flex-row items-center justify-between gap-s2">
+            <Text className="text-title font-semibold text-ink">{periodWord}趋势</Text>
             {mode === 'year' && reportData.total > 0 ? (
-              <View style={styles.cardSubRow}>
-                <Text style={styles.cardSub}>{reportData.avgWord} </Text>
+              <View className="flex-row items-center">
+                <Text className="text-[12px] text-ink-3">{reportData.avgWord} </Text>
                 <MoneyText
                   cents={reportData.avg}
                   short
                   prefix="¥"
-                  style={styles.cardSubNum}
+                  className="text-[12px] text-ink-3"
                   maskColor={colors.ink3}
                   maskDotSize={3.5}
                 />
@@ -202,37 +202,3 @@ export function ReportsScreen() {
     </PaperBg>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  sectionCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  cardSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  cardSubNum: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-});

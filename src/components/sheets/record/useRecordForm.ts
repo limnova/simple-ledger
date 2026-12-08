@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import { useTodayKey } from '../../../hooks/useTodayKey';
 import { useLedgerStore } from '../../../store/useLedgerStore';
 import { useUiStore } from '../../../store/useUiStore';
-import { categories } from '../../../theme/tokens';
+import { categories } from '../../../domain/categories';
 import type { LedgerRecord, RecordType } from '../../../types/ledger';
 import {
   applyAmountKey,

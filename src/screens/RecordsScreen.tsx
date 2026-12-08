@@ -1,17 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SwipeableBillRow } from '../components/records/SwipeableBillRow';
 import { EmptyState } from '../components/ui/EmptyState';
 import { MoneyText } from '../components/ui/MoneyText';
 import { PaperBg } from '../components/ui/PaperBg';
+import { useDeleteRecordWithUndo } from '../hooks/useDeleteRecordWithUndo';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, radius, shadows } from '../theme/tokens';
+import { colors, layout, shadows } from '../theme/tokens';
 import type { LedgerRecord } from '../types/ledger';
-import { fmtMoney } from '../utils/format';
-import { catOf, MASK_TEXT } from '../utils/ledger';
 import { DailyReceiptCard } from './records/DailyReceiptCard';
 import { RecordsFilterBar } from './records/RecordsFilterBar';
 import {
@@ -32,8 +31,6 @@ export function RecordsScreen() {
   const privacy = useLedgerStore(s => s.privacy);
   const customCategories = useLedgerStore(s => s.customCategories);
   const togglePrivacy = useLedgerStore(s => s.togglePrivacy);
-  const deleteRecord = useLedgerStore(s => s.deleteRecord);
-  const restoreRecord = useLedgerStore(s => s.restoreRecord);
 
   const month = useUiStore(s => s.recordsMonth);
   const typeFilter = useUiStore(s => s.recordsTypeFilter);
@@ -122,55 +119,38 @@ export function RecordsScreen() {
     [openRecordSheet],
   );
 
-  const handleDeleteRow = useCallback(
-    (rec: LedgerRecord) => {
-      const removed = deleteRecord(rec.id);
-      if (!removed) {
-        return;
-      }
-      const c = catOf(removed.record.type, removed.record.cat, customCategories);
-      const amtLabel = privacy ? MASK_TEXT : `¥${fmtMoney(removed.record.amount)}`;
-      showToast(`已删除「${c.name} ${amtLabel}」`, {
-        onUndo: () => {
-          restoreRecord(removed.record, removed.index);
-          setFlashRecordId(removed.record.id);
-          showToast('已恢复这笔账单');
-        },
-      });
-    },
-    [customCategories, deleteRecord, privacy, restoreRecord, setFlashRecordId, showToast],
-  );
+  const handleDeleteRow = useDeleteRecordWithUndo();
 
   const renderItem = useCallback(
     ({ item }: { item: ListRowItem }) => {
       if (item.kind === 'header') {
         return (
-          <View style={styles.dayHead}>
-            <Text style={styles.dayHeadTitle}>{item.title}</Text>
+          <View className="flex-row items-center justify-between px-s6 pb-[6px] pt-[2px]">
+            <Text className="text-[12px] font-semibold text-ink-2">{item.title}</Text>
             {typeof item.countOnly === 'number' ? (
-              <Text style={styles.daySumText}>{item.countOnly} 笔</Text>
+              <Text className="text-[12px] text-ink-3">{item.countOnly} 笔</Text>
             ) : (
-              <View style={styles.daySumRow}>
+              <View className="flex-row items-center">
                 {item.dayOut > 0 ? (
-                  <View style={styles.daySumPart}>
-                    <Text style={styles.daySumText}>支 </Text>
+                  <View className="flex-row items-center">
+                    <Text className="text-[12px] text-ink-3">支 </Text>
                     <MoneyText
                       cents={item.dayOut}
-                      style={styles.daySumNum}
+                      className="text-[12px] text-ink-3 font-num-medium"
                       maskColor={colors.ink3}
                       maskDotSize={3.5}
                     />
                   </View>
                 ) : null}
                 {item.dayOut > 0 && item.dayIn > 0 ? (
-                  <Text style={styles.daySumText}> · </Text>
+                  <Text className="text-[12px] text-ink-3"> · </Text>
                 ) : null}
                 {item.dayIn > 0 ? (
-                  <View style={styles.daySumPart}>
-                    <Text style={styles.daySumText}>收 </Text>
+                  <View className="flex-row items-center">
+                    <Text className="text-[12px] text-ink-3">收 </Text>
                     <MoneyText
                       cents={item.dayIn}
-                      style={styles.daySumNum}
+                      className="text-[12px] text-ink-3 font-num-medium"
                       maskColor={colors.ink3}
                       maskDotSize={3.5}
                     />
@@ -240,7 +220,7 @@ export function RecordsScreen() {
 
   const listEmpty = useMemo(
     () => (
-      <View style={styles.emptyCard}>
+      <View className="mx-s4 mt-s1 bg-card rounded-card" style={shadows.card}>
         <EmptyState
           variant="ledger"
           artSize={88}
@@ -261,7 +241,7 @@ export function RecordsScreen() {
   );
 
   return (
-    <PaperBg style={styles.screen}>
+    <PaperBg>
       <FlashList
         ref={listRef}
         data={rows}
@@ -283,31 +263,3 @@ export function RecordsScreen() {
     </PaperBg>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  dayHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingBottom: 6,
-    paddingTop: 2,
-  },
-  dayHeadTitle: { fontSize: 12, fontWeight: '600', color: colors.ink2 },
-  daySumRow: { flexDirection: 'row', alignItems: 'center' },
-  daySumPart: { flexDirection: 'row', alignItems: 'center' },
-  daySumText: { fontSize: 12, color: colors.ink3 },
-  daySumNum: {
-    fontSize: 12,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Medium',
-  },
-  emptyCard: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    ...shadows.card,
-  },
-});

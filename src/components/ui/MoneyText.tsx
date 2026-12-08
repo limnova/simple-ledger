@@ -4,6 +4,7 @@ import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { colors, motion } from '../../theme/tokens';
 import { fmtMoney, fmtShort } from '../../utils/format';
+import { cn } from '../../utils/cn';
 import { NumText } from './NumText';
 
 export type MaskVariant = 'default' | 'lg' | 'hero' | 'pill' | 'light';
@@ -52,6 +53,7 @@ export interface AmountMaskProps {
   color?: string;
   dotSize?: number;
   minHeight?: number;
+  className?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -63,6 +65,7 @@ export function AmountMask({
   color = colors.ink,
   dotSize,
   minHeight,
+  className,
   style,
 }: AmountMaskProps) {
   const isLg = variant === 'lg' || variant === 'hero';
@@ -85,19 +88,10 @@ export function AmountMask({
     <View
       accessible
       accessibilityLabel="金额已隐藏"
+      className={cn('flex-row items-center', isPill && 'rounded-pill px-[10px] py-[5px]', className)}
       style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap,
-          minHeight,
-        },
-        isPill && {
-          paddingHorizontal: 10,
-          paddingVertical: 5,
-          borderRadius: 999,
-          backgroundColor: hexWithAlpha(color, 0.09),
-        },
+        { gap, minHeight },
+        isPill && { backgroundColor: hexWithAlpha(color, 0.09) },
         style,
       ]}>
       {[0, 1, 2, 3].map(idx => (
@@ -195,6 +189,7 @@ export function MoneyText({
         color={maskColor}
         dotSize={maskDotSize}
         minHeight={maskMinHeight}
+        className={className}
         style={maskStyle}
       />
     );

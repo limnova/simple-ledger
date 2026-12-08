@@ -5,18 +5,20 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { colors, layout, radius, type CategoryMeta } from '../../../theme/tokens';
-import type { RecordType } from '../../../types/ledger';
+import { colors, layout } from '../../../theme/tokens';
+import type { CategoryMeta, RecordType } from '../../../types/ledger';
+import { cn } from '../../../utils/cn';
 import { CatIcon } from '../../icons/CatIcon';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 
 const ITEMS_PER_PAGE = 10; // 5 列 × 2 行，严格锁定最大高度为 2 行
 const INITIAL_WIDTH = Math.min(Dimensions.get('window').width, layout.appMaxWidth);
+
+const CAT_PRESSED = { transform: [{ scale: 0.94 }] } as const;
 
 type GridItem =
   | { kind: 'category'; category: CategoryMeta }
@@ -104,7 +106,8 @@ export function RecordCategoryGrid({
         {pages.map((pageItems, pageIdx) => (
           <View
             key={`${type}-p${pageIdx}`}
-            style={[styles.catGrid, { width: pageWidth }]}>
+            className="flex-row flex-wrap px-s3 pt-s1 pb-[6px]"
+            style={{ width: pageWidth }}>
             {pageItems.map(item => {
               if (item.kind === 'add') {
                 return (
@@ -112,12 +115,12 @@ export function RecordCategoryGrid({
                     key="__add_category__"
                     onPress={onPressAdd}
                     accessibilityLabel="新增分类"
-                    style={styles.catBtn}
-                    pressedStyle={styles.catBtnPressed}>
-                    <View style={styles.addCircle}>
+                    className="w-1/5 items-center gap-[5px] py-[6px]"
+                    pressedStyle={CAT_PRESSED}>
+                    <View className="w-11 h-11 rounded-full bg-fill-soft border-[1.5px] border-dashed border-line-3 items-center justify-center">
                       <UiIcon name="plus" size={20} color={colors.ink3} />
                     </View>
-                    <Text style={styles.addLabel} numberOfLines={1}>
+                    <Text className="text-[12px] font-medium text-ink-3" numberOfLines={1}>
                       新增
                     </Text>
                   </AppPressable>
@@ -136,17 +139,18 @@ export function RecordCategoryGrid({
                       : undefined
                   }
                   delayLongPress={450}
-                  style={styles.catBtn}
-                  pressedStyle={styles.catBtnPressed}>
+                  className="w-1/5 items-center gap-[5px] py-[6px]"
+                  pressedStyle={CAT_PRESSED}>
                   <View
-                    style={[
-                      styles.catCircle,
-                      selected && styles.catCircleSelected,
-                      selected && {
-                        backgroundColor: c.fill,
-                        borderColor: c.color,
-                      },
-                    ]}>
+                    className={cn(
+                      'w-11 h-11 rounded-full bg-bg items-center justify-center',
+                      selected && 'border-2',
+                    )}
+                    style={
+                      selected
+                        ? { backgroundColor: c.fill, borderColor: c.color }
+                        : undefined
+                    }>
                     <CatIcon
                       name={c.icon}
                       color={c.color}
@@ -155,7 +159,8 @@ export function RecordCategoryGrid({
                     />
                   </View>
                   <Text
-                    style={[styles.catLabel, selected && { color: c.color }]}
+                    className={cn('text-[12px] font-medium text-ink-2')}
+                    style={selected ? { color: c.color } : undefined}
                     numberOfLines={1}>
                     {c.name}
                   </Text>
@@ -167,13 +172,16 @@ export function RecordCategoryGrid({
       </ScrollView>
 
       {showPagerDots ? (
-        <View style={styles.dotsRow}>
+        <View className="flex-row items-center justify-center gap-[5px] pb-s1">
           {pages.map((_, idx) => {
             const active = idx === activePage;
             return (
               <View
                 key={idx}
-                style={[styles.dot, active && styles.dotActive]}
+                className={cn(
+                  'w-[5px] h-[5px] rounded-pill bg-line-2',
+                  active && 'w-[14px] bg-coral',
+                )}
               />
             );
           })}
@@ -182,71 +190,3 @@ export function RecordCategoryGrid({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  catGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 12,
-    paddingTop: 4,
-    paddingBottom: 6,
-  },
-  catBtn: {
-    width: '20%',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 6,
-  },
-  catBtnPressed: {
-    transform: [{ scale: 0.94 }],
-  },
-  catCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catCircleSelected: {
-    borderWidth: 2,
-  },
-  catLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  addCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.fillSoft,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.line3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.ink3,
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingBottom: 4,
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: radius.pill,
-    backgroundColor: colors.line2,
-  },
-  dotActive: {
-    width: 14,
-    backgroundColor: colors.coral,
-  },
-});

@@ -1,10 +1,15 @@
 import { useMemo } from 'react';
+import { catOf } from '../../domain/categories';
 import { useTodayKey } from '../../hooks/useTodayKey';
-import type { CategoryMeta } from '../../theme/tokens';
-import type { Budgets, CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
+import type {
+  Budgets,
+  CategoryMeta,
+  CustomCategories,
+  LedgerRecord,
+  RecordType,
+} from '../../types/ledger';
 import {
   addDaysStr,
-  catOf,
   daysInMonth,
   mondayOfStr,
   monthRecords,
@@ -65,10 +70,14 @@ function buildCategoryRank(
   limit?: number,
 ): CategoryRankItem[] {
   const ranked = limit ? rankByCat(recs).slice(0, limit) : rankByCat(recs);
+  const countByCat = new Map<string, number>();
+  for (let i = 0; i < recs.length; i++) {
+    countByCat.set(recs[i].cat, (countByCat.get(recs[i].cat) ?? 0) + 1);
+  }
   return ranked.map(([key, val]) => ({
     cat: catOf(type, key, customCategories),
     val,
-    count: recs.filter(r => r.cat === key).length,
+    count: countByCat.get(key) ?? 0,
     pct: total > 0 ? (val / total) * 100 : 0,
   }));
 }

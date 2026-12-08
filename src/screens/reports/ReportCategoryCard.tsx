@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { DonutChart, type DonutSlice } from '../../components/charts/DonutChart';
 import { CatIcon } from '../../components/icons/CatIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
@@ -8,8 +8,9 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
 import type { ReportMode } from '../../store/useUiStore';
-import { colors, radius } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
+import { cn } from '../../utils/cn';
 import type { ReportRankRow } from './useReportData';
 
 interface ReportCategoryCardProps {
@@ -40,10 +41,10 @@ export function ReportCategoryCard({
   const modeUnit = mode === 'week' ? '周' : mode === 'month' ? '月' : '年';
 
   return (
-    <Card style={styles.sectionCard}>
-      <View style={styles.cardHeaderRow}>
-        <Text style={styles.cardTitle}>分类占比</Text>
-        <Text style={styles.cardSub}>点击分类可到流水筛选</Text>
+    <Card className="mx-s4 mt-s3">
+      <View className="flex-row items-center justify-between gap-s2">
+        <Text className="text-title font-semibold text-ink">分类占比</Text>
+        <Text className="text-[12px] text-ink-3">点击分类可到流水筛选</Text>
       </View>
 
       {rankRows.length === 0 ? (
@@ -65,45 +66,46 @@ export function ReportCategoryCard({
             onSelectKey={onSelectCat}
           />
 
-          <View style={styles.rankList}>
+          <View className="mt-s4 pt-s3 border-t border-line">
             {rankRows.map(item => {
               const isSel = selectedCat === item.cat.key;
               return (
                 <AppPressable
                   key={item.cat.key}
                   onPress={() => onDrillCategory(item.cat.key)}
-                  style={[styles.rankItem, isSel && styles.rankItemSel]}
-                  pressedStyle={!isSel ? styles.rankItemPressed : undefined}>
+                  className={cn(
+                    'flex-row items-center gap-s3 -mx-s3 py-s2 px-s3 rounded-ctrl',
+                    isSel && 'bg-peach-bg',
+                  )}
+                  pressedClassName={!isSel ? 'bg-fill-soft' : undefined}>
                   <CatIcon
                     name={item.cat.icon}
                     color={item.cat.color}
                     fill={item.cat.fill}
                     size={32}
                   />
-                  <View style={styles.rankMain}>
-                    <View style={styles.rankTop}>
-                      <Text style={styles.rankName}>{item.cat.name}</Text>
+                  <View className="flex-1 min-w-0">
+                    <View className="flex-row items-baseline justify-between gap-s2">
+                      <Text className="text-[14px] font-medium text-ink">{item.cat.name}</Text>
                       <MoneyText
                         cents={item.val}
                         prefix="¥"
-                        style={styles.rankAmt}
+                        className="text-[14px] text-ink"
                         maskColor={colors.ink}
                         maskDotSize={4}
                       />
                     </View>
-                    <View style={styles.rankBarTrack}>
+                    <View className="h-s1 rounded-pill bg-track mt-s1 overflow-hidden">
                       <View
-                        style={[
-                          styles.rankBarFill,
-                          {
-                            width: `${item.pct}%`,
-                            backgroundColor: item.cat.color,
-                          },
-                        ]}
+                        className="h-full rounded-pill"
+                        style={{
+                          width: `${item.pct}%`,
+                          backgroundColor: item.cat.color,
+                        }}
                       />
                     </View>
                   </View>
-                  <NumText style={styles.rankPct}>
+                  <NumText className="w-12 text-right text-[12px] text-ink-3 font-num-regular">
                     {item.pct.toFixed(1)}%
                   </NumText>
                 </AppPressable>
@@ -115,83 +117,3 @@ export function ReportCategoryCard({
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  sectionCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  rankList: {
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  rankItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: -12,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: radius.ctrl,
-  },
-  rankItemSel: {
-    backgroundColor: colors.peachBg,
-  },
-  rankItemPressed: {
-    backgroundColor: colors.fillSoft,
-  },
-  rankMain: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rankTop: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  rankName: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-  },
-  rankAmt: {
-    fontSize: 14,
-    color: colors.ink,
-  },
-  rankBarTrack: {
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.track,
-    marginTop: 4,
-    overflow: 'hidden',
-  },
-  rankBarFill: {
-    height: '100%',
-    borderRadius: radius.pill,
-  },
-  rankPct: {
-    width: 48,
-    textAlign: 'right',
-    fontSize: 12,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
-  },
-});

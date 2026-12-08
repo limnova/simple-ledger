@@ -40,7 +40,7 @@ export interface CatIconProps {
  * 分类双色手绘图标（1:1 复用 design/prototype/js/icons.js 路径，viewBox 48×48）
  * 规范：渲染尺寸 <= 24px 时自动隐藏白色高光线 (.hl)，避免糊成噪点
  */
-export const CatIcon = React.memo(function CatIcon({
+export const CatIcon = React.memo(function CatIconImpl({
   name,
   color: s,
   fill: f,

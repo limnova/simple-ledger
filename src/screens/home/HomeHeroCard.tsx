@@ -13,9 +13,23 @@ import Animated, {
 import { UiIcon } from '../../components/icons/UiIcon';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
 
 const HERO_IMG = require('../../assets/images/hero.jpg');
+
+const HERO_SHADOW = {
+  shadowColor: '#78543c',
+  shadowOffset: { width: 0, height: 10 },
+  shadowOpacity: 0.16,
+  shadowRadius: 24,
+  elevation: 6,
+} as const;
+
+const RATIO_TEXT_SHADOW = {
+  textShadowColor: 'rgba(38, 24, 16, 0.65)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 5,
+} as const;
 
 interface HomeHeroCardProps {
   month: number;
@@ -68,7 +82,9 @@ export function HomeHeroCard({
   }));
 
   return (
-    <View style={styles.heroCard}>
+    <View
+      className="mx-s4 mt-s2 min-h-[166px] rounded-card overflow-hidden bg-[#5c4334]"
+      style={HERO_SHADOW}>
       <Animated.Image
         source={HERO_IMG}
         resizeMode="cover"
@@ -98,14 +114,16 @@ export function HomeHeroCard({
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={styles.heroBody}>
-        <Text style={styles.heroTopLabel}>{month}月 · 月度结余</Text>
+      <View className="p-s4">
+        <Text className="text-[12px] font-semibold text-[rgba(255,255,255,0.94)] tracking-[0.5px]">
+          {month}月 · 月度结余
+        </Text>
 
-        <View style={styles.heroAmountRow}>
+        <View className="flex-row items-center gap-s2 mt-[6px] min-h-[44px]">
           <MoneyText
             cents={balance}
             animated
-            style={styles.heroAmount}
+            className="text-[40px] leading-[44px] text-white tracking-[0.5px]"
             maskVariant="hero"
             maskColor="#ffffff"
             maskMinHeight={44}
@@ -118,26 +136,26 @@ export function HomeHeroCard({
           />
         </View>
 
-        <View style={styles.heroPills}>
-          <View style={styles.heroPill}>
+        <View className="flex-row flex-wrap gap-s2 mt-[10px]">
+          <View className="flex-row items-center gap-s1 bg-[rgba(46,32,24,0.30)] border border-[rgba(255,255,255,0.24)] rounded-pill py-s1 px-s3">
             <UiIcon name="trend-up" size={16} color="#ffffff" />
-            <Text style={styles.heroPillText}>收入 </Text>
+            <Text className="text-[12px] font-medium text-white">收入 </Text>
             <MoneyText
               cents={income}
               animated
-              style={styles.heroPillNum}
+              className="text-[14px] text-white"
               maskVariant="light"
               maskColor="#ffffff"
               maskDotSize={4}
             />
           </View>
-          <View style={styles.heroPill}>
+          <View className="flex-row items-center gap-s1 bg-[rgba(46,32,24,0.30)] border border-[rgba(255,255,255,0.24)] rounded-pill py-s1 px-s3">
             <UiIcon name="trend-down" size={16} color="#ffffff" />
-            <Text style={styles.heroPillText}>支出 </Text>
+            <Text className="text-[12px] font-medium text-white">支出 </Text>
             <MoneyText
               cents={expense}
               animated
-              style={styles.heroPillNum}
+              className="text-[14px] text-white"
               maskVariant="light"
               maskColor="#ffffff"
               maskDotSize={4}
@@ -145,8 +163,8 @@ export function HomeHeroCard({
           </View>
         </View>
 
-        <View style={styles.heroRatio}>
-          <View style={styles.ratioTrack}>
+        <View className="flex-row items-center gap-s2 mt-s3">
+          <View className="flex-1 h-s1 rounded-pill bg-[rgba(255,255,255,0.25)] overflow-hidden">
             <LinearGradient
               colors={[colors.peach1, colors.peach2]}
               start={{ x: 0, y: 0 }}
@@ -154,7 +172,11 @@ export function HomeHeroCard({
               style={[styles.ratioFill, { width: `${ratioPct}%` }]}
             />
           </View>
-          <Text style={styles.ratioText}>{ratioLabel}</Text>
+          <Text
+            className="text-[12px] text-[rgba(255,255,255,0.96)]"
+            style={RATIO_TEXT_SHADOW}>
+            {ratioLabel}
+          </Text>
         </View>
       </View>
     </View>
@@ -162,19 +184,7 @@ export function HomeHeroCard({
 }
 
 const styles = StyleSheet.create({
-  heroCard: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    minHeight: 166,
-    borderRadius: radius.card,
-    overflow: 'hidden',
-    backgroundColor: '#5c4334',
-    shadowColor: '#78543c',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    elevation: 6,
-  },
+  // Animated.Image 与 LinearGradient 不是 NativeWind 包装组件，几何样式保留在 style
   heroImg: {
     position: 'absolute',
     top: 0,
@@ -184,76 +194,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  heroBody: {
-    padding: 16,
-  },
-  heroTopLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.94)',
-    letterSpacing: 0.5,
-  },
-  heroAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-    minHeight: 44,
-  },
-  heroAmount: {
-    fontSize: 40,
-    lineHeight: 44,
-    color: '#ffffff',
-    letterSpacing: 0.5,
-  },
-  heroPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 10,
-  },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(46, 32, 24, 0.30)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-    borderRadius: radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-  },
-  heroPillText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#ffffff',
-  },
-  heroPillNum: {
-    fontSize: 14,
-    color: '#ffffff',
-  },
-  heroRatio: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-  },
-  ratioTrack: {
-    flex: 1,
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    overflow: 'hidden',
-  },
   ratioFill: {
     height: '100%',
-    borderRadius: radius.pill,
-  },
-  ratioText: {
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.96)',
-    textShadowColor: 'rgba(38, 24, 16, 0.65)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
+    borderRadius: 999,
   },
 });

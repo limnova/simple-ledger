@@ -1,10 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
-import { colors, heatmapLevel } from '../../theme/tokens';
+import { heatmapLevel } from '../../domain/ledger';
+import { colors } from '../../theme/tokens';
 import type { YearMonth } from '../../utils/ledger';
 import type { HeatCellData } from './useMeStats';
+
+const HEAT_CELL_PRESSED = { transform: [{ scale: 0.86 }] } as const;
 
 interface ActivityHeatmapCardProps {
   heatmapCols: HeatCellData[][];
@@ -16,18 +19,18 @@ function ActivityHeatmapCardImpl({
   onSelectMonth,
 }: ActivityHeatmapCardProps) {
   return (
-    <Card style={styles.sectionCard}>
-      <View style={styles.cardHeaderRow}>
-        <Text style={styles.cardTitle}>记账热力</Text>
-        <Text style={styles.cardSub}>近 12 周 · 点按跳转月份</Text>
+    <Card className="mx-s4 mt-s3">
+      <View className="flex-row items-center justify-between gap-s2">
+        <Text className="text-title font-semibold text-ink">记账热力</Text>
+        <Text className="text-[12px] text-ink-3">近 12 周 · 点按跳转月份</Text>
       </View>
 
-      <View style={styles.heatGrid}>
+      <View className="flex-row gap-[5px] mt-s3">
         {heatmapCols.map((col, wIdx) => (
-          <View key={wIdx} style={styles.heatCol}>
+          <View key={wIdx} className="flex-1 gap-[5px]">
             {col.map(cell => {
               if (cell.isFuture) {
-                return <View key={cell.date} style={styles.heatCellFuture} />;
+                return <View key={cell.date} className="w-full aspect-square opacity-0" />;
               }
               const lv = heatmapLevel(cell.count);
               return (
@@ -38,11 +41,9 @@ function ActivityHeatmapCardImpl({
                     const [y, m] = cell.date.split('-').map(Number);
                     onSelectMonth({ y, m });
                   }}
-                  style={[
-                    styles.heatCell,
-                    { backgroundColor: colors.heatmap[lv] },
-                  ]}
-                  pressedStyle={styles.heatCellPressed}
+                  className="w-full aspect-square rounded-[5px]"
+                  style={{ backgroundColor: colors.heatmap[lv] }}
+                  pressedStyle={HEAT_CELL_PRESSED}
                 />
               );
             })}
@@ -50,78 +51,19 @@ function ActivityHeatmapCardImpl({
         ))}
       </View>
 
-      <View style={styles.heatLegend}>
-        <Text style={styles.legendText}>少</Text>
+      <View className="flex-row items-center justify-end gap-s1 mt-s3">
+        <Text className="text-[11px] text-ink-3">少</Text>
         {colors.heatmap.map((bg, i) => (
           <View
             key={i}
-            style={[styles.legendSwatch, { backgroundColor: bg }]}
+            className="w-[10px] h-[10px] rounded-[3px]"
+            style={{ backgroundColor: bg }}
           />
         ))}
-        <Text style={styles.legendText}>多</Text>
+        <Text className="text-[11px] text-ink-3">多</Text>
       </View>
     </Card>
   );
 }
 
 export const ActivityHeatmapCard = React.memo(ActivityHeatmapCardImpl);
-
-const styles = StyleSheet.create({
-  sectionCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  heatGrid: {
-    flexDirection: 'row',
-    gap: 5,
-    marginTop: 12,
-  },
-  heatCol: {
-    flex: 1,
-    gap: 5,
-  },
-  heatCell: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 5,
-  },
-  heatCellPressed: {
-    transform: [{ scale: 0.86 }],
-  },
-  heatCellFuture: {
-    width: '100%',
-    aspectRatio: 1,
-    opacity: 0,
-  },
-  heatLegend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-    marginTop: 12,
-  },
-  legendText: {
-    fontSize: 11,
-    color: colors.ink3,
-  },
-  legendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 3,
-  },
-});

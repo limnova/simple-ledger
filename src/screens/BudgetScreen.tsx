@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleButton } from '../components/ui/CircleButton';
@@ -7,7 +7,6 @@ import { PaperBg } from '../components/ui/PaperBg';
 import { useTodayKey } from '../hooks/useTodayKey';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors } from '../theme/tokens';
 import { monthLabel } from '../utils/ledger';
 import { BudgetOverviewCard } from './budget/BudgetOverviewCard';
 import { CategoryBudgetList } from './budget/CategoryBudgetList';
@@ -31,17 +30,19 @@ export function BudgetScreen() {
   }, [openBudgetSheet]);
 
   return (
-    <PaperBg style={styles.screen}>
+    <PaperBg>
       {/* 子页头部 */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View
+        className="flex-row items-center gap-s3 px-s4 pb-s2"
+        style={{ paddingTop: insets.top + 12 }}>
         <CircleButton
           icon="arrow-left"
           variant="card"
           accessibilityLabel="返回"
           onPress={() => navigation.goBack()}
         />
-        <Text style={styles.headerTitle}>预算</Text>
-        <Text style={styles.headerMonth}>{monthLabel(currentMo)}</Text>
+        <Text className="text-head font-bold text-ink">预算</Text>
+        <Text className="ml-auto text-[12px] text-ink-3">{monthLabel(currentMo)}</Text>
       </View>
 
       <ScrollView
@@ -65,27 +66,3 @@ export function BudgetScreen() {
     </PaperBg>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-  },
-  headerMonth: {
-    marginLeft: 'auto',
-    fontSize: 12,
-    color: colors.ink3,
-  },
-});

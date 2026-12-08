@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
@@ -16,7 +16,7 @@ import { useTodayKey } from '../hooks/useTodayKey';
 import type { MainTabParamList, RootStackParamList } from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, radius, shadows } from '../theme/tokens';
+import { colors, layout, shadows } from '../theme/tokens';
 import { exportRecordsCsv } from '../utils/exportData';
 import type { YearMonth } from '../utils/ledger';
 import { ActivityHeatmapCard } from './me/ActivityHeatmapCard';
@@ -68,7 +68,7 @@ export function MeScreen() {
   }, [customCategories, records, showToast, today]);
 
   return (
-    <PaperBg style={styles.screen}>
+    <PaperBg>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -76,36 +76,40 @@ export function MeScreen() {
           paddingBottom: layout.tabbarHeight + insets.bottom + 32,
         }}>
         {/* 头部 */}
-        <View style={styles.meHead}>
-          <View style={[styles.avatar, shadows.card]}>
+        <View className="flex-row items-center gap-s3 px-s4 pb-s2">
+          <View
+            className="w-12 h-12 rounded-full bg-card items-center justify-center"
+            style={shadows.card}>
             <CatIcon name="manual" color="#e2653a" fill="#ffd9c4" size={32} />
           </View>
           <View>
-            <Text style={styles.meName}>简账用户</Text>
-            <Text style={styles.meSub}>已坚持记账 {daysCount} 天</Text>
+            <Text className="text-[18px] leading-6 font-bold text-ink">简账用户</Text>
+            <Text className="text-[12px] text-ink-3 mt-[2px]">
+              已坚持记账 {daysCount} 天
+            </Text>
           </View>
         </View>
 
         {/* 三项统计 */}
-        <View style={[styles.meStats, shadows.card]}>
-          <View style={styles.statItem}>
-            <NumText style={styles.statVal}>{records.length}</NumText>
-            <Text style={styles.statLabel}>累计笔数</Text>
+        <View className="flex-row mx-s4 mt-s3 bg-card rounded-card py-s4" style={shadows.card}>
+          <View className="flex-1 items-center justify-center">
+            <NumText className="text-num-tile text-ink">{records.length}</NumText>
+            <Text className="text-[12px] text-ink-3 mt-[2px]">累计笔数</Text>
           </View>
-          <View style={[styles.statItem, styles.statBorder]}>
-            <NumText style={styles.statVal}>{monthsCount}</NumText>
-            <Text style={styles.statLabel}>记账月份</Text>
+          <View className="flex-1 items-center justify-center border-l border-line">
+            <NumText className="text-num-tile text-ink">{monthsCount}</NumText>
+            <Text className="text-[12px] text-ink-3 mt-[2px]">记账月份</Text>
           </View>
-          <View style={[styles.statItem, styles.statBorder]}>
+          <View className="flex-1 items-center justify-center border-l border-line">
             <MoneyText
               cents={totalOut}
               short
               prefix="¥"
-              style={styles.statVal}
+              className="text-num-tile text-ink"
               maskColor={colors.ink}
               maskMinHeight={24}
             />
-            <Text style={styles.statLabel}>累计支出</Text>
+            <Text className="text-[12px] text-ink-3 mt-[2px]">累计支出</Text>
           </View>
         </View>
 
@@ -116,7 +120,7 @@ export function MeScreen() {
         />
 
         {/* 菜单列表 */}
-        <Card style={styles.menuCard}>
+        <Card className="mx-s4 mt-s3 py-s1 px-s4">
           <MenuItem
             icon="target"
             iconColor="#4a7de0"
@@ -164,7 +168,9 @@ export function MeScreen() {
           />
         </Card>
 
-        <Text style={styles.footCaption}>简账 · 让每一笔都心中有数</Text>
+        <Text className="text-center text-[11px] text-ink-3 mt-s4 mb-s2 tracking-[1px]">
+          简账 · 让每一笔都心中有数
+        </Text>
       </ScrollView>
     </PaperBg>
   );
@@ -192,117 +198,18 @@ function MenuItem({
   return (
     <AppPressable
       onPress={onPress}
-      style={[styles.menuItem, isLast && styles.menuItemLast]}
-      pressedStyle={styles.menuItemPressed}>
+      className={
+        isLast
+          ? 'flex-row items-center gap-s3 py-s3'
+          : 'flex-row items-center gap-s3 py-s3 border-b border-line'
+      }
+      pressedClassName="bg-fill-soft">
       <CatIcon name={icon} color={iconColor} fill={iconFill} size={32} />
-      <View style={styles.menuTextWrap}>
-        <Text style={styles.menuTitle}>{title}</Text>
-        <Text style={styles.menuSubtitle}>{subtitle}</Text>
+      <View className="flex-1 min-w-0">
+        <Text className="text-[14px] font-medium text-ink leading-5">{title}</Text>
+        <Text className="text-[12px] text-ink-3 mt-[2px]">{subtitle}</Text>
       </View>
       <UiIcon name="chevron-right" size={16} color={colors.ink3} />
     </AppPressable>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  meHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  meName: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-    lineHeight: 24,
-  },
-  meSub: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 2,
-  },
-  meStats: {
-    flexDirection: 'row',
-    marginHorizontal: 16,
-    marginTop: 12,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    paddingVertical: 16,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statBorder: {
-    borderLeftWidth: 1,
-    borderLeftColor: colors.line,
-  },
-  statVal: {
-    fontSize: 20,
-    lineHeight: 24,
-    color: colors.ink,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 2,
-  },
-  menuCard: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 16,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  menuItemLast: {
-    borderBottomWidth: 0,
-  },
-  menuItemPressed: {
-    backgroundColor: colors.fillSoft,
-  },
-  menuTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  menuTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-    lineHeight: 20,
-  },
-  menuSubtitle: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 2,
-  },
-  footCaption: {
-    textAlign: 'center',
-    fontSize: 11,
-    color: colors.ink3,
-    marginTop: 16,
-    marginBottom: 8,
-    letterSpacing: 1,
-  },
-});

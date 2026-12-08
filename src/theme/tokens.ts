@@ -1,6 +1,7 @@
 /**
- * 简账（JiZhang）主题常量（v3 定稿）
- * 与 design/SPEC.md、design/tokens.json、design/theme.js 保持 1:1 同步
+ * 简账（JiZhang）纯设计 Token（v3 定稿）
+ * 与 design/SPEC.md、design/tokens.json、design/theme.js 保持 1:1 同步；
+ * 分类元数据见 src/domain/categories.ts，预算/热力状态映射见 src/domain/ledger.ts。
  */
 
 import { Platform } from 'react-native';
@@ -141,57 +142,6 @@ export const motion = {
   ease: [0.32, 0.72, 0.28, 1] as const,
 } as const;
 
-export interface CategoryMeta {
-  key: string;
-  name: string;
-  icon: string;
-  color: string;
-  fill: string;
-  isCustom?: boolean;
-}
-
-export interface CategoryColorPreset {
-  color: string;
-  fill: string;
-}
-
-/** 自定义分类可选配色（1:1 复用内置分类色板） */
-export const categoryColorPresets: readonly CategoryColorPreset[] = [
-  { color: '#e2653a', fill: '#ffd9c4' },
-  { color: '#e9932f', fill: '#ffe0c2' },
-  { color: '#d4548c', fill: '#ffd3e6' },
-  { color: '#4a7de0', fill: '#cfe0ff' },
-  { color: '#9a6bde', fill: '#e6d9ff' },
-  { color: '#2fa47a', fill: '#c9f0dd' },
-  { color: '#2aa79b', fill: '#c6ece5' },
-  { color: '#e5484d', fill: '#ffd2d3' },
-  { color: '#8a8794', fill: '#e8e6ee' },
-];
-
-export const categories: {
-  expense: readonly CategoryMeta[];
-  income: readonly CategoryMeta[];
-} = {
-  expense: [
-    { key: 'food', name: '餐饮', icon: 'food', color: '#e2653a', fill: '#ffd9c4' },
-    { key: 'transport', name: '交通', icon: 'car', color: '#e9932f', fill: '#ffe0c2' },
-    { key: 'shopping', name: '购物', icon: 'bag', color: '#d4548c', fill: '#ffd3e6' },
-    { key: 'housing', name: '居家', icon: 'house', color: '#4a7de0', fill: '#cfe0ff' },
-    { key: 'fun', name: '娱乐', icon: 'gamepad', color: '#9a6bde', fill: '#e6d9ff' },
-    { key: 'medical', name: '医疗', icon: 'medical', color: '#2fa47a', fill: '#c9f0dd' },
-    { key: 'edu', name: '教育', icon: 'book', color: '#2aa79b', fill: '#c6ece5' },
-    { key: 'social', name: '人情', icon: 'gift', color: '#e5484d', fill: '#ffd2d3' },
-    { key: 'other-out', name: '其他', icon: 'parcel', color: '#8a8794', fill: '#e8e6ee' },
-  ],
-  income: [
-    { key: 'salary', name: '工资', icon: 'briefcase', color: '#e2653a', fill: '#ffd9c4' },
-    { key: 'bonus', name: '奖金', icon: 'medal', color: '#e9932f', fill: '#ffe0c2' },
-    { key: 'invest', name: '理财', icon: 'invest', color: '#4a7de0', fill: '#cfe0ff' },
-    { key: 'sidejob', name: '兼职', icon: 'clock', color: '#2aa79b', fill: '#c6ece5' },
-    { key: 'other-in', name: '其他', icon: 'wallet-plus', color: '#ef5b2e', fill: '#ffd9c9' },
-  ],
-};
-
 export const gestures = {
   swipeActionWidth: 66,
   swipeOpenOffset: 132,
@@ -201,25 +151,3 @@ export const gestures = {
   sheetFlickVelocity: 0.5,
 } as const;
 
-export const budgetState = (pct: number): string =>
-  pct >= 1 ? colors.danger : pct >= 0.75 ? colors.warn : colors.ok;
-
-export const heatmapLevel = (count: number): 0 | 1 | 2 | 3 | 4 =>
-  count <= 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : count <= 4 ? 3 : 4;
-
-export const theme = {
-  colors,
-  spacing,
-  radius,
-  iconSize,
-  layout,
-  typography,
-  shadows,
-  motion,
-  categories,
-  gestures,
-  budgetState,
-  heatmapLevel,
-} as const;
-
-export default theme;

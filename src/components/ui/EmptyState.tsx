@@ -1,9 +1,17 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { colors, layout, radius } from '../../theme/tokens';
+import { colors, layout } from '../../theme/tokens';
 import { EmptyArt, type EmptyArtVariant } from '../icons/EmptyArt';
 import { AppPressable } from './AppPressable';
+
+const PRIMARY_SHADOW = {
+  shadowColor: '#f08150',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.32,
+  shadowRadius: 14,
+  elevation: 4,
+} as const;
 
 export interface EmptyStateProps {
   variant?: EmptyArtVariant;
@@ -30,30 +38,37 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <View style={[styles.wrap, { minHeight }]}>
+    <View
+      className="items-center justify-center py-s4 px-s4"
+      style={{ minHeight }}>
       <EmptyArt variant={variant} size={artSize} />
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <Text className="text-[14px] font-medium text-ink-2 mt-[6px] text-center">
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text className="text-sub text-ink-3 mt-s1 text-center">{subtitle}</Text>
+      ) : null}
       {actionLabel && onAction ? (
         actionStyle === 'primary' ? (
           <AppPressable
             onPress={onAction}
-            style={styles.primaryBtn}
-            pressedStyle={styles.pressed}>
+            className="mt-[14px] rounded-ctrl overflow-hidden"
+            style={PRIMARY_SHADOW}
+            pressedClassName="opacity-90">
             <LinearGradient
               colors={[colors.peach1, colors.peach2]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.primaryBtnGrad}>
-              <Text style={styles.primaryBtnText}>{actionLabel}</Text>
+              <Text className="text-white text-[14px] font-semibold">{actionLabel}</Text>
             </LinearGradient>
           </AppPressable>
         ) : (
           <AppPressable
             onPress={onAction}
-            style={styles.softBtn}
-            pressedStyle={styles.softBtnPressed}>
-            <Text style={styles.softBtnText}>{actionLabel}</Text>
+            className="mt-s3 h-[34px] px-[18px] rounded-pill bg-peach-bg border border-[rgba(226,101,58,0.16)] items-center justify-center"
+            pressedClassName="bg-[#fbe4d2]">
+            <Text className="text-[13px] font-semibold text-coral">{actionLabel}</Text>
           </AppPressable>
         )
       ) : null}
@@ -62,67 +77,11 @@ export function EmptyState({
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 4,
-    textAlign: 'center',
-    lineHeight: 17,
-  },
-  primaryBtn: {
-    marginTop: 14,
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-    shadowColor: '#f08150',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
-    shadowRadius: 14,
-    elevation: 4,
-  },
+  // react-native-linear-gradient 不是 NativeWind 包装组件，静态尺寸仍需 style
   primaryBtnGrad: {
     height: layout.buttonHeight,
     paddingHorizontal: 26,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  primaryBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  softBtn: {
-    marginTop: 12,
-    height: 34,
-    paddingHorizontal: 18,
-    borderRadius: radius.pill,
-    backgroundColor: colors.peachBg,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 101, 58, 0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  softBtnPressed: {
-    backgroundColor: '#fbe4d2',
-  },
-  softBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.coral,
-  },
-  pressed: {
-    opacity: 0.9,
   },
 });

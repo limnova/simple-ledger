@@ -24,6 +24,8 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
  * 圆形小按钮（SPEC §3.4：视觉 36px，hitSlop 外扩 4px 补足 44×44 触控目标）
+ * 注：Animated.createAnimatedComponent 不经过 NativeWind 的 jsx-runtime，
+ * 因此动画壳层的静态样式继续使用 StyleSheet。
  */
 export function CircleButton({
   icon,

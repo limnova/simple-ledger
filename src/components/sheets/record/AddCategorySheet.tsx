@@ -1,25 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Keyboard,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Keyboard, ScrollView, Text, TextInput, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { useLedgerStore } from '../../../store/useLedgerStore';
-import { useUiStore } from '../../../store/useUiStore';
 import {
   categoryColorPresets,
-  colors,
-  layout,
-  radius,
-  type CategoryMeta,
-} from '../../../theme/tokens';
-import type { RecordType } from '../../../types/ledger';
+  getCategoriesForType,
+} from '../../../domain/categories';
+import { useLedgerStore } from '../../../store/useLedgerStore';
+import { useUiStore } from '../../../store/useUiStore';
+import { colors } from '../../../theme/tokens';
+import type { CategoryMeta, RecordType } from '../../../types/ledger';
 import { triggerHaptic } from '../../../utils/haptics';
-import { getCategoriesForType } from '../../../utils/ledger';
 import { CAT_ICON_KEYS, CatIcon, type CatIconKey } from '../../icons/CatIcon';
 import { AppPressable } from '../../ui/AppPressable';
 import { CircleButton } from '../../ui/CircleButton';
@@ -38,6 +28,20 @@ const DEFAULT_ICON_BY_TYPE: Record<RecordType, CatIconKey> = {
   expense: 'food',
   income: 'wallet',
 };
+
+const SAVE_SHADOW = {
+  shadowColor: '#f08150',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.35,
+  shadowRadius: 16,
+  elevation: 4,
+} as const;
+
+const SAVE_GRADIENT = {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 export function AddCategorySheet({
   visible,
@@ -138,8 +142,8 @@ export function AddCategorySheet({
 
   return (
     <BaseSheet visible={visible} onClose={handleClose} avoidKeyboard zIndex={70}>
-      <View style={styles.head}>
-        <Text style={styles.title}>
+      <View className="flex-row items-center justify-between px-s4 pt-s1 pb-s2">
+        <Text className="text-[16px] font-semibold text-ink">
           {editingCategory
             ? `编辑${type === 'expense' ? '支出' : '收入'}分类`
             : `新增${type === 'expense' ? '支出' : '收入'}分类`}
@@ -153,12 +157,10 @@ export function AddCategorySheet({
       </View>
 
       {/* 预览图标 + 名称输入 */}
-      <View style={styles.inputRow}>
+      <View className="flex-row items-center gap-s3 mx-s4 mt-s1 mb-s3 px-s3 h-14 bg-bg rounded-ctrl">
         <View
-          style={[
-            styles.previewCircle,
-            { backgroundColor: preset.fill, borderColor: preset.color },
-          ]}>
+          className="w-10 h-10 rounded-full border-[1.5px] items-center justify-center"
+          style={{ backgroundColor: preset.fill, borderColor: preset.color }}>
           <CatIcon name={icon} color={preset.color} fill={preset.fill} size={28} />
         </View>
         <TextInput
@@ -169,15 +171,16 @@ export function AddCategorySheet({
           maxLength={6}
           returnKeyType="done"
           onSubmitEditing={handleSave}
-          style={styles.nameInput}
+          className="flex-1 text-[15px] font-medium text-ink py-0"
         />
       </View>
 
       {/* 颜色选择 */}
-      <Text style={styles.sectionLabel}>选择颜色</Text>
-      <View style={styles.colorRow}>
+      <Text className="text-[12px] font-medium text-ink-3 mx-s4 mb-s2">选择颜色</Text>
+      <View className="flex-row items-center justify-between mx-s4 mb-[14px]">
         {categoryColorPresets.map((c, idx) => {
           const active = idx === colorIdx;
+          const ringStyle = { borderColor: active ? c.color : 'transparent' };
           return (
             <AppPressable
               key={c.color}
@@ -185,26 +188,34 @@ export function AddCategorySheet({
                 triggerHaptic('selection');
                 setColorIdx(idx);
               }}
-              style={[
-                styles.colorRing,
-                active && { borderColor: c.color },
-              ]}
-              pressedStyle={styles.pressedScale}>
-              <View style={[styles.colorDot, { backgroundColor: c.color }]} />
+              className="w-[30px] h-[30px] rounded-full border-2 items-center justify-center"
+              style={ringStyle}
+              pressedClassName="scale-[0.92]">
+              <View
+                className="w-[22px] h-[22px] rounded-full"
+                style={{ backgroundColor: c.color }}
+              />
             </AppPressable>
           );
         })}
       </View>
 
       {/* 图标选择（固定高度，避免键盘弹出时面板过高） */}
-      <Text style={styles.sectionLabel}>选择图标</Text>
+      <Text className="text-[12px] font-medium text-ink-3 mx-s4 mb-s2">选择图标</Text>
       <ScrollView
-        style={styles.iconScroll}
+        className="max-h-[112px] mx-s3 mb-s3"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.iconGrid}>
+        <View className="flex-row flex-wrap">
           {CAT_ICON_KEYS.map(key => {
             const active = key === icon;
+            const activeCircleStyle = active
+              ? {
+                  backgroundColor: preset.fill,
+                  borderWidth: 1.5,
+                  borderColor: preset.color,
+                }
+              : undefined;
             return (
               <AppPressable
                 key={key}
@@ -212,17 +223,11 @@ export function AddCategorySheet({
                   triggerHaptic('selection');
                   setIcon(key);
                 }}
-                style={styles.iconCell}
-                pressedStyle={styles.pressedScale}>
+                className="w-[16.666%] items-center py-s1"
+                pressedClassName="scale-[0.92]">
                 <View
-                  style={[
-                    styles.iconCircle,
-                    active && styles.iconCircleActive,
-                    active && {
-                      backgroundColor: preset.fill,
-                      borderColor: preset.color,
-                    },
-                  ]}>
+                  className="w-[42px] h-[42px] rounded-full bg-bg items-center justify-center"
+                  style={activeCircleStyle}>
                   <CatIcon
                     name={key}
                     color={active ? preset.color : colors.ink2}
@@ -239,141 +244,17 @@ export function AddCategorySheet({
       {/* 保存按钮 */}
       <AppPressable
         onPress={handleSave}
-        style={styles.saveWrap}
-        pressedStyle={styles.savePressed}>
+        className="mx-s4 mt-s1 mb-s1 h-btn rounded-ctrl overflow-hidden"
+        style={SAVE_SHADOW}
+        pressedClassName="opacity-90">
         <LinearGradient
           colors={[colors.peach1, colors.peach2]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.saveBtn}>
-          <Text style={styles.saveText}>添加分类</Text>
+          style={SAVE_GRADIENT}>
+          <Text className="text-[14px] font-semibold text-white">添加分类</Text>
         </LinearGradient>
       </AppPressable>
     </BaseSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 12,
-    paddingHorizontal: 12,
-    height: 56,
-    backgroundColor: colors.bg,
-    borderRadius: radius.ctrl,
-  },
-  previewCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nameInput: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '500',
-    color: colors.ink,
-    paddingVertical: 0,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.ink3,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
-  colorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: 16,
-    marginBottom: 14,
-  },
-  colorRing: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  colorDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-  },
-  iconScroll: {
-    maxHeight: 112,
-    marginHorizontal: 12,
-    marginBottom: 12,
-  },
-  iconGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  iconCell: {
-    width: '16.666%',
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconCircleActive: {
-    borderWidth: 1.5,
-  },
-  pressedScale: {
-    transform: [{ scale: 0.92 }],
-  },
-  saveWrap: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 4,
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-    shadowColor: '#f08150',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  savePressed: {
-    opacity: 0.9,
-  },
-  saveBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-});

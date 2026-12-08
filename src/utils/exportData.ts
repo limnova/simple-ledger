@@ -1,13 +1,14 @@
 import { CachesDirectoryPath, writeFile } from '@dr.pogodin/react-native-fs';
 import Share from 'react-native-share';
-import type { CategoryMeta } from '../theme/tokens';
+import { catOf } from '../domain/categories';
 import type {
+  CategoryMeta,
   CustomCategories,
   LedgerPersistedState,
   LedgerRecord,
   RecordType,
 } from '../types/ledger';
-import { catOf, todayStr } from './ledger';
+import { todayStr } from './ledger';
 
 export const BACKUP_FORMAT = 'jizhang-backup';
 export const BACKUP_SCHEMA_VERSION = 1;

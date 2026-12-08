@@ -14,7 +14,7 @@ export interface EmptyArtProps {
  * - chart: 柔和柱状与虚线走势卡（用于首页/报表趋势空态）
  * - category: 静谧环图与暖光圆托（用于分类排行与占比空态）
  */
-export const EmptyArt = React.memo(function EmptyArt({
+export const EmptyArt = React.memo(function EmptyArtImpl({
   size = 104,
   variant = 'ledger',
 }: EmptyArtProps) {

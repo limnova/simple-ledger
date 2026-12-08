@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { colors, layout, radius } from '../../../theme/tokens';
+import { colors } from '../../../theme/tokens';
+import { cn } from '../../../utils/cn';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 import { NumText } from '../../ui/NumText';
@@ -11,6 +12,23 @@ const KEY_ROWS = [
   ['4', '5', '6'],
   ['1', '2', '3'],
 ] as const;
+
+const KEY_PRESSED = { transform: [{ scale: 0.96 }] } as const;
+const DONE_PRESSED = { transform: [{ scale: 0.97 }] } as const;
+
+const DONE_READY_SHADOW = {
+  shadowColor: '#e2653a',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.32,
+  shadowRadius: 16,
+  elevation: 5,
+} as const;
+
+const DONE_GRADIENT = {
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 interface NumKeyProps {
   label: string;
@@ -22,9 +40,11 @@ function NumKey({ label, flex = 1, onPress }: NumKeyProps) {
   return (
     <AppPressable
       onPress={onPress}
-      style={[styles.keyBase, { flex }]}
-      pressedStyle={styles.keyPressed}>
-      <NumText style={styles.keyNumText}>{label}</NumText>
+      className="h-keypad rounded-ctrl bg-fill-soft items-center justify-center"
+      style={{ flex }}
+      pressedClassName="bg-peach-bg"
+      pressedStyle={KEY_PRESSED}>
+      <NumText className="text-[24px] text-ink">{label}</NumText>
     </AppPressable>
   );
 }
@@ -45,33 +65,35 @@ export function RecordKeypad({
   const doneLabel = hasOperator ? '=' : isEditMode ? '保存' : '完成';
 
   return (
-    <View style={styles.keypad}>
-      <View style={styles.keypadLeft}>
+    <View className="flex-row gap-s2 pt-s3 px-s4 border-t border-line">
+      <View className="flex-[3] gap-s2">
         {KEY_ROWS.map((row, idx) => (
-          <View key={idx} style={styles.keyRow}>
+          <View key={idx} className="flex-row gap-s2">
             {row.map(k => (
               <NumKey key={k} label={k} onPress={() => onKeyPress(k)} />
             ))}
           </View>
         ))}
-        <View style={styles.keyRow}>
+        <View className="flex-row gap-s2">
           {isEditMode ? (
             <AppPressable
               accessibilityRole="button"
               accessibilityLabel="清零"
               onPress={() => onKeyPress('clear')}
-              style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
-              pressedStyle={styles.keyPressed}>
-              <Text style={styles.keyAgainText}>清零</Text>
+              className="flex-1 h-keypad rounded-ctrl bg-fill items-center justify-center"
+              pressedClassName="bg-peach-bg"
+              pressedStyle={KEY_PRESSED}>
+              <Text className="text-[14px] font-medium text-ink-2">清零</Text>
             </AppPressable>
           ) : (
             <AppPressable
               accessibilityRole="button"
               accessibilityLabel="再记一笔"
               onPress={() => onKeyPress('again')}
-              style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
-              pressedStyle={styles.keyPressed}>
-              <Text style={styles.keyAgainText}>再记</Text>
+              className="flex-1 h-keypad rounded-ctrl bg-fill items-center justify-center"
+              pressedClassName="bg-peach-bg"
+              pressedStyle={KEY_PRESSED}>
+              <Text className="text-[14px] font-medium text-ink-2">再记</Text>
             </AppPressable>
           )}
           <NumKey label="0" flex={1} onPress={() => onKeyPress('0')} />
@@ -79,33 +101,36 @@ export function RecordKeypad({
         </View>
       </View>
 
-      <View style={styles.keypadRight}>
+      <View className="flex-1 gap-s2">
         <AppPressable
           accessibilityRole="button"
           accessibilityLabel="删除一位"
           onPress={() => onKeyPress('del')}
-          style={[styles.keyBase, styles.keyFn]}
-          pressedStyle={styles.keyPressed}>
+          className="h-keypad rounded-ctrl bg-fill items-center justify-center"
+          pressedClassName="bg-peach-bg"
+          pressedStyle={KEY_PRESSED}>
           <UiIcon name="backspace" size={20} color={colors.ink} />
         </AppPressable>
 
         {/* 加减运算快捷键 */}
-        <View style={styles.opRow}>
+        <View className="flex-row gap-[6px]">
           <AppPressable
             accessibilityRole="button"
             accessibilityLabel="加"
             onPress={() => onKeyPress('+')}
-            style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
-            pressedStyle={styles.keyPressed}>
-            <NumText style={styles.keyOpText}>+</NumText>
+            className="flex-1 h-keypad rounded-ctrl bg-fill items-center justify-center"
+            pressedClassName="bg-peach-bg"
+            pressedStyle={KEY_PRESSED}>
+            <NumText className="text-[22px] text-ink">+</NumText>
           </AppPressable>
           <AppPressable
             accessibilityRole="button"
             accessibilityLabel="减"
             onPress={() => onKeyPress('-')}
-            style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
-            pressedStyle={styles.keyPressed}>
-            <NumText style={styles.keyOpText}>−</NumText>
+            className="flex-1 h-keypad rounded-ctrl bg-fill items-center justify-center"
+            pressedClassName="bg-peach-bg"
+            pressedStyle={KEY_PRESSED}>
+            <NumText className="text-[22px] text-ink">−</NumText>
           </AppPressable>
         </View>
 
@@ -113,28 +138,26 @@ export function RecordKeypad({
           accessibilityRole="button"
           accessibilityLabel={doneLabel}
           onPress={() => onKeyPress('done')}
-          style={[
-            styles.keyDoneOuter,
-            (isReady || hasOperator) && styles.keyDoneReadyShadow,
-          ]}
-          pressedStyle={styles.keyDonePressed}>
+          className="h-[112px] rounded-ctrl overflow-hidden"
+          style={isReady || hasOperator ? DONE_READY_SHADOW : undefined}
+          pressedStyle={DONE_PRESSED}>
           {isReady || hasOperator ? (
             <LinearGradient
               colors={[colors.peach2, colors.coral]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.keyDoneInner}>
+              style={DONE_GRADIENT}>
               <Text
-                style={[
-                  styles.keyDoneTextReady,
-                  hasOperator && styles.keyDoneEqualText,
-                ]}>
+                className={cn(
+                  'text-[16px] font-semibold text-white',
+                  hasOperator && 'text-[24px]',
+                )}>
                 {doneLabel}
               </Text>
             </LinearGradient>
           ) : (
-            <View style={[styles.keyDoneInner, styles.keyDoneDisabled]}>
-              <Text style={styles.keyDoneTextDisabled}>{doneLabel}</Text>
+            <View className="flex-1 items-center justify-center bg-fill">
+              <Text className="text-[16px] font-semibold text-ink-3">{doneLabel}</Text>
             </View>
           )}
         </AppPressable>
@@ -142,96 +165,3 @@ export function RecordKeypad({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  keypad: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  keypadLeft: {
-    flex: 3,
-    gap: 8,
-  },
-  keypadRight: {
-    flex: 1,
-    gap: 8,
-  },
-  keyRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  opRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  keyFlexOne: {
-    flex: 1,
-  },
-  keyBase: {
-    height: layout.keypadKeyHeight,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.fillSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  keyFn: {
-    backgroundColor: colors.fill,
-  },
-  keyPressed: {
-    backgroundColor: colors.peachBg,
-    transform: [{ scale: 0.96 }],
-  },
-  keyNumText: {
-    fontSize: 24,
-    color: colors.ink,
-  },
-  keyOpText: {
-    fontSize: 22,
-    color: colors.ink,
-  },
-  keyDoneOuter: {
-    height: layout.keypadKeyHeight * 2 + 8,
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-  },
-  keyDonePressed: {
-    transform: [{ scale: 0.97 }],
-  },
-  keyDoneReadyShadow: {
-    shadowColor: '#e2653a',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
-    shadowRadius: 16,
-    elevation: 5,
-  },
-  keyDoneInner: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  keyDoneDisabled: {
-    backgroundColor: colors.fill,
-  },
-  keyDoneTextReady: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  keyDoneEqualText: {
-    fontSize: 24,
-  },
-  keyDoneTextDisabled: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink3,
-  },
-  keyAgainText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-});

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
+import { cn } from '../../utils/cn';
 import { MoneyText } from '../ui/MoneyText';
 import { NumText } from '../ui/NumText';
 
@@ -14,6 +15,15 @@ export interface YearBarChartProps {
 
 const CHART_HEIGHT = 184;
 const BAR_MAX_HEIGHT = 122;
+
+const BAR_STYLE = {
+  width: '100%',
+  borderTopLeftRadius: 6,
+  borderTopRightRadius: 6,
+  borderBottomLeftRadius: 2,
+  borderBottomRightRadius: 2,
+  minHeight: 2,
+} as const;
 
 export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
@@ -47,8 +57,8 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
   const tipTop = Math.max(0, CHART_HEIGHT - 22 - activeBarH - 34);
 
   return (
-    <View style={styles.container} onLayout={handleLayout}>
-      <View style={styles.barsRow}>
+    <View className="h-[184px] mt-s3 relative" onLayout={handleLayout}>
+      <View className="flex-1 flex-row items-end pt-[28px] gap-s1">
         {monthlyValues.map((val, idx) => {
           const barHeight = Math.max(
             (val / maxVal) * BAR_MAX_HEIGHT,
@@ -58,19 +68,25 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
           return (
             <Pressable
               key={idx}
-              style={styles.col}
+              className="flex-1 h-full items-center justify-end gap-s1"
               onPress={() =>
                 setSelectedMonth(prev => (prev === idx ? null : idx))
               }>
-              <View style={[styles.barContainer, isDim && styles.dim]}>
+              <View
+                className={cn(
+                  'w-full max-w-[16px] items-center justify-end',
+                  isDim && 'opacity-35',
+                )}>
                 <LinearGradient
                   colors={gradientColors}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 0, y: 1 }}
-                  style={[styles.bar, { height: barHeight }]}
+                  style={[BAR_STYLE, { height: barHeight }]}
                 />
               </View>
-              <NumText style={styles.monthLabel}>{idx + 1}月</NumText>
+              <NumText className="text-[11px] text-ink-3 font-num-regular">
+                {idx + 1}月
+              </NumText>
             </Pressable>
           );
         })}
@@ -85,14 +101,18 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
               setTipWidth(tw);
             }
           }}
-          style={[styles.tooltip, { left: tipLeft, top: tipTop }]}>
-          <View style={[styles.tipDot, { backgroundColor: color }]} />
-          <Text style={styles.tipLabel}>
+          className="absolute flex-row items-center bg-ink px-s2 py-s1 rounded-lg"
+          style={{ left: tipLeft, top: tipTop }}>
+          <View
+            className="w-[6px] h-[6px] rounded-full mr-s1"
+            style={{ backgroundColor: color }}
+          />
+          <Text className="text-white text-[12px] leading-4">
             {selectedMonth + 1}月{word}{' '}
           </Text>
           <MoneyText
             cents={activeVal}
-            style={styles.tipValue}
+            className="text-white text-[12px] leading-4"
             maskVariant="light"
             maskColor="#ffffff"
             maskDotSize={4}
@@ -102,72 +122,3 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    height: CHART_HEIGHT,
-    marginTop: 12,
-    position: 'relative',
-  },
-  barsRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingTop: 28,
-    gap: 4,
-  },
-  col: {
-    flex: 1,
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-  },
-  barContainer: {
-    width: '100%',
-    maxWidth: 16,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  bar: {
-    width: '100%',
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 2,
-    minHeight: 2,
-  },
-  dim: {
-    opacity: 0.35,
-  },
-  monthLabel: {
-    fontSize: 11,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
-  },
-  tooltip: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.ink,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  tipDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 4,
-  },
-  tipLabel: {
-    color: '#ffffff',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  tipValue: {
-    color: '#ffffff',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-});

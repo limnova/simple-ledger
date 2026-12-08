@@ -1,6 +1,5 @@
 import dayjs from 'dayjs';
-import { categories, type CategoryMeta } from '../theme/tokens';
-import type { CustomCategories, LedgerRecord, RecordType } from '../types/ledger';
+import type { LedgerRecord, RecordType } from '../types/ledger';
 
 export interface YearMonth {
   y: number;
@@ -10,29 +9,6 @@ export interface YearMonth {
 export const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
 export const MASK_TEXT = '••••';
-
-export function getCategoriesForType(
-  type: RecordType,
-  customCategories?: CustomCategories,
-): CategoryMeta[] {
-  const builtIn = categories[type];
-  const custom = customCategories?.[type] ?? [];
-  return custom.length > 0 ? [...builtIn, ...custom] : [...builtIn];
-}
-
-export function catOf(
-  type: RecordType,
-  key: string,
-  customCategories?: CustomCategories,
-): CategoryMeta {
-  const builtIn = categories[type];
-  const custom = customCategories?.[type] ?? [];
-  return (
-    builtIn.find(c => c.key === key) ??
-    custom.find(c => c.key === key) ??
-    builtIn[builtIn.length - 1]
-  );
-}
 
 export function todayStr(): string {
   return dayjs().format('YYYY-MM-DD');
@@ -49,6 +25,18 @@ export function monthKey(mo: YearMonth): string {
 
 export function monthLabel(mo: YearMonth): string {
   return `${mo.y}年${mo.m}月`;
+}
+
+export function shiftMonth(mo: YearMonth, delta: number): YearMonth {
+  const total = mo.y * 12 + mo.m - 1 + delta;
+  return {
+    y: Math.floor(total / 12),
+    m: ((total % 12) + 12) % 12 + 1,
+  };
+}
+
+export function isFutureMonth(mo: YearMonth, curMo: YearMonth): boolean {
+  return mo.y > curMo.y || (mo.y === curMo.y && mo.m > curMo.m);
 }
 
 export function daysInMonth(mo: YearMonth): number {
@@ -71,26 +59,6 @@ export function dayLabel(dateStr: string): string {
   const diff = today.diff(target, 'day');
   const prefix = diff === 0 ? '今天 · ' : diff === 1 ? '昨天 · ' : '';
   return `${prefix}${target.month() + 1}月${target.date()}日 ${WEEKDAYS[target.day()]}`;
-}
-
-export function greetingText(now: Date = new Date()): string {
-  const h = now.getHours();
-  const period =
-    h < 5
-      ? '夜深了'
-      : h < 11
-        ? '早上好'
-        : h < 13
-          ? '中午好'
-          : h < 18
-            ? '下午好'
-            : '晚上好';
-  return `${period}，记账人`;
-}
-
-export function fullTodaySubtitle(now: Date = new Date()): string {
-  const d = dayjs(now);
-  return `${d.year()}年${d.month() + 1}月${d.date()}日 · ${WEEKDAYS[d.day()]}`;
 }
 
 export function sumByType(records: readonly LedgerRecord[], type: RecordType): number {

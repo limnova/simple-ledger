@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import { colors, layout, radius, shadows } from '../../theme/tokens';
+import { colors, shadows } from '../../theme/tokens';
 import { exportBackupJson } from '../../utils/exportData';
 import { UiIcon } from '../icons/UiIcon';
 
@@ -68,122 +68,49 @@ export class AppErrorBoundary extends React.Component<
     }
 
     return (
-      <View style={styles.screen}>
-        <View style={[styles.card, shadows.card]}>
-          <View style={styles.iconWrap}>
+      <View className="flex-1 bg-bg items-center justify-center p-6">
+        <View
+          className="w-full max-w-[340px] bg-card rounded-card p-6 items-center"
+          style={shadows.card}>
+          <View className="w-14 h-14 rounded-full bg-danger-bg items-center justify-center mb-[14px]">
             <UiIcon name="alert" size={28} color={colors.danger} />
           </View>
-          <Text style={styles.title}>页面遇到了一点小意外</Text>
-          <Text style={styles.desc}>
+          <Text className="text-[18px] font-bold text-ink mb-s2">
+            页面遇到了一点小意外
+          </Text>
+          <Text className="text-[13px] leading-[20px] text-ink-2 text-center mb-s3">
             你的账单数据安全保存在本机，不会丢失。可以尝试重新加载，或先导出一份 JSON 备份。
           </Text>
           {this.state.errorMessage ? (
-            <Text style={styles.detail} numberOfLines={3}>
+            <Text
+              className="w-full text-[11px] text-ink-3 bg-fill-soft rounded-ctrl px-[10px] py-s2 mb-s4"
+              numberOfLines={3}>
               {this.state.errorMessage}
             </Text>
           ) : null}
 
-          <Pressable onPress={this.handleRetry} style={styles.primaryBtn}>
-            <Text style={styles.primaryBtnText}>重新加载</Text>
+          <Pressable
+            onPress={this.handleRetry}
+            className="w-full h-btn rounded-ctrl bg-coral items-center justify-center mb-[10px]">
+            <Text className="text-[14px] font-semibold text-white">重新加载</Text>
           </Pressable>
 
           <Pressable
             onPress={this.handleEmergencyExport}
-            style={styles.secondaryBtn}>
+            className="w-full h-btn rounded-ctrl bg-fill flex-row items-center justify-center gap-[6px]">
             <UiIcon name="download" size={16} color={colors.ink} />
-            <Text style={styles.secondaryBtnText}>导出紧急备份 (JSON)</Text>
+            <Text className="text-[14px] font-medium text-ink">
+              导出紧急备份 (JSON)
+            </Text>
           </Pressable>
 
           {this.state.exportStatus ? (
-            <Text style={styles.statusText}>{this.state.exportStatus}</Text>
+            <Text className="mt-s3 text-sub text-expense text-center">
+              {this.state.exportStatus}
+            </Text>
           ) : null}
         </View>
       </View>
     );
   }
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 340,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: 24,
-    alignItems: 'center',
-  },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.dangerBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-    marginBottom: 8,
-  },
-  desc: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.ink2,
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  detail: {
-    width: '100%',
-    fontSize: 11,
-    color: colors.ink3,
-    backgroundColor: colors.fillSoft,
-    borderRadius: radius.ctrl,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginBottom: 16,
-  },
-  primaryBtn: {
-    width: '100%',
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.coral,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  primaryBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  secondaryBtn: {
-    width: '100%',
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    backgroundColor: colors.fill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  secondaryBtnText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-  },
-  statusText: {
-    marginTop: 12,
-    fontSize: 12,
-    color: colors.expense,
-    textAlign: 'center',
-  },
-});

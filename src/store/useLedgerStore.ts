@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { CategoryMeta } from '../theme/tokens';
 import type {
   Budgets,
+  CategoryMeta,
   CustomCategories,
   LedgerPersistedState,
   LedgerRecord,

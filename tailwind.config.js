@@ -82,6 +82,21 @@ module.exports = {
         overlay: '24px',
         pill: '999px',
       },
+      // 控件尺寸（与 src/theme/tokens.ts 的 layout 1:1 对齐）
+      height: {
+        btn: '44px',
+        keypad: '52px',
+        chip: '32px',
+        seg: '36px',
+        'seg-lg': '40px',
+        fab: '56px',
+        circ: '36px',
+        tabbar: '64px',
+      },
+      width: {
+        fab: '56px',
+        circ: '36px',
+      },
       fontFamily: {
         // 数字字体：Barlow Semi Condensed（通过 src/assets/fonts 链接）
         num: ['BarlowSemiCondensed-SemiBold', 'sans-serif'],
