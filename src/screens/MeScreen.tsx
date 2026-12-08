@@ -17,7 +17,6 @@ import type { MainTabParamList, RootStackParamList } from '../navigation/RootNav
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
 import { colors, layout, shadows } from '../theme/tokens';
-import { exportRecordsCsv } from '../utils/exportData';
 import type { YearMonth } from '../utils/ledger';
 import { ActivityHeatmapCard } from './me/ActivityHeatmapCard';
 import { useMeStats } from './me/useMeStats';
@@ -33,11 +32,9 @@ export function MeScreen() {
   const { today } = useTodayKey();
 
   const records = useLedgerStore(s => s.records);
-  const customCategories = useLedgerStore(s => s.customCategories);
 
   const drillToRecords = useUiStore(s => s.drillToRecords);
   const openHelpSheet = useUiStore(s => s.openHelpSheet);
-  const openBackupSheet = useUiStore(s => s.openBackupSheet);
   const showToast = useUiStore(s => s.showToast);
 
   const { daysCount, monthsCount, totalOut, heatmapCols } = useMeStats(
@@ -52,20 +49,6 @@ export function MeScreen() {
     },
     [drillToRecords, navigation],
   );
-
-  const handleExportCSV = useCallback(async () => {
-    if (records.length === 0) {
-      showToast('暂无账单可导出');
-      return;
-    }
-
-    try {
-      await exportRecordsCsv(records, customCategories, today);
-      showToast(`已导出 ${records.length} 笔账单`);
-    } catch {
-      showToast('导出失败，请稍后重试');
-    }
-  }, [customCategories, records, showToast, today]);
 
   return (
     <PaperBg>
@@ -128,22 +111,6 @@ export function MeScreen() {
             title="预算设置"
             subtitle="总预算与分类预算"
             onPress={() => navigation.navigate('Budget')}
-          />
-          <MenuItem
-            icon="book"
-            iconColor="#8d5ae0"
-            iconFill="#e2d1fb"
-            title="备份与恢复"
-            subtitle="JSON 全量备份（含账单、预算与分类）"
-            onPress={openBackupSheet}
-          />
-          <MenuItem
-            icon="export"
-            iconColor="#3fa45b"
-            iconFill="#cdefd1"
-            title="导出账单 CSV"
-            subtitle="可用 Excel / WPS 打开"
-            onPress={handleExportCSV}
           />
           <MenuItem
             icon="manual"
