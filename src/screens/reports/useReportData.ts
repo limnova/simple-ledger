@@ -14,6 +14,7 @@ import {
   addDaysStr,
   daysInMonth,
   isFutureMonth,
+  mondayOfStr,
   monthLabel,
   monthRecords,
   rangeRecords,
@@ -56,6 +57,16 @@ export interface UseReportDataParams {
   month: YearMonth;
   year: number;
   customCategories?: CustomCategories;
+}
+
+function periodWordOf(mode: ReportMode, isCurrent: boolean): string {
+  if (mode === 'week') {
+    return isCurrent ? '本周' : '该周';
+  }
+  if (mode === 'month') {
+    return isCurrent ? '本月' : '该月';
+  }
+  return isCurrent ? '本年' : '该年';
 }
 
 export interface UseReportDataResult {
@@ -189,6 +200,13 @@ export function useReportData({
   const { today, currentMo: curMo } = useTodayKey();
   const curYear = curMo.y;
 
+  const isCurrent =
+    mode === 'week'
+      ? weekStart === mondayOfStr(today)
+      : mode === 'month'
+        ? month.y === curMo.y && month.m === curMo.m
+        : year === curYear;
+
   const reportData = useMemo<ReportData>(() => {
     const { start, end, periodLabel } = resolvePeriodRange(mode, weekStart, month, year);
     const recs = rangeRecords(records, start, end);
@@ -283,9 +301,15 @@ export function useReportData({
 
   return {
     reportData,
-    periodWord: mode === 'week' ? '本周' : mode === 'month' ? '本月' : '本年',
+    periodWord: periodWordOf(mode, isCurrent),
     typeWord: type === 'expense' ? '支出' : '收入',
-    cmpWord: mode === 'week' ? '上周' : mode === 'month' ? '上月' : '上年',
+    cmpWord: isCurrent
+      ? mode === 'week'
+        ? '上周'
+        : mode === 'month'
+          ? '上月'
+          : '上年'
+      : '上期',
     today,
     curMo,
     curYear,

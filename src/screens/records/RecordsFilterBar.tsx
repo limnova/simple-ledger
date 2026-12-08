@@ -61,7 +61,7 @@ export function RecordsFilterBar({
             className="h-chip px-[14px] rounded-pill bg-peach-bg items-center justify-center"
             style={shadows.card}
             pressedClassName="bg-fill-soft">
-            <Text className="text-[13px] font-medium text-coral">全部时间 · 点此按月浏览</Text>
+            <Text className="text-[13px] font-medium text-coral">全部时间 · 点击按月浏览</Text>
           </AppPressable>
         ) : (
           <>
@@ -115,7 +115,7 @@ export function RecordsFilterBar({
         ) : null}
         <Pressable
           onPress={() => onChangeSearchScope(isGlobal ? 'month' : 'all')}
-          accessibilityLabel={isGlobal ? '切换为仅搜本月' : '切换为跨月搜索全部'}
+          accessibilityLabel={isGlobal ? '切换为仅搜本月' : '切换为全部时间搜索'}
           className={cn(
             'h-[28px] px-[10px] rounded-pill bg-fill items-center justify-center',
             isGlobal && 'bg-peach-bg',

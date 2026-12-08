@@ -225,7 +225,7 @@ export function RecordsScreen() {
           variant="ledger"
           artSize={88}
           minHeight={192}
-          title={hasActiveFilter ? '没有找到符合条件的账单' : '这个月还没有账单记录'}
+          title={hasActiveFilter ? '没有找到符合条件的账单' : '这个月还没有账单'}
           subtitle={
             hasActiveFilter
               ? '试试切换筛选条件或搜索其他关键词'

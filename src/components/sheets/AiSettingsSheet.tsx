@@ -118,7 +118,7 @@ export function AiSettingsSheet({ visible, onClose }: AiSettingsSheetProps) {
       </View>
 
       <Text className="text-[12px] text-ink-3 mx-s4 mt-s3 leading-5">
-        兼容 OpenAI 的 chat/completions 接口。密钥只保存在本机，不会上传或写入账单备份。
+        兼容 OpenAI 接口格式，可填写 DeepSeek、Kimi 等服务。密钥只保存在本机，不会上传或写入账单备份。
       </Text>
 
       <AppPressable

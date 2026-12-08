@@ -84,7 +84,7 @@ function formatGroupDateTitle(
   }
   const y = Number(dateStr.slice(0, 4));
   if (y && y !== curYear) {
-    return `${y}年 ${base}`;
+    return `${y}年${base}`;
   }
   return base;
 }

@@ -58,7 +58,7 @@ export interface AmountMaskProps {
 }
 
 /**
- * 隐私打码四枚光学圆点（SPEC §5：零换行、零高度抖动、150ms 依次浮现）
+ * 金额隐藏四枚光学圆点（SPEC §5：零换行、零高度抖动、150ms 依次浮现）
  */
 export function AmountMask({
   variant = 'default',

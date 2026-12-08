@@ -79,17 +79,17 @@ export function computeBudgetStats({
         ? colors.warn
         : colors.peach2;
 
-  let verdictText = '设置总预算后开始跟踪节奏';
+  let verdictText = '设置总预算，开始跟踪支出节奏';
   let verdictColor: string = colors.ink3;
   if (total > 0) {
     if (pct >= 1) {
-      verdictText = '已超支，先暂停非必要支出';
+      verdictText = '已经超支，先暂停非必要支出';
       verdictColor = colors.danger;
     } else if (pct > timePct + 0.1) {
-      verdictText = '支出快于时间进度，稍微放慢';
+      verdictText = '支出快于时间进度，稍微放慢一点';
       verdictColor = colors.warn;
     } else {
-      verdictText = '支出节奏健康，保持';
+      verdictText = '支出节奏健康，继续保持';
       verdictColor = colors.ok;
     }
   }

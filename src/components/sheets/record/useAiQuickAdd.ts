@@ -94,7 +94,7 @@ export function useAiQuickAdd() {
 
       const catName = catOf(type, cat, customCategories).name;
       const amountText = privacy ? MASK_TEXT : `¥${fmtMoney(amount)}`;
-      showToast(`AI 已记 ${amountText} · ${catName}`, {
+      showToast(`AI 已记一笔 ${amountText} · ${catName}`, {
         undoLabel: '撤销',
         onUndo: () => {
           if (deleteRecord(created.id)) {

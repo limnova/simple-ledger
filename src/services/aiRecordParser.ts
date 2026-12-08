@@ -91,12 +91,12 @@ function toDraft(
 ): AiParseResult {
   const type = readRecordType(raw.type);
   if (!type) {
-    return { ok: false, message: 'AI 没有识别出收支类型，请换个说法再试一次' };
+    return { ok: false, message: '没识别出这是收入还是支出，请换个说法再试一次' };
   }
 
   const amount = readAmountCents(raw.amount_cents);
   if (amount === null) {
-    return { ok: false, message: 'AI 没有识别出有效金额，请换个说法再试一次' };
+    return { ok: false, message: '没识别出金额，请换个说法再试一次' };
   }
 
   const catList = getCategoriesForType(type, customCategories);
@@ -186,12 +186,12 @@ export async function parseRecordText({
     };
     const content = payload.choices?.[0]?.message?.content;
     if (typeof content !== 'string' || !content.trim()) {
-      return { ok: false, message: 'AI 返回内容为空，请再试一次' };
+      return { ok: false, message: 'AI 没有返回内容，请再试一次' };
     }
 
     const parsed = extractJson(content);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return { ok: false, message: 'AI 返回格式异常，请再试一次' };
+      return { ok: false, message: 'AI 返回异常，请再试一次' };
     }
 
     return toDraft(parsed as Record<string, unknown>, customCategories);

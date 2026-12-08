@@ -75,7 +75,7 @@
       </div>
 
       <div class="card">
-        <div class="card-title">本月每日支出统计</div>
+        <div class="card-title">本月每日支出</div>
         <div class="line-chart" id="home-line"></div>
       </div>
 
@@ -204,18 +204,18 @@
         <div class="me-avatar"><span data-cat-icon="manual" data-s="#e2653a" data-f="#ffd9c4"></span></div>
         <div class="me-info">
           <div class="me-name">简账用户</div>
-          <div class="me-sub" id="me-days">已坚持记账 0 天</div>
+          <div class="me-sub" id="me-days">已记账 0 天</div>
         </div>
       </header>
 
       <div class="me-stats">
         <div class="ms-item"><b id="me-count">0</b><span>累计笔数</span></div>
-        <div class="ms-item"><b id="me-months">0</b><span>记账月份</span></div>
+        <div class="ms-item"><b id="me-months">0</b><span>记账月数</span></div>
         <div class="ms-item"><b id="me-total-out">0</b><span>累计支出</span></div>
       </div>
 
       <div class="card heat-card">
-        <div class="card-title">记账热力<span class="card-sub">近 12 周 · 点按跳转月份</span></div>
+        <div class="card-title">记账热力图<span class="card-sub">近 12 周 · 点击月份查看流水</span></div>
         <div class="heat-grid" id="heat-grid"></div>
         <div class="heat-legend"><span>少</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>多</span></div>
       </div>
@@ -233,7 +233,7 @@
         </button>
         <button class="menu-item" id="menu-manual">
           <span class="mi-icon" data-cat-icon="manual" data-s="#2aa79b" data-f="#c6ece5"></span>
-          <span class="mi-text">功能手册<small>记账、左滑管理与隐私打码说明</small></span>
+          <span class="mi-text">功能手册<small>记账、左滑管理与金额隐藏说明</small></span>
           <span class="mi-arrow" data-icon="chevron-right" aria-hidden="true"></span>
         </button>
         <button class="menu-item" id="menu-about">
@@ -405,11 +405,11 @@
       <button class="sheet-close" id="help-close" aria-label="关闭"><span data-icon="x" aria-hidden="true"></span></button>
     </div>
     <div class="help-list">
-      <div class="help-item"><span class="hp-ic" data-icon="plus" aria-hidden="true"></span><div><b>记一笔</b><p>点底部蜜桃圆钮，选分类、输金额，「再记」可连续记账。</p></div></div>
-      <div class="help-item"><span class="hp-ic" data-icon="pointer" aria-hidden="true"></span><div><b>管理账单</b><p>流水页点账单看详情；左滑露出编辑 / 删除，删除后可撤销。</p></div></div>
-      <div class="help-item"><span class="hp-ic" data-icon="pie" aria-hidden="true"></span><div><b>收支报表</b><p>周报 / 月报 / 年报随意切换，点分类占比可钻取到流水。</p></div></div>
-      <div class="help-item"><span class="hp-ic" data-icon="target" aria-hidden="true"></span><div><b>预算</b><p>设置总预算与分类预算，首页横幅实时提示剩余额度。</p></div></div>
-      <div class="help-item"><span class="hp-ic" data-icon="eye" aria-hidden="true"></span><div><b>金额隐藏</b><p>点首页或流水页的眼睛图标，所有金额立即打码。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="plus" aria-hidden="true"></span><div><b>记一笔</b><p>点击底部的蜜桃圆钮，选择分类、输入金额；点「再记」可以连续记账。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="pointer" aria-hidden="true"></span><div><b>管理账单</b><p>在流水页点击账单查看详情；左滑可编辑或删除，删除后支持撤销。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="pie" aria-hidden="true"></span><div><b>收支报表</b><p>周报、月报、年报自由切换；点击分类占比可查看对应流水。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="target" aria-hidden="true"></span><div><b>预算</b><p>设置总预算与分类预算，首页横幅会实时提示剩余额度。</p></div></div>
+      <div class="help-item"><span class="hp-ic" data-icon="eye" aria-hidden="true"></span><div><b>金额隐藏</b><p>点击首页或流水页的眼睛图标，所有金额立即隐藏。</p></div></div>
     </div>
   </div>
 

@@ -16,7 +16,7 @@ import { cn } from '../../../utils/cn';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 
-const EXAMPLES = ['午饭 28 元', '打车 16.5 元', '工资到账 8000'];
+const EXAMPLES = ['午饭 28 元', '打车 16.5 元', '工资到账 8000 元'];
 const DOT_DELAY = motion.dur1;
 const DOT_REST_OPACITY = 0.35;
 
@@ -169,7 +169,7 @@ export function RecordAiInput({
           </View>
           <Text className="text-title font-semibold text-ink mt-s3">开启 AI 记账</Text>
           <Text className="text-[12px] text-ink-3 mt-s1 text-center leading-5">
-            填写 DeepSeek API Key 后，输入一句话就能自动识别收支、分类、金额和备注
+            填写 API Key 后，输入一句话就能自动识别收支、分类、金额和备注
           </Text>
           <AppPressable
             accessibilityRole="button"

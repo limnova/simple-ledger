@@ -109,7 +109,6 @@ export function ReportsScreen() {
   };
 
   const trendColor = type === 'expense' ? colors.expense : colors.income;
-  const modeUnit = mode === 'week' ? '周' : mode === 'month' ? '月' : '年';
 
   return (
     <PaperBg>
@@ -165,8 +164,8 @@ export function ReportsScreen() {
               variant="chart"
               artSize={88}
               minHeight={184}
-              title={`这${modeUnit}暂无${typeWord}趋势`}
-              subtitle="有账单记录后将自动绘制走势图"
+              title={`${periodWord}还没有${typeWord}`}
+              subtitle="记一笔后，这里会自动绘制趋势"
             />
           ) : mode === 'year' ? (
             <YearBarChart
@@ -187,9 +186,7 @@ export function ReportsScreen() {
         </Card>
 
         <ReportCategoryCard
-          mode={mode}
           type={type}
-          typeWord={typeWord}
           total={reportData.total}
           count={reportData.count}
           donutSlices={reportData.donutSlices}

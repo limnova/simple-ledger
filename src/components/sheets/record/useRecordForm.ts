@@ -231,7 +231,7 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
     if (keepOpen) {
       setAmountStr('0');
       setNote('');
-      showToast(`已记 ${amtText} · 再记一笔`);
+      showToast(`已记一笔 ${amtText} · 继续记`);
     } else {
       closeRecordSheet();
       showToast(`已记一笔 ${amtText}`);

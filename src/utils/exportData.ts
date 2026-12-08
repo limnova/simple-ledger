@@ -97,7 +97,7 @@ export function buildCsvContent(
   records: readonly LedgerRecord[],
   customCategories?: CustomCategories,
 ): string {
-  const rows: string[][] = [['日期', '类型', '分类', '金额(元)', '备注']];
+  const rows: string[][] = [['日期', '类型', '分类', '金额（元）', '备注']];
   [...records]
     .sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts)
     .forEach(r => {
@@ -174,7 +174,7 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
   }
 
   if (!parsed || typeof parsed !== 'object') {
-    return { ok: false, error: '备份内容不是有效的对象结构' };
+    return { ok: false, error: '备份内容格式不正确' };
   }
 
   const root = parsed as Record<string, unknown>;
@@ -193,14 +193,14 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
   }
 
   if (!Array.isArray(payload.records)) {
-    return { ok: false, error: '备份中缺少账单列表（records）' };
+    return { ok: false, error: '备份中缺少账单数据' };
   }
 
   const records: LedgerRecord[] = [];
   for (let i = 0; i < payload.records.length; i++) {
     const rec = sanitizeRecord(payload.records[i]);
     if (!rec) {
-      return { ok: false, error: `第 ${i + 1} 笔账单数据格式不合法` };
+      return { ok: false, error: `第 ${i + 1} 笔账单的数据有误` };
     }
     records.push(rec);
   }

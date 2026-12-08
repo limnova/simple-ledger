@@ -80,7 +80,7 @@ export function BackupRestoreSheet() {
     if (mode === 'replace' && records.length > 0) {
       showConfirm({
         title: '确认覆盖当前数据？',
-        text: `将清空本机现有 ${records.length} 笔账单，并恢复为备份中的 ${backupData.records.length} 笔账单与 ${customCount} 个自定义分类。`,
+        text: `将清空当前 ${records.length} 笔账单，恢复为备份中的 ${backupData.records.length} 笔账单和 ${customCount} 个自定义分类。`,
         confirmLabel: '确认覆盖',
         onConfirm: executeImport,
       });
@@ -119,7 +119,7 @@ export function BackupRestoreSheet() {
             pressedClassName="opacity-90">
             <UiIcon name="download" size={16} color="#ffffff" />
             <Text className="text-[14px] font-semibold text-white">
-              {exporting ? '正在导出...' : '导出 JSON 备份文件'}
+              {exporting ? '正在导出…' : '导出 JSON 备份文件'}
             </Text>
           </AppPressable>
         </View>
@@ -130,13 +130,13 @@ export function BackupRestoreSheet() {
         <View className="gap-s2">
           <Text className="text-[14px] font-semibold text-ink">从备份恢复</Text>
           <Text className="text-[12px] leading-[18px] text-ink-3">
-            打开之前导出的 `.json` 备份文件，复制全部内容并粘贴到下方即可校验恢复。
+            打开之前导出的 .json 备份文件，复制全部内容并粘贴到下方；校验通过后即可恢复。
           </Text>
 
           <TextInput
             value={rawJson}
             onChangeText={setRawJson}
-            placeholder='粘贴简账 JSON 备份内容，例如 {"format":"jizhang-backup",...}'
+            placeholder="粘贴简账 JSON 备份内容"
             placeholderTextColor={colors.ink3}
             multiline
             textAlignVertical="top"

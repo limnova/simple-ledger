@@ -21,8 +21,8 @@ function ActivityHeatmapCardImpl({
   return (
     <Card className="mx-s4 mt-s3">
       <View className="flex-row items-center justify-between gap-s2">
-        <Text className="text-title font-semibold text-ink">记账热力</Text>
-        <Text className="text-[12px] text-ink-3">近 12 周 · 点按跳转月份</Text>
+        <Text className="text-title font-semibold text-ink">记账热力图</Text>
+        <Text className="text-[12px] text-ink-3">近 12 周 · 点击月份查看流水</Text>
       </View>
 
       <View className="flex-row gap-[5px] mt-s3">

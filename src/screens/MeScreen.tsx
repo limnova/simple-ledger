@@ -68,7 +68,7 @@ export function MeScreen() {
           <View>
             <Text className="text-[18px] leading-6 font-bold text-ink">简账用户</Text>
             <Text className="text-[12px] text-ink-3 mt-[2px]">
-              已坚持记账 {daysCount} 天
+              已记账 {daysCount} 天
             </Text>
           </View>
         </View>
@@ -81,7 +81,7 @@ export function MeScreen() {
           </View>
           <View className="flex-1 items-center justify-center border-l border-line">
             <NumText className="text-num-tile text-ink">{monthsCount}</NumText>
-            <Text className="text-[12px] text-ink-3 mt-[2px]">记账月份</Text>
+            <Text className="text-[12px] text-ink-3 mt-[2px]">记账月数</Text>
           </View>
           <View className="flex-1 items-center justify-center border-l border-line">
             <MoneyText
@@ -117,7 +117,7 @@ export function MeScreen() {
             iconColor="#2aa79b"
             iconFill="#c6ece5"
             title="功能手册"
-            subtitle="记账、左滑管理与隐私打码说明"
+            subtitle="记账、左滑管理与金额隐藏说明"
             onPress={openHelpSheet}
           />
           <MenuItem

@@ -31,7 +31,7 @@ export class AppErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): Partial<AppErrorBoundaryState> {
     return {
       hasError: true,
-      errorMessage: error?.message || '未知渲染错误',
+      errorMessage: error?.message || '页面渲染出错',
     };
   }
 
@@ -100,7 +100,7 @@ export class AppErrorBoundary extends React.Component<
             className="w-full h-btn rounded-ctrl bg-fill flex-row items-center justify-center gap-[6px]">
             <UiIcon name="download" size={16} color={colors.ink} />
             <Text className="text-[14px] font-medium text-ink">
-              导出紧急备份 (JSON)
+              导出紧急备份（JSON）
             </Text>
           </Pressable>
 

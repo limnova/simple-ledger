@@ -151,14 +151,14 @@ export function HomeScreen() {
 
         {/* 本月每日支出折线图 */}
         <Card className="mx-s4 mt-s3">
-          <Text className="text-title font-semibold text-ink">本月每日支出统计</Text>
+          <Text className="text-title font-semibold text-ink">本月每日支出</Text>
           {stats.outCount === 0 ? (
             <EmptyState
               variant="chart"
               artSize={86}
               minHeight={184}
-              title="本月暂无支出趋势"
-              subtitle="记一笔后这里会呈现每日消费曲线"
+              title="本月还没有支出"
+              subtitle="记一笔后，这里会显示每日支出曲线"
             />
           ) : (
             <LineChart
@@ -181,8 +181,8 @@ export function HomeScreen() {
           totalCents={stats.out}
           items={stats.outRank}
           emptyMinHeight={172}
-          emptyTitle="本月还没有支出记录"
-          emptySubtitle="记下第一笔日常开销，分类排行会自动汇总"
+          emptyTitle="本月还没有分类支出"
+          emptySubtitle="记下第一笔支出，分类排行会自动汇总"
           emptyActionLabel="记一笔"
           onEmptyAction={() => openRecordSheet()}
           onPressItem={catKey => {
@@ -206,7 +206,7 @@ export function HomeScreen() {
           totalCents={stats.inc}
           items={stats.inRank}
           emptyMinHeight={164}
-          emptyTitle="本月还没有收入记录"
+          emptyTitle="本月还没有分类收入"
           emptySubtitle="工资、奖金或兼职入账后会汇总在这里"
           onPressItem={catKey => {
             drillToRecords('income', catKey, curMo);
