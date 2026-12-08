@@ -1,11 +1,143 @@
-import React from 'react';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
-import { colors } from '../../../theme/tokens';
+import React, { useEffect } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { colors, motion } from '../../../theme/tokens';
 import { cn } from '../../../utils/cn';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 
 const EXAMPLES = ['午饭 28 元', '打车 16.5 元', '工资到账 8000'];
+const DOT_DELAY = motion.dur1;
+const DOT_REST_OPACITY = 0.35;
+
+const styles = StyleSheet.create({
+  // Animated.View 不经过 NativeWind jsx-runtime，静态样式保留在 StyleSheet
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.card,
+  },
+});
+
+interface AiSparkleProps {
+  loading: boolean;
+  active: boolean;
+}
+
+/** 解析中的 sparkle 呼吸动画；静止时保持原样 */
+function AiSparkle({ loading, active }: AiSparkleProps) {
+  const reducedMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (!loading) {
+      cancelAnimation(scale);
+      cancelAnimation(opacity);
+      scale.value = 1;
+      opacity.value = 1;
+      return;
+    }
+    if (reducedMotion) {
+      scale.value = 1;
+      opacity.value = 0.85;
+      return;
+    }
+
+    scale.value = withRepeat(
+      withSequence(
+        withTiming(1.2, { duration: motion.dur3, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: motion.dur3, easing: Easing.in(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0.65, { duration: motion.dur3, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: motion.dur3, easing: Easing.in(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+
+    return () => {
+      cancelAnimation(scale);
+      cancelAnimation(opacity);
+    };
+  }, [loading, opacity, reducedMotion, scale]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <UiIcon name="sparkle" size={16} color={active ? colors.card : colors.ink3} />
+    </Animated.View>
+  );
+}
+
+interface ThinkingDotProps {
+  index: number;
+}
+
+/** 三个依次起伏的思考点，避免 ActivityIndicator 与整体风格割裂 */
+function ThinkingDot({ index }: ThinkingDotProps) {
+  const reducedMotion = useReducedMotion();
+  const opacity = useSharedValue(reducedMotion ? 1 : DOT_REST_OPACITY);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      opacity.value = 1;
+      return;
+    }
+    opacity.value = withDelay(
+      index * DOT_DELAY,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: motion.dur2, easing: Easing.out(Easing.quad) }),
+          withTiming(DOT_REST_OPACITY, {
+            duration: motion.dur2,
+            easing: Easing.in(Easing.quad),
+          }),
+        ),
+        -1,
+        false,
+      ),
+    );
+    return () => cancelAnimation(opacity);
+  }, [index, opacity, reducedMotion]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: -2 * opacity.value }],
+  }));
+
+  return <Animated.View style={[styles.dot, animatedStyle]} />;
+}
+
+function ThinkingDots() {
+  return (
+    <View className="flex-row items-center gap-[3px] ml-[2px]">
+      {[0, 1, 2].map(index => (
+        <ThinkingDot key={index} index={index} />
+      ))}
+    </View>
+  );
+}
 
 interface RecordAiInputProps {
   text: string;
@@ -55,7 +187,8 @@ export function RecordAiInput({
     );
   }
 
-  const canSubmit = text.trim().length > 0 && !loading;
+  const isSubmittable = text.trim().length > 0;
+  const isActive = isSubmittable || loading;
 
   return (
     <View className="px-s4 pt-s2 pb-s4">
@@ -105,30 +238,31 @@ export function RecordAiInput({
         <AppPressable
           accessibilityRole="button"
           accessibilityLabel="AI 记一笔"
-          disabled={!canSubmit}
+          disabled={!isSubmittable || loading}
           onPress={onSubmit}
           className={cn(
             'mt-s4 h-btn rounded-ctrl items-center justify-center',
-            canSubmit ? 'bg-coral' : 'bg-fill',
+            isActive ? 'bg-coral' : 'bg-fill',
           )}
-          pressedClassName={canSubmit ? 'opacity-85' : undefined}>
+          pressedClassName={
+            isSubmittable && !loading ? 'opacity-85' : undefined
+          }>
           <View className="flex-row items-center gap-s2">
+            <AiSparkle loading={loading} active={isActive} />
             {loading ? (
-              <ActivityIndicator size="small" color={colors.ink3} />
+              <View className="flex-row items-center">
+                <Text className="text-[14px] font-semibold text-white">AI 识别中</Text>
+                <ThinkingDots />
+              </View>
             ) : (
-              <UiIcon
-                name="sparkle"
-                size={16}
-                color={canSubmit ? '#ffffff' : colors.ink3}
-              />
+              <Text
+                className={cn(
+                  'text-[14px] font-semibold',
+                  isActive ? 'text-white' : 'text-ink-3',
+                )}>
+                AI 记一笔
+              </Text>
             )}
-            <Text
-              className={cn(
-                'text-[14px] font-semibold',
-                canSubmit ? 'text-white' : 'text-ink-3',
-              )}>
-              {loading ? 'AI 识别中…' : 'AI 记一笔'}
-            </Text>
           </View>
         </AppPressable>
       </View>
