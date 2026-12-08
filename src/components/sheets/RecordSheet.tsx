@@ -1,11 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -15,28 +9,22 @@ import Animated, {
 } from 'react-native-reanimated';
 import { getCategoriesForType } from '../../domain/categories';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import type { CategoryMeta, RecordType } from '../../types/ledger';
+import type { CategoryMeta } from '../../types/ledger';
 import { cn } from '../../utils/cn';
 import { fmtMoney } from '../../utils/format';
-import { CircleButton } from '../ui/CircleButton';
+import { triggerHaptic } from '../../utils/haptics';
 import { NumText } from '../ui/NumText';
+import { AiSettingsSheet } from './AiSettingsSheet';
 import { BaseSheet } from './BaseSheet';
 import { AddCategorySheet } from './record/AddCategorySheet';
 import { ManageCategorySheet } from './record/ManageCategorySheet';
+import { RecordAiInput } from './record/RecordAiInput';
 import { RecordCategoryGrid } from './record/RecordCategoryGrid';
+import { RecordEntrySwitch, type RecordEntryMode } from './record/RecordEntrySwitch';
 import { RecordKeypad } from './record/RecordKeypad';
 import { RecordMetaInputs } from './record/RecordMetaInputs';
+import { useAiQuickAdd } from './record/useAiQuickAdd';
 import { useRecordForm } from './record/useRecordForm';
-
-const RECORD_TYPES: RecordType[] = ['expense', 'income'];
-
-const SEG_ACTIVE_SHADOW = {
-  shadowColor: '#2b2a33',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.1,
-  shadowRadius: 8,
-  elevation: 2,
-} as const;
 
 export function RecordSheet() {
   const reducedMotion = useReducedMotion();
@@ -64,6 +52,17 @@ export function RecordSheet() {
   };
 
   const form = useRecordForm({ onEmptyAmount: triggerShake });
+  const ai = useAiQuickAdd();
+  const [entryMode, setEntryMode] = useState<RecordEntryMode>('manual');
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!form.sheet.open) {
+      setEntryMode('manual');
+      setAiSettingsOpen(false);
+    }
+  }, [form.sheet.open]);
+
   const catList = useMemo(
     () => getCategoriesForType(form.type, customCategories),
     [customCategories, form.type],
@@ -117,10 +116,26 @@ export function RecordSheet() {
     }
   };
 
+  const handleChangeEntryMode = (next: RecordEntryMode) => {
+    if (next === entryMode) {
+      return;
+    }
+    triggerHaptic('selection');
+    if (next === 'ai') {
+      form.handleDismissNote();
+    }
+    setEntryMode(next);
+  };
+
+  // 编辑已有账单时不提供 AI 模式，避免误改原记录
+  const effectiveEntryMode: RecordEntryMode =
+    form.sheet.mode === 'edit' ? 'manual' : entryMode;
+
   const handleCloseAll = () => {
     setAddCatOpen(false);
     setEditingCat(null);
     setManagingCat(null);
+    setAiSettingsOpen(false);
     form.handleCloseSheet();
   };
 
@@ -129,100 +144,100 @@ export function RecordSheet() {
       <BaseSheet
         visible={form.sheet.open}
         onClose={handleCloseAll}
-        avoidKeyboard={form.isNoteFocused}
+        avoidKeyboard={
+          effectiveEntryMode === 'ai' ? ai.inputFocused : form.isNoteFocused
+        }
         maxHeightPct={0.96}>
-        {/* 顶栏：支出/收入分段 + 关闭 */}
-        <View className="flex-row items-center justify-between px-s4 pb-s2">
-          <View className="flex-row h-seg bg-fill rounded-pill p-s1">
-            {RECORD_TYPES.map(t => {
-              const active = form.type === t;
-              return (
-                <Pressable
-                  key={t}
-                  onPress={() => form.handleSwitchType(t)}
-                  className={cn(
-                    'h-[28px] px-s5 rounded-pill items-center justify-center',
-                    active && 'bg-card',
-                  )}
-                  style={active ? SEG_ACTIVE_SHADOW : undefined}>
-                  <Text
-                    className={cn(
-                      'text-[14px] font-medium text-ink-2',
-                      active &&
-                        (t === 'expense' ? 'text-expense' : 'text-income'),
-                    )}>
-                    {t === 'expense' ? '支出' : '收入'}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <CircleButton
-            icon="x"
-            variant="fill"
-            accessibilityLabel="关闭"
-            onPress={handleCloseAll}
-          />
-        </View>
-
-        {/* 5 列 × 最多 2 行左右分页分类网格（高度恒定） */}
-        <RecordCategoryGrid
+        <RecordEntrySwitch
+          mode={effectiveEntryMode}
+          allowAi={form.sheet.mode !== 'edit'}
           type={form.type}
-          categories={catList}
-          selectedCat={form.cat}
-          onSelectCat={form.handleSelectCat}
-          onPressAdd={handleOpenAddCat}
-          onLongPressCustomCat={handleLongPressCustomCat}
+          onChangeMode={handleChangeEntryMode}
+          onChangeType={form.handleSwitchType}
+          onClose={handleCloseAll}
         />
 
-        <RecordMetaInputs
-          date={form.date}
-          quickDates={form.quickDates}
-          showDatePicker={form.showDatePicker}
-          note={form.note}
-          isNoteFocused={form.isNoteFocused}
-          suggestions={form.suggestions}
-          noteInputRef={form.noteInputRef}
-          onSelectDate={form.handleSelectDate}
-          onToggleDatePicker={form.handleToggleDatePicker}
-          onDateChange={form.handleDateChange}
-          onChangeNote={form.setNote}
-          onFocusNote={() => form.setIsNoteFocused(true)}
-          onBlurNote={() => form.setIsNoteFocused(false)}
-          onDismissNote={form.handleDismissNote}
-          onSelectSuggestion={form.handleSelectSuggestion}
-        />
-
-        {/* 金额显示（含表达式实时结果预览） */}
-        <Animated.View style={[styles.amountDisplay, shakeStyle]}>
-          {form.hasOperator && form.previewCents && form.previewCents > 0 ? (
-            <NumText className="text-[16px] text-coral" numberOfLines={1}>
-              = ¥{fmtMoney(form.previewCents)}
-            </NumText>
-          ) : null}
-          <View className="flex-row items-baseline gap-s1">
-            <NumText className="text-[20px] text-ink-2">¥</NumText>
-            <NumText
-              className={cn(
-                'text-[40px] leading-[42px] text-ink tracking-[0.5px]',
-                form.hasOperator && 'text-[32px]',
-              )}
-              numberOfLines={1}>
-              {form.amountStr}
-            </NumText>
-          </View>
-        </Animated.View>
-
-        {/* 4 行自绘键盘（支持加减运算；输入备注时自动折叠避让系统输入法） */}
-        {!form.isNoteFocused ? (
-          <RecordKeypad
-            isReady={form.isReady}
-            isEditMode={form.sheet.mode === 'edit'}
-            hasOperator={form.hasOperator}
-            onKeyPress={form.handleKeyPress}
+        {effectiveEntryMode === 'ai' ? (
+          <RecordAiInput
+            text={ai.text}
+            loading={ai.loading}
+            configured={ai.isConfigured}
+            onChangeText={ai.setText}
+            onFocus={ai.handleFocus}
+            onBlur={ai.handleBlur}
+            onSubmit={ai.handleSubmit}
+            onOpenSettings={() => {
+              Keyboard.dismiss();
+              setAiSettingsOpen(true);
+            }}
           />
-        ) : null}
+        ) : (
+          <>
+            {/* 5 列 × 最多 2 行左右分页分类网格（高度恒定） */}
+            <RecordCategoryGrid
+              type={form.type}
+              categories={catList}
+              selectedCat={form.cat}
+              onSelectCat={form.handleSelectCat}
+              onPressAdd={handleOpenAddCat}
+              onLongPressCustomCat={handleLongPressCustomCat}
+            />
+
+            <RecordMetaInputs
+              date={form.date}
+              quickDates={form.quickDates}
+              showDatePicker={form.showDatePicker}
+              note={form.note}
+              isNoteFocused={form.isNoteFocused}
+              suggestions={form.suggestions}
+              noteInputRef={form.noteInputRef}
+              onSelectDate={form.handleSelectDate}
+              onToggleDatePicker={form.handleToggleDatePicker}
+              onDateChange={form.handleDateChange}
+              onChangeNote={form.setNote}
+              onFocusNote={() => form.setIsNoteFocused(true)}
+              onBlurNote={() => form.setIsNoteFocused(false)}
+              onDismissNote={form.handleDismissNote}
+              onSelectSuggestion={form.handleSelectSuggestion}
+            />
+
+            {/* 金额显示（含表达式实时结果预览） */}
+            <Animated.View style={[styles.amountDisplay, shakeStyle]}>
+              {form.hasOperator && form.previewCents && form.previewCents > 0 ? (
+                <NumText className="text-[16px] text-coral" numberOfLines={1}>
+                  = ¥{fmtMoney(form.previewCents)}
+                </NumText>
+              ) : null}
+              <View className="flex-row items-baseline gap-s1">
+                <NumText className="text-[20px] text-ink-2">¥</NumText>
+                <NumText
+                  className={cn(
+                    'text-[40px] leading-[42px] text-ink tracking-[0.5px]',
+                    form.hasOperator && 'text-[32px]',
+                  )}
+                  numberOfLines={1}>
+                  {form.amountStr}
+                </NumText>
+              </View>
+            </Animated.View>
+
+            {/* 4 行自绘键盘（支持加减运算；输入备注时自动折叠避让系统输入法） */}
+            {!form.isNoteFocused ? (
+              <RecordKeypad
+                isReady={form.isReady}
+                isEditMode={form.sheet.mode === 'edit'}
+                hasOperator={form.hasOperator}
+                onKeyPress={form.handleKeyPress}
+              />
+            ) : null}
+          </>
+        )}
       </BaseSheet>
+
+      <AiSettingsSheet
+        visible={form.sheet.open && aiSettingsOpen}
+        onClose={() => setAiSettingsOpen(false)}
+      />
 
       <AddCategorySheet
         visible={form.sheet.open && addCatOpen}
