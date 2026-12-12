@@ -203,7 +203,12 @@ export function MoneyText({
   const formatted = short ? fmtShort(displayVal) : fmtMoney(displayVal);
 
   return (
-    <NumText className={className} style={style} numberOfLines={numberOfLines}>
+    <NumText
+      className={className}
+      style={style}
+      numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={numberOfLines === 1}
+      minimumFontScale={0.6}>
       {prefix}
       {formatted}
     </NumText>

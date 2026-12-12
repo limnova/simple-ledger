@@ -6,17 +6,27 @@ import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineChart } from '../components/charts/LineChart';
-import { UiIcon } from '../components/icons/UiIcon';
+import { LedgerAvatar } from '../components/icons/LedgerAvatar';
 import { AppPressable } from '../components/ui/AppPressable';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
-import { MoneyText } from '../components/ui/MoneyText';
+import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
-import type { MainTabParamList, RootStackParamList } from '../navigation/RootNavigator';
+import type {
+  MainTabParamList,
+  RootStackParamList,
+} from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, radius } from '../theme/tokens';
-import { mondayOfStr } from '../utils/ledger';
+import {
+  colors,
+  layout,
+  spacing,
+  textStyles,
+  typography,
+} from '../theme/tokens';
+import { fullTodaySubtitle, greetingText, mondayOfStr } from '../utils/ledger';
+import { BudgetBanner } from './home/BudgetBanner';
 import { CategoryRankCard } from './home/CategoryRankCard';
 import { HomeHeroCard } from './home/HomeHeroCard';
 import { OverviewTrioTiles } from './home/OverviewTrioTiles';
@@ -47,8 +57,15 @@ export function HomeScreen() {
   const showToast = useUiStore(s => s.showToast);
 
   const stats = useHomeStats(records, budgets, customCategories);
-  const { curMo, today, nowYear, todayDayOfMonth, totalBudget, remainBudget, dailyAvail } =
-    stats;
+  const {
+    curMo,
+    today,
+    nowYear,
+    todayDayOfMonth,
+    totalBudget,
+    remainBudget,
+    dailyAvail,
+  } = stats;
 
   const handleTogglePrivacy = () => {
     const next = !privacy;
@@ -61,70 +78,40 @@ export function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + spacing.s3,
           paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}>
-        {/* 英雄卡 */}
+        }}
+      >
+        <View style={styles.heading}>
+          <View style={styles.headingText}>
+            <NumText style={styles.date}>{fullTodaySubtitle()}</NumText>
+            <Text style={styles.greeting}>{greetingText()}</Text>
+          </View>
+          <AppPressable
+            accessibilityRole="button"
+            accessibilityLabel="进入我的"
+            hitSlop={layout.hitSlop}
+            pressedStyle={styles.avatarPressed}
+            onPress={() => navigation.navigate('Me')}
+          >
+            <LedgerAvatar size={layout.circSize} />
+          </AppPressable>
+        </View>
         <HomeHeroCard
-          month={curMo.m}
           balance={stats.bal}
           income={stats.inc}
           expense={stats.out}
           ratioPct={stats.ratioPct}
-          ratioLabel={stats.ratioLabel}
           privacy={privacy}
           onTogglePrivacy={handleTogglePrivacy}
         />
 
-        {/* 预算横幅 */}
-        <AppPressable
+        <BudgetBanner
+          totalBudget={totalBudget}
+          remaining={remainBudget}
+          dailyAvailable={dailyAvail}
           onPress={() => navigation.navigate('Budget')}
-          style={styles.banner}
-          pressedStyle={styles.bannerPressed}>
-          <View style={styles.bannerTextWrap}>
-            {!totalBudget ? (
-              <Text style={styles.bannerText}>设置预算，让每一笔都心中有数</Text>
-            ) : remainBudget < 0 ? (
-              <View style={styles.bannerInlineRow}>
-                <Text style={styles.bannerText}>本月预算已超 </Text>
-                <MoneyText
-                  cents={-remainBudget}
-                  short
-                  prefix="¥"
-                  style={styles.bannerNum}
-                  maskColor="#a84d22"
-                  maskDotSize={4}
-                />
-                <Text style={styles.bannerText}>，注意控制节奏</Text>
-              </View>
-            ) : (
-              <View style={styles.bannerInlineRow}>
-                <Text style={styles.bannerText}>本月预算剩余 </Text>
-                <MoneyText
-                  cents={remainBudget}
-                  short
-                  prefix="¥"
-                  style={styles.bannerNum}
-                  maskColor="#a84d22"
-                  maskDotSize={4}
-                />
-                <Text style={styles.bannerText}>，日均还可花 </Text>
-                <MoneyText
-                  cents={dailyAvail}
-                  short
-                  prefix="¥"
-                  style={styles.bannerNum}
-                  maskColor="#a84d22"
-                  maskDotSize={4}
-                />
-              </View>
-            )}
-          </View>
-          <View style={styles.bannerGo}>
-            <Text style={styles.bannerGoText}>{totalBudget ? '查看' : '去设置'}</Text>
-            <UiIcon name="chevron-right" size={16} color={colors.coral} />
-          </View>
-        </AppPressable>
+        />
 
         {/* 今天 / 本周 / 本年 三磁贴 */}
         <OverviewTrioTiles
@@ -145,70 +132,75 @@ export function HomeScreen() {
           }}
         />
 
-        {/* 本月每日支出折线图 */}
-        <Card style={styles.sectionCard}>
-          <Text style={styles.cardTitle}>本月每日支出统计</Text>
-          {stats.outCount === 0 ? (
+        {stats.outCount + stats.inCount === 0 ? (
+          <Card style={styles.sectionCard}>
             <EmptyState
-              variant="chart"
-              artSize={86}
-              minHeight={184}
-              title="本月暂无支出趋势"
-              subtitle="记一笔后这里会呈现每日消费曲线"
+              variant="ledger"
+              title="本月还没有账单"
+              subtitle="记账后可查看趋势和分类排行"
+              actionLabel="记一笔"
+              onAction={() => openRecordSheet()}
             />
-          ) : (
-            <LineChart
-              values={stats.daily}
-              labels={stats.dailyLabels}
-              color={colors.expense}
-              word="支出"
-              initialIndex={Math.max(0, todayDayOfMonth - 1)}
-              avg={stats.dailyAvg}
-              idPrefix="home-line"
+          </Card>
+        ) : (
+          <>
+            {stats.outCount > 0 && (
+              <Card style={styles.sectionCard}>
+                <Text style={styles.cardTitle}>本月支出趋势</Text>
+                <LineChart
+                  values={stats.daily}
+                  labels={stats.dailyLabels}
+                  color={colors.expense}
+                  word="支出"
+                  initialIndex={Math.max(0, todayDayOfMonth - 1)}
+                  avg={stats.dailyAvg}
+                  idPrefix="home-line"
+                />
+              </Card>
+            )}
+
+            {/* 本月分类支出 */}
+            <CategoryRankCard
+              type="expense"
+              title="本月分类支出"
+              count={stats.outCount}
+              totalCents={stats.out}
+              items={stats.outRank}
+              emptyMinHeight={172}
+              emptyTitle="本月还没有支出记录"
+              emptySubtitle="记下第一笔日常开销，分类排行会自动汇总"
+              emptyActionLabel="记一笔"
+              onEmptyAction={() => openRecordSheet()}
+              onPressItem={catKey => {
+                drillToRecords('expense', catKey, curMo);
+                navigation.navigate('Records');
+              }}
+              moreLabel="查看全部报表"
+              onPressMore={() => {
+                setReportMode('month');
+                setReportMonth(curMo);
+                setReportType('expense');
+                navigation.navigate('Reports');
+              }}
             />
-          )}
-        </Card>
 
-        {/* 本月分类支出 */}
-        <CategoryRankCard
-          type="expense"
-          title="本月分类支出"
-          count={stats.outCount}
-          totalCents={stats.out}
-          items={stats.outRank}
-          emptyMinHeight={172}
-          emptyTitle="本月还没有支出记录"
-          emptySubtitle="记下第一笔日常开销，分类排行会自动汇总"
-          emptyActionLabel="记一笔"
-          onEmptyAction={() => openRecordSheet()}
-          onPressItem={catKey => {
-            drillToRecords('expense', catKey, curMo);
-            navigation.navigate('Records');
-          }}
-          moreLabel="查看全部报表"
-          onPressMore={() => {
-            setReportMode('month');
-            setReportMonth(curMo);
-            setReportType('expense');
-            navigation.navigate('Reports');
-          }}
-        />
-
-        {/* 本月分类收入 */}
-        <CategoryRankCard
-          type="income"
-          title="本月分类收入"
-          count={stats.inCount}
-          totalCents={stats.inc}
-          items={stats.inRank}
-          emptyMinHeight={164}
-          emptyTitle="本月还没有收入记录"
-          emptySubtitle="工资、奖金或兼职入账后会汇总在这里"
-          onPressItem={catKey => {
-            drillToRecords('income', catKey, curMo);
-            navigation.navigate('Records');
-          }}
-        />
+            {/* 本月分类收入 */}
+            <CategoryRankCard
+              type="income"
+              title="本月分类收入"
+              count={stats.inCount}
+              totalCents={stats.inc}
+              items={stats.inRank}
+              emptyMinHeight={164}
+              emptyTitle="本月还没有收入记录"
+              emptySubtitle="工资、奖金或兼职入账后会汇总在这里"
+              onPressItem={catKey => {
+                drillToRecords('income', catKey, curMo);
+                navigation.navigate('Records');
+              }}
+            />
+          </>
+        )}
       </ScrollView>
     </PaperBg>
   );
@@ -219,59 +211,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+  heading: {
     marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: colors.peachBg,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 101, 58, 0.14)',
-    borderRadius: radius.ctrl,
-  },
-  bannerPressed: {
-    backgroundColor: '#fbe4d2',
-  },
-  bannerTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  bannerInlineRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
+    paddingVertical: 4,
   },
-  bannerText: {
-    fontSize: 14,
-    color: '#a84d22',
+  headingText: { flex: 1 },
+  avatarPressed: { opacity: 0.8 },
+  date: {
+    fontSize: typography.numeral.sm,
     lineHeight: 20,
+    fontFamily: typography.numFamily.medium,
+    color: colors.ink2,
   },
-  bannerNum: {
-    fontSize: 14,
-    color: '#a84d22',
-  },
-  bannerGo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  bannerGoText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.coral,
-  },
+  greeting: textStyles.pageTitle,
   sectionCard: {
     marginHorizontal: 16,
     marginTop: 12,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-    lineHeight: 22,
-  },
+  cardTitle: textStyles.cardTitle,
 });

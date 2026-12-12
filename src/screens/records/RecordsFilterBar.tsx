@@ -4,6 +4,7 @@ import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
+import { NumText } from '../../components/ui/NumText';
 import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
 import { colors, layout, radius, shadows } from '../../theme/tokens';
 import { monthLabel, type YearMonth } from '../../utils/ledger';
@@ -58,8 +59,9 @@ export function RecordsFilterBar({
           <AppPressable
             onPress={() => onChangeSearchScope('month')}
             style={[styles.globalPill, shadows.card]}
-            pressedStyle={styles.pressedSoft}>
-            <Text style={styles.globalPillText}>全部时间 · 点此按月浏览</Text>
+            pressedStyle={styles.pressedSoft}
+          >
+            <Text style={styles.globalPillText}>全部时间 · 按月浏览</Text>
           </AppPressable>
         ) : (
           <>
@@ -69,7 +71,13 @@ export function RecordsFilterBar({
               accessibilityLabel="上个月"
               onPress={() => onShiftMonth(-1)}
             />
-            <Text style={styles.monthLabel}>{monthLabel(month)}</Text>
+            <NumText
+              style={styles.monthLabel}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {monthLabel(month)}
+            </NumText>
             <CircleButton
               icon="chevron-right"
               variant="card"
@@ -82,18 +90,23 @@ export function RecordsFilterBar({
         <AppPressable
           onPress={onToggleSort}
           style={[styles.sortBtn, shadows.card]}
-          pressedStyle={styles.pressedSoft}>
-          <UiIcon name="sort" size={16} color={colors.ink3} />
-          <Text style={styles.sortText}>{sort === 'time' ? '最新' : '金额'}</Text>
+          pressedStyle={styles.pressedSoft}
+        >
+          <UiIcon name="sort" size={20} color={colors.ink2} />
+          <Text style={styles.sortText}>
+            {sort === 'time' ? '最新' : '金额'}
+          </Text>
         </AppPressable>
       </View>
 
       <View style={[styles.searchBox, shadows.card]}>
-        <UiIcon name="search" size={16} color={colors.ink3} />
+        <UiIcon name="search" size={20} color={colors.ink2} />
         <TextInput
           value={search}
           onChangeText={onChangeSearch}
-          placeholder={isGlobal ? '跨月搜索全部备注或分类…' : '搜索本月备注或分类…'}
+          placeholder={
+            isGlobal ? '跨月搜索全部备注或分类…' : '搜索本月备注或分类…'
+          }
           placeholderTextColor={colors.ink3}
           returnKeyType="search"
           style={styles.searchInput}
@@ -102,19 +115,24 @@ export function RecordsFilterBar({
           <Pressable
             hitSlop={8}
             onPress={() => onChangeSearch('')}
-            accessibilityLabel="清空搜索">
+            accessibilityLabel="清空搜索"
+          >
             <UiIcon name="x" size={16} color={colors.ink3} />
           </Pressable>
         ) : null}
         <Pressable
           onPress={() => onChangeSearchScope(isGlobal ? 'month' : 'all')}
-          accessibilityLabel={isGlobal ? '切换为仅搜本月' : '切换为跨月搜索全部'}
-          style={[styles.scopeToggle, isGlobal && styles.scopeToggleActive]}>
+          accessibilityLabel={
+            isGlobal ? '切换为仅搜本月' : '切换为跨月搜索全部'
+          }
+          style={[styles.scopeToggle, isGlobal && styles.scopeToggleActive]}
+        >
           <Text
             style={[
               styles.scopeToggleText,
               isGlobal && styles.scopeToggleTextActive,
-            ]}>
+            ]}
+          >
             {isGlobal ? '全部时间' : '仅本月'}
           </Text>
         </Pressable>
@@ -122,9 +140,9 @@ export function RecordsFilterBar({
 
       {isGlobal ? (
         <View style={styles.globalSummary}>
-          <Text style={styles.globalSummaryText}>
+          <NumText style={styles.globalSummaryText}>
             共 {matchedCount} 笔
-          </Text>
+          </NumText>
           {matchedOut > 0 ? (
             <View style={styles.summaryPart}>
               <Text style={styles.globalSummaryText}> · 支 </Text>
@@ -155,11 +173,20 @@ export function RecordsFilterBar({
       <View style={styles.chipRow}>
         {TYPE_CHIPS.map(item => {
           const active = typeFilter === item.key;
+          const tint = item.key === 'all' ? colors.coral : colors[item.key];
           return (
             <Pressable
               key={item.key}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              hitSlop={layout.hitSlop}
               onPress={() => onChangeTypeFilter(item.key)}
-              style={[styles.chip, shadows.card, active && styles.chipActive]}>
+              style={[
+                styles.chip,
+                shadows.card,
+                active && { backgroundColor: tint },
+              ]}
+            >
               <Text style={[styles.chipText, active && styles.chipTextActive]}>
                 {item.label}
               </Text>
@@ -170,9 +197,10 @@ export function RecordsFilterBar({
         {activeCatName ? (
           <Pressable
             onPress={onClearCatFilter}
-            style={[styles.chip, styles.chipCat, shadows.card]}>
+            style={[styles.chip, styles.chipCat, shadows.card]}
+          >
             <Text style={styles.chipCatText}>{activeCatName}</Text>
-            <UiIcon name="x" size={14} color={colors.coral} />
+            <UiIcon name="x" size={16} color={colors.coral} />
           </Pressable>
         ) : null}
       </View>
@@ -191,22 +219,23 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   monthLabel: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 18,
     color: colors.ink,
-    minWidth: 104,
+    width: 104,
+    flexShrink: 1,
     textAlign: 'center',
   },
   globalPill: {
+    flexShrink: 1,
     height: layout.chipHeight,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.peachBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   globalPillText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
     color: colors.coral,
   },
@@ -245,8 +274,8 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   scopeToggle: {
-    height: 28,
-    paddingHorizontal: 10,
+    height: layout.chipHeight,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.fill,
     alignItems: 'center',
@@ -300,9 +329,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  chipActive: {
-    backgroundColor: colors.coral,
   },
   chipText: {
     fontSize: 14,

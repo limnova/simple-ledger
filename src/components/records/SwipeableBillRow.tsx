@@ -14,7 +14,7 @@ import { useLedgerStore } from '../../store/useLedgerStore';
 import { colors, gestures, motion, radius } from '../../theme/tokens';
 import type { LedgerRecord } from '../../types/ledger';
 import { catOf } from '../../utils/ledger';
-import { CatIcon } from '../icons/CatIcon';
+import { CategoryBadge } from '../icons/CategoryBadge';
 import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
 
@@ -157,9 +157,7 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
             }}
             style={[styles.row, !isFirst && styles.rowBorder]}
             pressedStyle={styles.rowPressed}>
-            <View style={styles.iconWrap}>
-              <CatIcon name={cat.icon} color={cat.color} fill={cat.fill} size={32} />
-            </View>
+            <CategoryBadge name={cat.icon} color={cat.color} fill={cat.fill} />
             <View style={styles.main}>
               <Text style={styles.catName} numberOfLines={1}>
                 {cat.name}
@@ -249,30 +247,25 @@ const styles = StyleSheet.create({
   rowPressed: {
     backgroundColor: colors.fillSoft,
   },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   main: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 4,
   },
   catName: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '500',
     color: colors.ink,
-    lineHeight: 20,
+    lineHeight: 24,
   },
   note: {
     fontSize: 12,
-    color: colors.ink3,
-    lineHeight: 16,
+    color: colors.ink2,
+    lineHeight: 18,
   },
   amount: {
-    fontSize: 18,
-    lineHeight: 22,
+    maxWidth: '46%',
+    fontSize: 20,
+    lineHeight: 24,
   },
 });

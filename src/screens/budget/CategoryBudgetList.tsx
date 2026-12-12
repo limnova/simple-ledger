@@ -1,11 +1,16 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { CatIcon } from '../../components/icons/CatIcon';
+import { CategoryBadge } from '../../components/icons/CategoryBadge';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius, type CategoryMeta } from '../../theme/tokens';
+import {
+  colors,
+  radius,
+  textStyles,
+  type CategoryMeta,
+} from '../../theme/tokens';
 
 interface CategoryBudgetListProps {
   total: number;
@@ -61,7 +66,11 @@ function CategoryBudgetListImpl({
           const sp = catSpent.get(c.key) ?? 0;
           const over = b > 0 && sp > b;
           const p = b > 0 ? Math.min(sp / b, 1) : 0;
-          const barColor = over ? colors.danger : p >= 0.75 ? colors.warn : c.color;
+          const barColor = over
+            ? colors.danger
+            : p >= 0.75
+            ? colors.warn
+            : c.color;
 
           return (
             <AppPressable
@@ -71,8 +80,9 @@ function CategoryBudgetListImpl({
                 styles.catRow,
                 idx === sortedCats.length - 1 && styles.catRowLast,
               ]}
-              pressedStyle={styles.catRowPressed}>
-              <CatIcon name={c.icon} color={c.color} fill={c.fill} size={32} />
+              pressedStyle={styles.catRowPressed}
+            >
+              <CategoryBadge name={c.icon} color={c.color} fill={c.fill} />
               <View style={styles.catMain}>
                 <View style={styles.catTop}>
                   <Text style={styles.catName}>{c.name}</Text>
@@ -93,7 +103,8 @@ function CategoryBudgetListImpl({
                         style={[
                           styles.catNumLight,
                           over && { color: colors.danger },
-                        ]}>
+                        ]}
+                      >
                         {' '}
                         /{' '}
                       </Text>
@@ -107,7 +118,9 @@ function CategoryBudgetListImpl({
                         maskColor={over ? colors.danger : colors.ink2}
                         maskDotSize={3.5}
                       />
-                      {over ? <Text style={styles.catOverTag}> · 超支</Text> : null}
+                      {over ? (
+                        <Text style={styles.catOverTag}> · 超支</Text>
+                      ) : null}
                     </View>
                   ) : (
                     <View style={styles.catNumRow}>
@@ -162,11 +175,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
+  cardTitle: textStyles.cardTitle,
   allocSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,7 +214,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    gap: 8,
+    flexWrap: 'wrap',
+    columnGap: 8,
+    rowGap: 4,
   },
   catName: {
     fontSize: 14,
@@ -217,11 +228,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   catNumStrong: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.ink2,
   },
   catNumLight: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.ink2,
     fontFamily: 'BarlowSemiCondensed-Regular',
   },
@@ -235,8 +246,8 @@ const styles = StyleSheet.create({
     color: colors.ink3,
   },
   catUnsetNum: {
-    fontSize: 12,
-    color: colors.ink3,
+    fontSize: 14,
+    color: colors.ink2,
     fontFamily: 'BarlowSemiCondensed-Regular',
   },
   catBarTrack: {

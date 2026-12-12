@@ -5,7 +5,8 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CatIcon } from '../components/icons/CatIcon';
+import { LedgerAvatar } from '../components/icons/LedgerAvatar';
+import { CategoryBadge } from '../components/icons/CategoryBadge';
 import { UiIcon } from '../components/icons/UiIcon';
 import { AppPressable } from '../components/ui/AppPressable';
 import { Card } from '../components/ui/Card';
@@ -13,10 +14,13 @@ import { MoneyText } from '../components/ui/MoneyText';
 import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useTodayKey } from '../hooks/useTodayKey';
-import type { MainTabParamList, RootStackParamList } from '../navigation/RootNavigator';
+import type {
+  MainTabParamList,
+  RootStackParamList,
+} from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, radius, shadows } from '../theme/tokens';
+import { colors, layout, radius, shadows, textStyles } from '../theme/tokens';
 import { exportRecordsCsv } from '../utils/exportData';
 import type { YearMonth } from '../utils/ledger';
 import { ActivityHeatmapCard } from './me/ActivityHeatmapCard';
@@ -74,15 +78,22 @@ export function MeScreen() {
         contentContainerStyle={{
           paddingTop: insets.top + 16,
           paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}>
+        }}
+      >
         {/* 头部 */}
         <View style={styles.meHead}>
-          <View style={[styles.avatar, shadows.card]}>
-            <CatIcon name="manual" color="#e2653a" fill="#ffd9c4" size={32} />
-          </View>
+          <LedgerAvatar size={layout.avatarSize} />
           <View>
             <Text style={styles.meName}>简账用户</Text>
-            <Text style={styles.meSub}>已坚持记账 {daysCount} 天</Text>
+            <Text style={styles.meSub}>
+              {daysCount ? (
+                <>
+                  已记账 <NumText style={styles.days}>{daysCount}</NumText> 天
+                </>
+              ) : (
+                '从今天开始记账'
+              )}
+            </Text>
           </View>
         </View>
 
@@ -101,9 +112,9 @@ export function MeScreen() {
               cents={totalOut}
               short
               prefix="¥"
-              style={styles.statVal}
-              maskColor={colors.ink}
-              maskMinHeight={24}
+              style={[styles.statVal, styles.expense]}
+              maskColor={colors.expense}
+              maskMinHeight={28}
             />
             <Text style={styles.statLabel}>累计支出</Text>
           </View>
@@ -126,11 +137,11 @@ export function MeScreen() {
             onPress={() => navigation.navigate('Budget')}
           />
           <MenuItem
-            icon="book"
+            icon="backup"
             iconColor="#8d5ae0"
             iconFill="#e2d1fb"
             title="备份与恢复"
-            subtitle="JSON 全量备份（含账单、预算与分类）"
+            subtitle="备份账单、预算和分类到本地文件"
             onPress={openBackupSheet}
           />
           <MenuItem
@@ -146,7 +157,7 @@ export function MeScreen() {
             iconColor="#2aa79b"
             iconFill="#c6ece5"
             title="功能手册"
-            subtitle="记账、左滑管理与隐私打码说明"
+            subtitle="记账、管理流水与隐藏金额"
             onPress={openHelpSheet}
           />
           <MenuItem
@@ -191,15 +202,17 @@ function MenuItem({
 }: MenuItemProps) {
   return (
     <AppPressable
+      accessibilityRole="button"
       onPress={onPress}
       style={[styles.menuItem, isLast && styles.menuItemLast]}
-      pressedStyle={styles.menuItemPressed}>
-      <CatIcon name={icon} color={iconColor} fill={iconFill} size={32} />
+      pressedStyle={styles.menuItemPressed}
+    >
+      <CategoryBadge name={icon} color={iconColor} fill={iconFill} />
       <View style={styles.menuTextWrap}>
         <Text style={styles.menuTitle}>{title}</Text>
         <Text style={styles.menuSubtitle}>{subtitle}</Text>
       </View>
-      <UiIcon name="chevron-right" size={16} color={colors.ink3} />
+      <UiIcon name="chevron-right" size={20} color={colors.ink3} />
     </AppPressable>
   );
 }
@@ -214,27 +227,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 4,
   },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  meName: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-    lineHeight: 24,
-  },
-  meSub: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 2,
-  },
+  meName: textStyles.pageTitle,
+  days: { fontSize: 14, color: colors.coralDeep },
+  expense: { color: colors.expense },
+  meSub: { ...textStyles.label, fontWeight: '400', marginTop: 4 },
   meStats: {
     flexDirection: 'row',
     marginHorizontal: 16,
@@ -245,6 +243,7 @@ const styles = StyleSheet.create({
   },
   statItem: {
     flex: 1,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -253,15 +252,11 @@ const styles = StyleSheet.create({
     borderLeftColor: colors.line,
   },
   statVal: {
-    fontSize: 20,
-    lineHeight: 24,
+    fontSize: 24,
+    lineHeight: 28,
     color: colors.ink,
   },
-  statLabel: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 2,
-  },
+  statLabel: { ...textStyles.label, fontWeight: '400', marginTop: 4 },
   menuCard: {
     marginHorizontal: 16,
     marginTop: 12,
@@ -286,20 +281,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  menuTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink,
-    lineHeight: 20,
-  },
-  menuSubtitle: {
-    fontSize: 12,
-    color: colors.ink3,
-    marginTop: 2,
-  },
+  menuTitle: { ...textStyles.cardTitle, fontWeight: '500' },
+  menuSubtitle: { ...textStyles.caption, marginTop: 4 },
   footCaption: {
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 12,
     color: colors.ink3,
     marginTop: 16,
     marginBottom: 8,

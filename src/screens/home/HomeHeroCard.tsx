@@ -1,259 +1,191 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius } from '../../theme/tokens';
+import { NumText } from '../../components/ui/NumText';
+import {
+  colors,
+  layout,
+  radius,
+  spacing,
+  typography,
+} from '../../theme/tokens';
+import type { RecordType } from '../../types/ledger';
 
-const HERO_IMG = require('../../assets/images/hero.jpg');
+const cover = require('../../assets/images/ledger-cover.jpg');
 
 interface HomeHeroCardProps {
-  month: number;
   balance: number;
   income: number;
   expense: number;
   ratioPct: number;
-  ratioLabel: string;
   privacy: boolean;
   onTogglePrivacy: () => void;
 }
 
+function FlowAmount({ type, cents }: { type: RecordType; cents: number }) {
+  const isExpense = type === 'expense';
+  return (
+    <View style={styles.flow}>
+      <UiIcon
+        name={isExpense ? 'trend-down' : 'trend-up'}
+        color={colors.card}
+        size={16}
+      />
+      <Text style={styles.flowLabel}>{isExpense ? '支出' : '收入'}</Text>
+      <MoneyText
+        cents={cents}
+        short={cents >= 1000000}
+        animated
+        style={styles.flowAmount}
+        maskVariant="light"
+        maskColor={colors.card}
+        maskMinHeight={24}
+        maskStyle={styles.flowMask}
+      />
+    </View>
+  );
+}
+
 export function HomeHeroCard({
-  month,
   balance,
   income,
   expense,
   ratioPct,
-  ratioLabel,
   privacy,
   onTogglePrivacy,
 }: HomeHeroCardProps) {
-  const reducedMotion = useReducedMotion();
-
-  // 英雄卡轻微 Ken Burns 呼吸缩放
-  const heroScale = useSharedValue(reducedMotion ? 1.06 : 1.14);
-  useEffect(() => {
-    if (reducedMotion) {
-      heroScale.value = 1.06;
-      return;
-    }
-    heroScale.value = withSequence(
-      withTiming(1.06, {
-        duration: 1100,
-        easing: Easing.bezier(0.32, 0.72, 0.28, 1),
-      }),
-      withRepeat(
-        withTiming(1.12, {
-          duration: 18000,
-          easing: Easing.inOut(Easing.ease),
-        }),
-        -1,
-        true,
-      ),
-    );
-  }, [heroScale, reducedMotion]);
-
-  const heroImgStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: heroScale.value }],
-  }));
-
   return (
-    <View style={styles.heroCard}>
-      <Animated.Image
-        source={HERO_IMG}
-        resizeMode="cover"
-        style={[styles.heroImg, heroImgStyle]}
+    <View style={styles.cover}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Image source={cover} resizeMode="cover" style={styles.image} />
+        <LinearGradient
+          colors={[`${colors.ink}99`, `${colors.ink}66`, `${colors.ink}00`]}
+          locations={[0, 0.36, 0.7]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0.3 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>本月结余（元）</Text>
+        <CircleButton
+          icon={privacy ? 'eye-off' : 'eye'}
+          iconSize={20}
+          variant="heroEye"
+          accessibilityLabel={privacy ? '显示金额' : '隐藏金额'}
+          onPress={onTogglePrivacy}
+        />
+      </View>
+      <MoneyText
+        cents={balance}
+        animated
+        style={styles.balance}
+        maskVariant="hero"
+        maskColor={colors.card}
+        maskMinHeight={44}
       />
-      <LinearGradient
-        colors={[
-          'rgba(44, 30, 22, 0.45)',
-          'rgba(44, 30, 22, 0.22)',
-          'rgba(44, 30, 22, 0.04)',
-          'rgba(44, 30, 22, 0)',
-        ]}
-        locations={[0, 0.48, 0.78, 1]}
-        start={{ x: 0, y: 0.2 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient
-        colors={[
-          'rgba(44, 30, 22, 0)',
-          'rgba(44, 30, 22, 0.22)',
-          'rgba(44, 30, 22, 0.64)',
-        ]}
-        locations={[0.5, 0.76, 1]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-
-      <View style={styles.heroBody}>
-        <Text style={styles.heroTopLabel}>{month}月 · 月度结余</Text>
-
-        <View style={styles.heroAmountRow}>
-          <MoneyText
-            cents={balance}
-            animated
-            style={styles.heroAmount}
-            maskVariant="hero"
-            maskColor="#ffffff"
-            maskMinHeight={44}
-          />
-          <CircleButton
-            icon={privacy ? 'eye-off' : 'eye'}
-            variant="heroEye"
-            accessibilityLabel={privacy ? '显示金额' : '隐藏金额'}
-            onPress={onTogglePrivacy}
-          />
+      <View style={styles.footer}>
+        <View style={styles.flows}>
+          <FlowAmount type="expense" cents={expense} />
+          <FlowAmount type="income" cents={income} />
         </View>
-
-        <View style={styles.heroPills}>
-          <View style={styles.heroPill}>
-            <UiIcon name="trend-up" size={16} color="#ffffff" />
-            <Text style={styles.heroPillText}>收入 </Text>
-            <MoneyText
-              cents={income}
-              animated
-              style={styles.heroPillNum}
-              maskVariant="light"
-              maskColor="#ffffff"
-              maskDotSize={4}
-            />
+        {income > 0 && (
+          <View style={styles.ratio}>
+            {!privacy ? (
+              <>
+                <View style={styles.track}>
+                  <LinearGradient
+                    colors={[colors.peach1, colors.peach2]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[
+                      styles.fill,
+                      { width: `${Math.min(ratioPct, 100)}%` },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratioLabel}>
+                  支出占收入{' '}
+                  <NumText style={styles.ratioLabel}>
+                    {Math.round(ratioPct)}%
+                  </NumText>
+                </Text>
+              </>
+            ) : null}
           </View>
-          <View style={styles.heroPill}>
-            <UiIcon name="trend-down" size={16} color="#ffffff" />
-            <Text style={styles.heroPillText}>支出 </Text>
-            <MoneyText
-              cents={expense}
-              animated
-              style={styles.heroPillNum}
-              maskVariant="light"
-              maskColor="#ffffff"
-              maskDotSize={4}
-            />
-          </View>
-        </View>
-
-        <View style={styles.heroRatio}>
-          <View style={styles.ratioTrack}>
-            <LinearGradient
-              colors={[colors.peach1, colors.peach2]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.ratioFill, { width: `${ratioPct}%` }]}
-            />
-          </View>
-          <Text style={styles.ratioText}>{ratioLabel}</Text>
-        </View>
+        )}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  heroCard: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    minHeight: 166,
+  cover: {
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.s2,
+    minHeight: layout.heroHeight,
+    paddingHorizontal: spacing.s4,
+    paddingTop: spacing.s3,
+    paddingBottom: spacing.s4,
     borderRadius: radius.card,
     overflow: 'hidden',
-    backgroundColor: '#5c4334',
-    shadowColor: '#78543c',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    elevation: 6,
+    backgroundColor: colors.ink,
   },
-  heroImg: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    width: '100%',
+  image: {
+    alignSelf: 'flex-end',
     height: '100%',
+    aspectRatio: 2,
+    minWidth: '100%',
   },
-  heroBody: {
-    padding: 16,
-  },
-  heroTopLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.94)',
-    letterSpacing: 0.5,
-  },
-  heroAmountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-    minHeight: 44,
-  },
-  heroAmount: {
-    fontSize: 40,
-    lineHeight: 44,
-    color: '#ffffff',
-    letterSpacing: 0.5,
-  },
-  heroPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 10,
-  },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(46, 32, 24, 0.30)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-    borderRadius: radius.pill,
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-  },
-  heroPillText: {
-    fontSize: 12,
+  labelRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  label: {
+    color: colors.card,
+    fontSize: typography.text.body,
     fontWeight: '500',
-    color: '#ffffff',
   },
-  heroPillNum: {
-    fontSize: 14,
-    color: '#ffffff',
+  balance: {
+    width: '62%',
+    fontSize: typography.numeral['2xl'],
+    lineHeight: 44,
+    color: colors.card,
   },
-  heroRatio: {
+  footer: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: spacing.s4 },
+  flows: { flexDirection: 'row', gap: spacing.s2 },
+  flow: {
+    flex: 1,
+    minHeight: layout.segHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
+    gap: spacing.s1,
+    backgroundColor: `${colors.card}24`,
+    borderRadius: radius.ctrl,
+    paddingHorizontal: spacing.s2,
   },
-  ratioTrack: {
+  flowLabel: { fontSize: typography.text.body, color: colors.card },
+  ratioLabel: { fontSize: typography.text.sub, color: colors.card },
+  flowMask: { marginLeft: 'auto' },
+  flowAmount: {
     flex: 1,
-    height: 4,
+    textAlign: 'right',
+    fontSize: typography.numeral.md,
+    lineHeight: 24,
+    color: colors.card,
+  },
+  ratio: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 16,
+    gap: spacing.s2,
+    marginTop: spacing.s2,
+  },
+  track: {
+    flex: 1,
+    height: spacing.s1,
+    backgroundColor: `${colors.card}40`,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    overflow: 'hidden',
   },
-  ratioFill: {
-    height: '100%',
-    borderRadius: radius.pill,
-  },
-  ratioText: {
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.96)',
-    textShadowColor: 'rgba(38, 24, 16, 0.65)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
-  },
+  fill: { height: '100%', borderRadius: radius.pill },
 });

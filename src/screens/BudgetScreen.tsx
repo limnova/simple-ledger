@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   },
   headerMonth: {
     marginLeft: 'auto',
-    fontSize: 12,
-    color: colors.ink3,
+    fontSize: 14,
+    color: colors.ink2,
   },
 });

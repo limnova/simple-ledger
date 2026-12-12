@@ -71,7 +71,7 @@ export class AppErrorBoundary extends React.Component<
       <View style={styles.screen}>
         <View style={[styles.card, shadows.card]}>
           <View style={styles.iconWrap}>
-            <UiIcon name="alert" size={28} color={colors.danger} />
+            <UiIcon name="alert" size={32} color={colors.danger} />
           </View>
           <Text style={styles.title}>页面遇到了一点小意外</Text>
           <Text style={styles.desc}>
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   desc: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     color: colors.ink2,
     textAlign: 'center',
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   },
   detail: {
     width: '100%',
-    fontSize: 11,
+    fontSize: 12,
     color: colors.ink3,
     backgroundColor: colors.fillSoft,
     borderRadius: radius.ctrl,

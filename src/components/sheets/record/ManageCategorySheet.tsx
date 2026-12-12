@@ -115,7 +115,7 @@ export function ManageCategorySheet({
             name={target.icon}
             color={target.color}
             fill={target.fill}
-            size={30}
+            size={32}
           />
           <View>
             <Text style={styles.title}>管理「{target.name}」</Text>
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   orderText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
     color: colors.ink2,
   },

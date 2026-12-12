@@ -2,7 +2,8 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
-import { colors, heatmapLevel } from '../../theme/tokens';
+import { NumText } from '../../components/ui/NumText';
+import { colors, heatmapLevel, textStyles } from '../../theme/tokens';
 import type { YearMonth } from '../../utils/ledger';
 import type { HeatCellData } from './useMeStats';
 
@@ -18,8 +19,8 @@ function ActivityHeatmapCardImpl({
   return (
     <Card style={styles.sectionCard}>
       <View style={styles.cardHeaderRow}>
-        <Text style={styles.cardTitle}>记账热力</Text>
-        <Text style={styles.cardSub}>近 12 周 · 点按跳转月份</Text>
+        <Text style={styles.cardTitle}>记账日历</Text>
+        <NumText style={styles.cardSub}>近 12 周 · 点按查看流水</NumText>
       </View>
 
       <View style={styles.heatGrid}>
@@ -75,30 +76,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
+  cardTitle: textStyles.cardTitle,
+  cardSub: { fontSize: 12, lineHeight: 18, color: colors.ink2 },
   heatGrid: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 4,
     marginTop: 12,
   },
   heatCol: {
     flex: 1,
-    gap: 5,
+    gap: 4,
   },
   heatCell: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: 5,
+    borderRadius: 4,
   },
   heatCellPressed: {
     transform: [{ scale: 0.86 }],
@@ -115,10 +110,7 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 12,
   },
-  legendText: {
-    fontSize: 11,
-    color: colors.ink3,
-  },
+  legendText: textStyles.caption,
   legendSwatch: {
     width: 10,
     height: 10,

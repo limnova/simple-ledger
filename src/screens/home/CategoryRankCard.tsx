@@ -1,13 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { CatIcon } from '../../components/icons/CatIcon';
+import { CategoryBadge } from '../../components/icons/CategoryBadge';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
-import { colors, radius } from '../../theme/tokens';
+import { colors, radius, textStyles } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
 import type { CategoryRankItem } from './useHomeStats';
 
@@ -44,7 +44,6 @@ export function CategoryRankCard({
 }: CategoryRankCardProps) {
   const isIncome = type === 'income';
   const totalColor = isIncome ? colors.income : colors.expense;
-  const rowAmtMaskColor = isIncome ? colors.income : colors.ink;
 
   return (
     <Card style={styles.sectionCard}>
@@ -85,24 +84,29 @@ export function CategoryRankCard({
                 styles.rankRow,
                 idx === items.length - 1 && styles.rankRowLast,
               ]}
-              pressedStyle={styles.rowPressed}>
+              pressedStyle={styles.rowPressed}
+            >
               <NumText style={styles.rankIdx}>{idx + 1}</NumText>
-              <CatIcon
+              <CategoryBadge
                 name={item.cat.icon}
                 color={item.cat.color}
                 fill={item.cat.fill}
-                size={32}
               />
               <View style={styles.rankMain}>
                 <View style={styles.rankHead}>
-                  <Text style={styles.rankName}>{item.cat.name}</Text>
+                  <Text style={styles.rankName} numberOfLines={1}>
+                    {item.cat.name}
+                  </Text>
                   <NumText style={styles.rankCnt}>{item.count} 笔</NumText>
                 </View>
                 <View style={styles.rankBarTrack}>
                   <View
                     style={[
                       styles.rankBarFill,
-                      { width: `${item.pct}%`, backgroundColor: item.cat.color },
+                      {
+                        width: `${item.pct}%`,
+                        backgroundColor: item.cat.color,
+                      },
                     ]}
                   />
                 </View>
@@ -111,7 +115,7 @@ export function CategoryRankCard({
                 cents={item.val}
                 style={[styles.rankAmt, isIncome && styles.rankAmtIncome]}
                 maskVariant="pill"
-                maskColor={rowAmtMaskColor}
+                maskColor={totalColor}
               />
             </AppPressable>
           ))}
@@ -122,7 +126,8 @@ export function CategoryRankCard({
         <AppPressable
           onPress={onPressMore}
           style={styles.cardMore}
-          pressedStyle={styles.rowPressed}>
+          pressedStyle={styles.rowPressed}
+        >
           <Text style={styles.cardMoreText}>{moreLabel}</Text>
           <UiIcon name="chevron-right" size={16} color={colors.ink3} />
         </AppPressable>
@@ -143,12 +148,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-    lineHeight: 22,
-  },
+  cardTitle: textStyles.cardTitle,
   cardMeta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,18 +197,19 @@ const styles = StyleSheet.create({
   rankHead: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 8,
+    gap: 4,
     marginBottom: 4,
   },
   rankName: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '500',
     color: colors.ink,
   },
   rankCnt: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
+    fontFamily: 'BarlowSemiCondensed-Medium',
   },
   rankBarTrack: {
     height: 4,
@@ -221,8 +222,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   rankAmt: {
+    maxWidth: '35%',
     fontSize: 18,
-    color: colors.ink,
+    color: colors.expense,
   },
   rankAmtIncome: {
     color: colors.income,
@@ -231,7 +233,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginHorizontal: -16,
     marginBottom: -16,
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 12,
     paddingHorizontal: 16,
     borderTopWidth: 1,
@@ -244,7 +246,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.card,
   },
   cardMoreText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '500',
     color: colors.ink2,
   },

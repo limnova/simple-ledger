@@ -1,33 +1,41 @@
 import React from 'react';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-export const CAT_ICON_KEYS = [
-  'food',
-  'car',
-  'bag',
-  'house',
-  'gamepad',
-  'medical',
-  'book',
-  'gift',
-  'parcel',
-  'briefcase',
-  'medal',
-  'invest',
-  'clock',
-  'wallet-plus',
-  'target',
-  'pie',
-  'manual',
-  'export',
-  'gear',
-  'calendar',
-  'week',
-  'yen',
-  'wallet',
-] as const;
+export const categoryIconLabels = {
+  food: '餐饮',
+  delivery: '外卖配送',
+  coffee: '咖啡',
+  paw: '宠物',
+  shirt: '衣物',
+  bag: '购物',
+  car: '汽车',
+  train: '地铁',
+  travel: '旅行',
+  house: '居家',
+  gamepad: '游戏',
+  medical: '医疗',
+  book: '教育',
+  gift: '礼物',
+  parcel: '包裹',
+  briefcase: '工作',
+  medal: '奖章',
+  invest: '投资',
+  clock: '时钟',
+  'wallet-plus': '入账',
+  target: '目标',
+  pie: '饼图',
+  manual: '手账',
+  export: '导出',
+  gear: '设置',
+  calendar: '日历',
+  week: '周历',
+  yen: '月历',
+  wallet: '钱包',
+  backup: '备份',
+} as const;
 
-export type CatIconKey = (typeof CAT_ICON_KEYS)[number];
+export type CatIconKey = keyof typeof categoryIconLabels;
+export const CAT_ICON_KEYS = Object.keys(categoryIconLabels) as CatIconKey[];
 
 export interface CatIconProps {
   name: string;
@@ -50,6 +58,85 @@ export const CatIcon = React.memo(function CatIcon({
 
   const renderBody = () => {
     switch (name as CatIconKey) {
+      case 'delivery':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path
+              d="M5 18h25v17H5zM30 23h7l6 7v5H30zM5 18v-5a3 3 0 0 1 3-3h19a3 3 0 0 1 3 3v5Z"
+              fill={f}
+            />
+            <Path
+              d="M16 35a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM40 35a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"
+              fill="#fff"
+            />
+            <Path d="M12 24h10m-3-3 3 3-3 3" />
+            {showHighlight ? <Path d="M10 14h7" stroke="#fff" /> : null}
+          </G>
+        );
+      case 'coffee':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path d="M33 19h4a6 6 0 0 1 0 12h-6M8 39h29M15 11c-3-3 3-4 0-7m9 7c-3-3 3-4 0-7" />
+            <Path d="M7 16h27v7a13.5 13.5 0 0 1-27 0Z" fill={f} />
+            {showHighlight ? <Path d="M12 22q0 6 5 8" stroke="#fff" /> : null}
+          </G>
+        );
+      case 'paw':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path
+              d="M24 21c-6 0-15 10-13 15s8 2 13 2 11 3 13-2-7-15-13-15ZM21 11a3.5 5 0 1 1-7 0 3.5 5 0 1 1 7 0ZM34 11a3.5 5 0 1 1-7 0 3.5 5 0 1 1 7 0ZM12 21a3.5 4.5 0 1 1-7 0 3.5 4.5 0 1 1 7 0ZM43 21a3.5 4.5 0 1 1-7 0 3.5 4.5 0 1 1 7 0Z"
+              fill={f}
+            />
+            {showHighlight ? <Path d="M17 33q1-4 5-6" stroke="#fff" /> : null}
+          </G>
+        );
+      case 'train':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path
+              d="M10 14Q10 6 18 6h12q8 0 8 8v16q0 6-6 6H16q-6 0-6-6Z"
+              fill={f}
+            />
+            <Path d="M14 14h20v10H14Z" fill="#fff" />
+            <Path d="M16 30h2m12 0h2M18 36l-5 6m17-6 5 6M24 14v10" />
+            {showHighlight ? <Path d="M20 10h8" stroke="#fff" /> : null}
+          </G>
+        );
+      case 'shirt':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path
+              d="M17 8a7 7 0 0 0 14 0l6 2 7 11-7 4-2-3v17H13V22l-2 3-7-4 7-11Z"
+              fill={f}
+            />
+            <Path d="M25 21h6v4l-3 2-3-2Z" fill="#fff" />
+            {showHighlight ? <Path d="M17 21v8" stroke="#fff" /> : null}
+          </G>
+        );
+      case 'travel':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path d="M19 14V8q0-3 3-3h4q3 0 3 3v6M16 38v4m16-4v4" />
+            <Path
+              d="M9 19q0-5 5-5h20q5 0 5 5v15q0 5-5 5H14q-5 0-5-5Z"
+              fill={f}
+            />
+            <Path d="M17 14v25m14-25v25" />
+            {showHighlight ? <Path d="M22 19v6" stroke="#fff" /> : null}
+          </G>
+        );
+      case 'backup':
+        return (
+          <G stroke={s} strokeWidth={2.4}>
+            <Path
+              d="M14 36a10 10 0 0 1-1-20 12 12 0 0 1 23 3 8.6 8.6 0 0 1-1 17Z"
+              fill={f}
+            />
+            <Path d="M24 30V18m-6 6 6-6 6 6" />
+            {showHighlight ? <Path d="M9 26q0-4 4-5" stroke="#fff" /> : null}
+          </G>
+        );
       case 'food':
         return (
           <>
@@ -111,8 +198,22 @@ export const CatIcon = React.memo(function CatIcon({
               stroke={s}
               strokeWidth={2.4}
             />
-            <Circle cx={13.5} cy={35.5} r={4} fill="#fff" stroke={s} strokeWidth={2.4} />
-            <Circle cx={34.5} cy={35.5} r={4} fill="#fff" stroke={s} strokeWidth={2.4} />
+            <Circle
+              cx={13.5}
+              cy={35.5}
+              r={4}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={2.4}
+            />
+            <Circle
+              cx={34.5}
+              cy={35.5}
+              r={4}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={2.4}
+            />
             <Circle cx={13.5} cy={35.5} r={1.2} fill={s} />
             <Circle cx={34.5} cy={35.5} r={1.2} fill={s} />
             <Circle cx={39} cy={27.5} r={1.5} fill={s} />
@@ -162,7 +263,14 @@ export const CatIcon = React.memo(function CatIcon({
               stroke={s}
               strokeWidth={2.2}
             />
-            <Circle cx={24} cy={24.5} r={2.4} fill="#fff" stroke={s} strokeWidth={2} />
+            <Circle
+              cx={24}
+              cy={24.5}
+              r={2.4}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={2}
+            />
           </>
         );
       case 'gamepad':
@@ -181,7 +289,14 @@ export const CatIcon = React.memo(function CatIcon({
               strokeWidth={2.4}
             />
             <Circle cx={31.5} cy={22.5} r={1.9} fill={s} />
-            <Circle cx={36} cy={27} r={1.9} fill="#fff" stroke={s} strokeWidth={1.8} />
+            <Circle
+              cx={36}
+              cy={27}
+              r={1.9}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={1.8}
+            />
           </>
         );
       case 'medical':
@@ -317,7 +432,14 @@ export const CatIcon = React.memo(function CatIcon({
               stroke={s}
               strokeWidth={2.2}
             />
-            <Circle cx={24} cy={29.5} r={11.5} fill={f} stroke={s} strokeWidth={2.4} />
+            <Circle
+              cx={24}
+              cy={29.5}
+              r={11.5}
+              fill={f}
+              stroke={s}
+              strokeWidth={2.4}
+            />
             <Path
               d="M24 23.5l2 4 4.4.7-3.2 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.2-3.1 4.4-.7Z"
               fill="#fff"
@@ -329,7 +451,14 @@ export const CatIcon = React.memo(function CatIcon({
       case 'invest':
         return (
           <>
-            <Circle cx={19.5} cy={30} r={12} fill={f} stroke={s} strokeWidth={2.4} />
+            <Circle
+              cx={19.5}
+              cy={30}
+              r={12}
+              fill={f}
+              stroke={s}
+              strokeWidth={2.4}
+            />
             <Path
               d="M14.5 24.5l5 6 5-6M19.5 30.5v7M15.5 33h8"
               fill="none"
@@ -347,9 +476,26 @@ export const CatIcon = React.memo(function CatIcon({
       case 'clock':
         return (
           <>
-            <Circle cx={24} cy={26.5} r={14} fill={f} stroke={s} strokeWidth={2.4} />
-            <Path d="M24 18.5v8l5.5 3.8" fill="none" stroke={s} strokeWidth={2.4} />
-            <Path d="M19.5 7.5h9M24 7.5v5" fill="none" stroke={s} strokeWidth={2.4} />
+            <Circle
+              cx={24}
+              cy={26.5}
+              r={14}
+              fill={f}
+              stroke={s}
+              strokeWidth={2.4}
+            />
+            <Path
+              d="M24 18.5v8l5.5 3.8"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.4}
+            />
+            <Path
+              d="M19.5 7.5h9M24 7.5v5"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.4}
+            />
             {showHighlight ? (
               <Path
                 d="M13.5 26.5a10.5 10.5 0 0 1 4-8.2"
@@ -377,15 +523,41 @@ export const CatIcon = React.memo(function CatIcon({
               strokeWidth={2.4}
             />
             <Circle cx={32.5} cy={26.5} r={2} fill={s} />
-            <Circle cx={37.5} cy={36} r={8} fill="#fff" stroke={s} strokeWidth={2.2} />
-            <Path d="M37.5 32.5v7M34 36h7" fill="none" stroke={s} strokeWidth={2.2} />
+            <Circle
+              cx={37.5}
+              cy={36}
+              r={8}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={2.2}
+            />
+            <Path
+              d="M37.5 32.5v7M34 36h7"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.2}
+            />
           </>
         );
       case 'target':
         return (
           <>
-            <Circle cx={24} cy={24} r={16} fill={f} stroke={s} strokeWidth={2.4} />
-            <Circle cx={24} cy={24} r={8.5} fill="#fff" stroke={s} strokeWidth={2.2} />
+            <Circle
+              cx={24}
+              cy={24}
+              r={16}
+              fill={f}
+              stroke={s}
+              strokeWidth={2.4}
+            />
+            <Circle
+              cx={24}
+              cy={24}
+              r={8.5}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={2.2}
+            />
             <Circle cx={24} cy={24} r={2.6} fill={s} />
             <Path
               d="M35 13l6-6M41 7l.2 4.2M41 7l-4.2-.2"
@@ -398,7 +570,14 @@ export const CatIcon = React.memo(function CatIcon({
       case 'pie':
         return (
           <>
-            <Circle cx={22.5} cy={26.5} r={15} fill={f} stroke={s} strokeWidth={2.4} />
+            <Circle
+              cx={22.5}
+              cy={26.5}
+              r={15}
+              fill={f}
+              stroke={s}
+              strokeWidth={2.4}
+            />
             <Path
               d="M27 21V7.5A14.5 14.5 0 0 1 40.5 21Z"
               fill="#fff"
@@ -466,8 +645,22 @@ export const CatIcon = React.memo(function CatIcon({
       case 'gear':
         return (
           <>
-            <Circle cx={24} cy={24} r={10.5} fill={f} stroke={s} strokeWidth={2.4} />
-            <Circle cx={24} cy={24} r={4} fill="#fff" stroke={s} strokeWidth={2.2} />
+            <Circle
+              cx={24}
+              cy={24}
+              r={10.5}
+              fill={f}
+              stroke={s}
+              strokeWidth={2.4}
+            />
+            <Circle
+              cx={24}
+              cy={24}
+              r={4}
+              fill="#fff"
+              stroke={s}
+              strokeWidth={2.2}
+            />
             <G stroke={s} strokeWidth={3.4}>
               <Path d="M24 8.5v4M24 35.5v4M8.5 24h4M35.5 24h4M13 13l2.9 2.9M32.1 32.1 35 35M35 13l-2.9 2.9M15.9 32.1 13 35" />
             </G>
@@ -486,7 +679,12 @@ export const CatIcon = React.memo(function CatIcon({
               stroke={s}
               strokeWidth={2.4}
             />
-            <Path d="M16 6v8M32 6v8M7 20h34" fill="none" stroke={s} strokeWidth={2.4} />
+            <Path
+              d="M16 6v8M32 6v8M7 20h34"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.4}
+            />
             <Circle cx={24} cy={30} r={2.6} fill={s} />
           </>
         );
@@ -503,8 +701,18 @@ export const CatIcon = React.memo(function CatIcon({
               stroke={s}
               strokeWidth={2.4}
             />
-            <Path d="M16 6v8M32 6v8M7 20h34" fill="none" stroke={s} strokeWidth={2.4} />
-            <Path d="M14 27h20M14 33h12" fill="none" stroke={s} strokeWidth={2.4} />
+            <Path
+              d="M16 6v8M32 6v8M7 20h34"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.4}
+            />
+            <Path
+              d="M14 27h20M14 33h12"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.4}
+            />
           </>
         );
       case 'yen':
@@ -520,7 +728,12 @@ export const CatIcon = React.memo(function CatIcon({
               stroke={s}
               strokeWidth={2.4}
             />
-            <Path d="M16 6v8M32 6v8M7 20h34" fill="none" stroke={s} strokeWidth={2.4} />
+            <Path
+              d="M16 6v8M32 6v8M7 20h34"
+              fill="none"
+              stroke={s}
+              strokeWidth={2.4}
+            />
             <Path
               d="M18.5 24.5l5.5 6.5 5.5-6.5M24 31v7M19.5 34.5h9"
               fill="none"
@@ -589,7 +802,8 @@ export const CatIcon = React.memo(function CatIcon({
       viewBox="0 0 48 48"
       fill="none"
       strokeLinecap="round"
-      strokeLinejoin="round">
+      strokeLinejoin="round"
+    >
       {renderBody()}
     </Svg>
   );

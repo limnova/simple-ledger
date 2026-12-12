@@ -1,10 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { StyleSheet, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SwipeableBillRow } from '../components/records/SwipeableBillRow';
 import { EmptyState } from '../components/ui/EmptyState';
-import { MoneyText } from '../components/ui/MoneyText';
+import { RecordsGroupHeader } from './records/RecordsGroupHeader';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
@@ -144,42 +150,7 @@ export function RecordsScreen() {
   const renderItem = useCallback(
     ({ item }: { item: ListRowItem }) => {
       if (item.kind === 'header') {
-        return (
-          <View style={styles.dayHead}>
-            <Text style={styles.dayHeadTitle}>{item.title}</Text>
-            {typeof item.countOnly === 'number' ? (
-              <Text style={styles.daySumText}>{item.countOnly} 笔</Text>
-            ) : (
-              <View style={styles.daySumRow}>
-                {item.dayOut > 0 ? (
-                  <View style={styles.daySumPart}>
-                    <Text style={styles.daySumText}>支 </Text>
-                    <MoneyText
-                      cents={item.dayOut}
-                      style={styles.daySumNum}
-                      maskColor={colors.ink3}
-                      maskDotSize={3.5}
-                    />
-                  </View>
-                ) : null}
-                {item.dayOut > 0 && item.dayIn > 0 ? (
-                  <Text style={styles.daySumText}> · </Text>
-                ) : null}
-                {item.dayIn > 0 ? (
-                  <View style={styles.daySumPart}>
-                    <Text style={styles.daySumText}>收 </Text>
-                    <MoneyText
-                      cents={item.dayIn}
-                      style={styles.daySumNum}
-                      maskColor={colors.ink3}
-                      maskDotSize={3.5}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            )}
-          </View>
-        );
+        return <RecordsGroupHeader item={item} />;
       }
 
       return (
@@ -286,23 +257,6 @@ export function RecordsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  dayHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingBottom: 6,
-    paddingTop: 2,
-  },
-  dayHeadTitle: { fontSize: 12, fontWeight: '600', color: colors.ink2 },
-  daySumRow: { flexDirection: 'row', alignItems: 'center' },
-  daySumPart: { flexDirection: 'row', alignItems: 'center' },
-  daySumText: { fontSize: 12, color: colors.ink3 },
-  daySumNum: {
-    fontSize: 12,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Medium',
-  },
   emptyCard: {
     marginHorizontal: 16,
     marginTop: 4,

@@ -14,6 +14,10 @@ export const colors = {
   ink: '#2b2a33',
   ink2: '#5d5a68',
   ink3: '#7e7a89',
+  markForest: '#244d3b',
+  markPine: '#0b3529',
+  markChampagne: '#f3dcb3',
+  markBrass: '#b59656',
 
   line: '#f0ede7',
   line2: '#eae5db',
@@ -70,6 +74,7 @@ export const layout = {
   heroHeight: 196,
   tabbarHeight: 64,
   fabSize: 56,
+  avatarSize: 56,
   buttonHeight: 44,
   keypadKeyHeight: 52,
   chipHeight: 32,
@@ -101,6 +106,33 @@ export const typography = {
   numeral: { sm: 14, md: 18, tile: 20, lg: 24, xl: 32, '2xl': 40 },
 } as const;
 
+export const textStyles = {
+  pageTitle: {
+    fontSize: typography.text.greet,
+    lineHeight: 32,
+    fontWeight: typography.weight.bold,
+    color: colors.ink,
+  },
+  cardTitle: {
+    fontSize: typography.text.title,
+    lineHeight: 24,
+    fontWeight: typography.weight.semibold,
+    color: colors.ink,
+  },
+  label: {
+    fontSize: typography.text.body,
+    lineHeight: 20,
+    fontWeight: typography.weight.medium,
+    color: colors.ink2,
+  },
+  caption: {
+    fontSize: typography.text.sub,
+    lineHeight: 18,
+    fontWeight: typography.weight.regular,
+    color: colors.ink2,
+  },
+} as const;
+
 export const shadows = {
   card: Platform.select({
     ios: {
@@ -109,7 +141,7 @@ export const shadows = {
       shadowOpacity: 0.05,
       shadowRadius: 12,
     },
-    android: { elevation: 2 },
+    android: { elevation: 1, shadowColor: colors.ink },
     default: {},
   }),
   pop: Platform.select({
@@ -151,21 +183,22 @@ export interface CategoryMeta {
 }
 
 export interface CategoryColorPreset {
+  label: string;
   color: string;
   fill: string;
 }
 
 /** 自定义分类可选配色（1:1 复用内置分类色板） */
 export const categoryColorPresets: readonly CategoryColorPreset[] = [
-  { color: '#e2653a', fill: '#ffd9c4' },
-  { color: '#e9932f', fill: '#ffe0c2' },
-  { color: '#d4548c', fill: '#ffd3e6' },
-  { color: '#4a7de0', fill: '#cfe0ff' },
-  { color: '#9a6bde', fill: '#e6d9ff' },
-  { color: '#2fa47a', fill: '#c9f0dd' },
-  { color: '#2aa79b', fill: '#c6ece5' },
-  { color: '#e5484d', fill: '#ffd2d3' },
-  { color: '#8a8794', fill: '#e8e6ee' },
+  { label: '珊瑚橙', color: '#e2653a', fill: '#ffd9c4' },
+  { label: '琥珀黄', color: '#e9932f', fill: '#ffe0c2' },
+  { label: '玫瑰粉', color: '#d4548c', fill: '#ffd3e6' },
+  { label: '晴空蓝', color: '#4a7de0', fill: '#cfe0ff' },
+  { label: '丁香紫', color: '#9a6bde', fill: '#e6d9ff' },
+  { label: '薄荷绿', color: '#2fa47a', fill: '#c9f0dd' },
+  { label: '湖水青', color: '#2aa79b', fill: '#c6ece5' },
+  { label: '绯红', color: '#e5484d', fill: '#ffd2d3' },
+  { label: '雾灰', color: '#8a8794', fill: '#e8e6ee' },
 ];
 
 export const categories: {

@@ -283,12 +283,14 @@ function renderHome() {
   const h = NOW.getHours();
   $("#home-greet").textContent = `${h < 5 ? "夜深了" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好"}，记账人`;
   $("#home-date").textContent = `${NOW.getFullYear()}年${NOW.getMonth() + 1}月${NOW.getDate()}日 · ${WEEK[NOW.getDay()]}`;
-  $("#hero-month-label").textContent = `${CUR_MONTH.m}月 · 月度结余`;
+  $("#hero-month-label").textContent = "本月结余（元）";
   setMoney($("#home-month-bal"), inc - out, "lg");
   setMoney($("#home-month-in"), inc);
   setMoney($("#home-month-out"), out);
   const ratio = inc ? Math.min(100, (out / inc) * 100) : 0;
   $("#hero-ratio-fill").style.width = ratio + "%";
+  $(".hero-ratio").classList.toggle("hidden", !inc);
+  $(".hero-ratio").style.visibility = store.privacy ? "hidden" : "visible";
   $("#hero-ratio-text").textContent = inc ? `支出占收入 ${Math.round((out / inc) * 100)}%` : "本月暂无收入";
 
   /* 预算横幅 */
@@ -318,16 +320,28 @@ function renderHome() {
   $("#year-in").innerHTML = moneyShortHTML(sum(yearRecs, "income"));
   $("#year-out").innerHTML = moneyShortHTML(sum(yearRecs, "expense"));
   const dayOut = (ds) => sum(store.records.filter((r) => r.date === ds && r.type === "expense"), "expense");
-  sparkBars($("#spark-today"), Array.from({ length: 7 }, (_, i) => dayOut(dstr(addDays(NOW, i - 6)))));
-  sparkBars($("#spark-week"), Array.from({ length: 7 }, (_, i) => dayOut(dstr(addDays(ws, i)))));
-  sparkBars($("#spark-year"), Array.from({ length: 12 }, (_, i) => sum(store.records.filter((r) => r.date.startsWith(`${NOW.getFullYear()}-${pad(i + 1)}`) && r.type === "expense"), "expense")));
+  const sparks = {
+    today: Array.from({ length: 7 }, (_, index) => dayOut(dstr(addDays(NOW, index - 6)))),
+    week: Array.from({ length: 7 }, (_, index) => dayOut(dstr(addDays(ws, index)))),
+    year: Array.from({ length: 12 }, (_, index) => sum(yearRecs.filter(record => +record.date.slice(5, 7) === index + 1), "expense")),
+  };
+  const showSparks = Object.values(sparks).some(values => values.some(value => value > 0));
+  Object.entries(sparks).forEach(([period, values]) => {
+    const element = $(`#spark-${period}`);
+    element.classList.toggle("hidden", !showSparks);
+    if (showSparks) sparkBars(element, values);
+  });
 
   /* 本月每日支出折线 */
+  $("#home-empty").classList.toggle("hidden", recs.length > 0);
+  $("#home-line").closest(".card").classList.toggle("hidden", !out);
+  $("#home-out-rank").closest(".card").classList.toggle("hidden", !recs.length);
+  $("#home-in-rank").closest(".card").classList.toggle("hidden", !recs.length);
   const dim = new Date(CUR_MONTH.y, CUR_MONTH.m, 0).getDate();
   const daily = Array.from({ length: dim }, () => 0);
   recs.filter((r) => r.type === "expense").forEach((r) => { daily[+r.date.slice(8) - 1] += r.amount; });
   const labs = daily.map((_, i) => `${pad(CUR_MONTH.m)}.${pad(i + 1)}`);
-  lineChart($("#home-line"), daily, labs, "#16a394", "支出", NOW.getDate() - 1, out / NOW.getDate());
+  if (out) lineChart($("#home-line"), daily, labs, "#16a394", "支出", NOW.getDate() - 1, out / NOW.getDate());
 
   /* 分类支出排行 */
   const outRecs = recs.filter((r) => r.type === "expense");
@@ -499,6 +513,7 @@ $$("#chip-row .chip[data-type]").forEach((c) => c.addEventListener("click", () =
 }));
 $("#chip-cat").addEventListener("click", () => { view.catFilter = null; renderRecords(); });
 $("#empty-add").addEventListener("click", () => openRecordSheet());
+$("#home-empty-add").addEventListener("click", () => openRecordSheet());
 
 function filteredRecords() {
   let recs = monthRecords(view.month);
@@ -950,33 +965,33 @@ function renderReports() {
   const periodWord = r.mode === "week" ? "本周" : r.mode === "month" ? "本月" : "本年";
   const typeWord = type === "expense" ? "支出" : "收入";
   const cmpWord = r.mode === "week" ? "上周" : r.mode === "month" ? "上月" : "上年";
-  $("#sg-total-label").textContent = `${periodWord}${typeWord}（元）`;
-  $("#sg-avg-label").textContent = `${avgWord}${typeWord}（元）`;
-  $("#sg-delta-label").textContent = `比${cmpWord}${typeWord}（元）`;
-  $("#rpt-total").innerHTML = moneyHTML(total);
-  $("#rpt-avg").innerHTML = moneyHTML(Math.round(total / divisor));
+  $("#sg-total-label").textContent = `${periodWord}${typeWord}`;
+  $("#sg-avg-label").textContent = `${avgWord}${typeWord}`;
+  $("#sg-delta-label").textContent = `比${cmpWord}${typeWord}`;
+  $("#rpt-total").innerHTML = moneyHTML(total, "¥");
+  $("#rpt-avg").innerHTML = moneyHTML(Math.round(total / divisor), "¥");
   const dEl = $("#rpt-delta");
   if (store.privacy) {
     dEl.innerHTML = maskHTML();
     dEl.className = "sg-value";
   } else {
-    dEl.textContent = (delta > 0 ? "+" : delta < 0 ? "-" : "") + fmt(Math.abs(delta));
+    dEl.textContent = (delta > 0 ? "+" : delta < 0 ? "-" : "") + "¥" + fmt(Math.abs(delta));
     const good = type === "expense" ? delta <= 0 : delta >= 0;
     dEl.className = "sg-value " + (delta === 0 ? "" : good ? "down" : "up");
   }
   const bal = sum(recs, "income") - sum(recs, "expense");
   const balEl = $("#rpt-balance");
-  balEl.innerHTML = moneyHTML(bal);
+  balEl.innerHTML = moneyHTML(bal, "¥");
   balEl.className = "sg-value" + (!store.privacy && bal < 0 ? " up" : "");
 
   /* 趋势（周/月折线图内已带日均虚线标注，仅年报柱状图在右上角补充月均） */
-  $("#rpt-trend-title").textContent = `${periodWord}趋势`;
+  $("#rpt-trend-title").textContent = `${periodWord}${typeWord}趋势`;
   $("#rpt-trend-sub").innerHTML = total && r.mode === "year" ? `${avgWord} ${moneyShortHTML(Math.round(total / divisor), "¥")}` : "";
   const trendEl = $("#rpt-trend");
   trendEl.classList.toggle("income-mode", type === "income");
   const color = type === "expense" ? "#16a394" : "#ef5b2e";
   if (!typed.length) {
-    trendEl.innerHTML = `<div class="trend-empty"><div class="empty-art">${emptyArtSVG()}</div><p>暂无记录~</p></div>`;
+    trendEl.innerHTML = `<div class="trend-empty"><div class="empty-art">${emptyArtSVG()}</div><p>${periodWord}还没有${typeWord}记录</p></div>`;
   } else if (r.mode === "year") {
     const monthly = Array.from({ length: 12 }, () => 0);
     typed.forEach((x) => { monthly[+x.date.slice(5, 7) - 1] += x.amount; });
@@ -1012,6 +1027,7 @@ function renderReports() {
   const ranked = rankByCat(typed);
   const donutRow = $("#rpt-donut-row");
   const rankEl = $("#rpt-rank");
+  rankEl.closest(".card").classList.toggle("hidden", !ranked.length);
   if (!ranked.length) {
     donutRow.classList.add("hidden");
     rankEl.innerHTML = `<div class="rank-empty">这个${r.mode === "week" ? "周" : r.mode === "month" ? "月" : "年"}还没有${typeWord}记录</div>`;
@@ -1255,6 +1271,7 @@ function renderAll() {
 }
 $$("[data-icon]").forEach((el) => { el.innerHTML = uiIcon(el.dataset.icon); });
 $$("[data-cat-icon]").forEach((el) => { el.innerHTML = catIconSVG(el.dataset.catIcon, el.dataset.s, el.dataset.f); });
+$$(".hh-avatar, .me-avatar").forEach((el, index) => { el.innerHTML = ledgerAvatarSVG(`ledger-${index}`); });
 $$("[data-empty-art]").forEach((el) => { el.innerHTML = emptyArtSVG(); });
 load();
 syncEyeIcons();

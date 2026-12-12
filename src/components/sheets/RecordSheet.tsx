@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Keyboard,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,16 +15,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import {
-  colors,
-  layout,
-  radius,
-  type CategoryMeta,
-} from '../../theme/tokens';
+import { colors, layout, radius, type CategoryMeta } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
 import { fmtMoney } from '../../utils/format';
 import { getCategoriesForType } from '../../utils/ledger';
 import { CircleButton } from '../ui/CircleButton';
+import { UiIcon } from '../icons/UiIcon';
 import { NumText } from '../ui/NumText';
 import { BaseSheet } from './BaseSheet';
 import { AddCategorySheet } from './record/AddCategorySheet';
@@ -72,8 +69,9 @@ export function RecordSheet() {
       return null;
     }
     return (
-      (customCategories[form.type] ?? []).find(c => c.key === managingCat.key) ??
-      null
+      (customCategories[form.type] ?? []).find(
+        c => c.key === managingCat.key,
+      ) ?? null
     );
   }, [customCategories, form.type, managingCat]);
 
@@ -136,8 +134,16 @@ export function RecordSheet() {
               return (
                 <Pressable
                   key={t}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  hitSlop={layout.hitSlop}
                   onPress={() => form.handleSwitchType(t)}
                   style={[styles.segBtn, active && styles.segBtnActive]}>
+                  <UiIcon
+                    name={t === 'expense' ? 'trend-down' : 'trend-up'}
+                    size={16}
+                    color={active ? colors[t] : colors.ink2}
+                  />
                   <Text
                     style={[
                       styles.segText,
@@ -161,37 +167,45 @@ export function RecordSheet() {
         </View>
 
         {/* 5 列 × 最多 2 行左右分页分类网格（高度恒定） */}
-        <RecordCategoryGrid
-          type={form.type}
-          categories={catList}
-          selectedCat={form.cat}
-          onSelectCat={form.handleSelectCat}
-          onPressAdd={handleOpenAddCat}
-          onLongPressCustomCat={handleLongPressCustomCat}
-        />
+        <ScrollView
+          style={styles.formScroll}
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled>
+          <RecordCategoryGrid
+            type={form.type}
+            categories={catList}
+            selectedCat={form.cat}
+            onSelectCat={form.handleSelectCat}
+            onPressAdd={handleOpenAddCat}
+            onLongPressCustomCat={handleLongPressCustomCat}
+          />
 
-        <RecordMetaInputs
-          date={form.date}
-          quickDates={form.quickDates}
-          showDatePicker={form.showDatePicker}
-          note={form.note}
-          isNoteFocused={form.isNoteFocused}
-          suggestions={form.suggestions}
-          noteInputRef={form.noteInputRef}
-          onSelectDate={form.handleSelectDate}
-          onToggleDatePicker={form.handleToggleDatePicker}
-          onDateChange={form.handleDateChange}
-          onChangeNote={form.setNote}
-          onFocusNote={() => form.setIsNoteFocused(true)}
-          onBlurNote={() => form.setIsNoteFocused(false)}
-          onDismissNote={form.handleDismissNote}
-          onSelectSuggestion={form.handleSelectSuggestion}
-        />
+          <RecordMetaInputs
+            date={form.date}
+            quickDates={form.quickDates}
+            showDatePicker={form.showDatePicker}
+            note={form.note}
+            isNoteFocused={form.isNoteFocused}
+            suggestions={form.suggestions}
+            noteInputRef={form.noteInputRef}
+            onSelectDate={form.handleSelectDate}
+            onToggleDatePicker={form.handleToggleDatePicker}
+            onDateChange={form.handleDateChange}
+            onChangeNote={form.setNote}
+            onFocusNote={() => form.setIsNoteFocused(true)}
+            onBlurNote={() => form.setIsNoteFocused(false)}
+            onDismissNote={form.handleDismissNote}
+            onSelectSuggestion={form.handleSelectSuggestion}
+          />
+        </ScrollView>
 
         {/* 金额显示（含表达式实时结果预览） */}
         <Animated.View style={[styles.amountDisplay, shakeStyle]}>
           {form.hasOperator && form.previewCents && form.previewCents > 0 ? (
-            <NumText style={styles.amountPreview} numberOfLines={1}>
+            <NumText
+              style={styles.amountPreview}
+              numberOfLines={1}
+              adjustsFontSizeToFit>
               = ¥{fmtMoney(form.previewCents)}
             </NumText>
           ) : null}
@@ -202,6 +216,7 @@ export function RecordSheet() {
                 styles.amountVal,
                 form.hasOperator && styles.amountValExpr,
               ]}
+              adjustsFontSizeToFit
               numberOfLines={1}>
               {form.amountStr}
             </NumText>
@@ -244,6 +259,7 @@ export function RecordSheet() {
 }
 
 const styles = StyleSheet.create({
+  formScroll: { flexGrow: 0, flexShrink: 1 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -259,8 +275,10 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   segBtn: {
+    flexDirection: 'row',
+    gap: 4,
     height: 28,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -288,15 +306,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'flex-end',
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
   amountPreview: {
+    maxWidth: '40%',
     fontSize: 16,
     color: colors.coral,
   },
   amountMainRow: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 4,
@@ -306,8 +326,9 @@ const styles = StyleSheet.create({
     color: colors.ink2,
   },
   amountVal: {
+    flexShrink: 1,
     fontSize: 40,
-    lineHeight: 42,
+    lineHeight: 44,
     color: colors.ink,
     letterSpacing: 0.5,
   },

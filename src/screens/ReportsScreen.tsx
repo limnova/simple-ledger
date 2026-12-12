@@ -12,7 +12,7 @@ import { PaperBg } from '../components/ui/PaperBg';
 import type { MainTabParamList } from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore, type ReportMode } from '../store/useUiStore';
-import { colors, layout } from '../theme/tokens';
+import { colors, layout, textStyles } from '../theme/tokens';
 import type { RecordType } from '../types/ledger';
 import { ReportCategoryCard } from './reports/ReportCategoryCard';
 import { ReportFilterBar } from './reports/ReportFilterBar';
@@ -109,7 +109,6 @@ export function ReportsScreen() {
   };
 
   const trendColor = type === 'expense' ? colors.expense : colors.income;
-  const modeUnit = mode === 'week' ? '周' : mode === 'month' ? '月' : '年';
 
   return (
     <PaperBg style={styles.screen}>
@@ -118,7 +117,8 @@ export function ReportsScreen() {
         contentContainerStyle={{
           paddingTop: insets.top + 12,
           paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}>
+        }}
+      >
         <ReportFilterBar
           mode={mode}
           type={type}
@@ -144,7 +144,10 @@ export function ReportsScreen() {
         {/* 趋势图卡片 */}
         <Card style={styles.sectionCard}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>{periodWord}趋势</Text>
+            <Text style={styles.cardTitle}>
+              {periodWord}
+              {typeWord}趋势
+            </Text>
             {mode === 'year' && reportData.total > 0 ? (
               <View style={styles.cardSubRow}>
                 <Text style={styles.cardSub}>{reportData.avgWord} </Text>
@@ -165,8 +168,8 @@ export function ReportsScreen() {
               variant="chart"
               artSize={88}
               minHeight={184}
-              title={`这${modeUnit}暂无${typeWord}趋势`}
-              subtitle="有账单记录后将自动绘制走势图"
+              title={`${periodWord}还没有${typeWord}记录`}
+              subtitle="记账后可查看趋势和分类占比"
             />
           ) : mode === 'year' ? (
             <YearBarChart
@@ -187,9 +190,7 @@ export function ReportsScreen() {
         </Card>
 
         <ReportCategoryCard
-          mode={mode}
           type={type}
-          typeWord={typeWord}
           total={reportData.total}
           count={reportData.count}
           donutSlices={reportData.donutSlices}
@@ -218,11 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
+  cardTitle: textStyles.cardTitle,
   cardSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -232,7 +229,7 @@ const styles = StyleSheet.create({
     color: colors.ink3,
   },
   cardSubNum: {
-    fontSize: 12,
-    color: colors.ink3,
+    fontSize: 14,
+    color: colors.ink2,
   },
 });

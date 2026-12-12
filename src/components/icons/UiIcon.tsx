@@ -7,6 +7,7 @@ export type UiIconName =
   | 'receipt'
   | 'pie'
   | 'user'
+  | 'check'
   | 'plus'
   | 'x'
   | 'chevron-left'
@@ -56,29 +57,22 @@ export const UiIcon = React.memo(function UiIcon({
     switch (name) {
       case 'home':
         return (
-          <Path d="M4.5 10.8 12 4.2l7.5 6.6v8.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-5.6h-4.6v5.6H6.3a1.8 1.8 0 0 1-1.8-1.8Z" />
+          <Path d="M3 10.6q0-1.4 1.1-2.3l6-5a3 3 0 0 1 3.8 0l6 5Q21 9.2 21 10.6V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3ZM9 16h6" />
         );
       case 'receipt':
         return (
-          <>
-            <Path d="M6 3.5h12v17l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2 1.6Z" />
-            <Path d="M9.2 8.5h5.6M9.2 12.2h5.6" />
-          </>
+          <Path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v15l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 5h4" />
         );
       case 'pie':
         return (
-          <>
-            <Path d="M12 3.2a8.8 8.8 0 1 0 8.8 8.8H12Z" />
-            <Path d="M15 3.6a8.8 8.8 0 0 1 5.4 5.4H15Z" />
-          </>
+          <Path d="M10 3.3A9 9 0 1 0 20.7 14H10ZM14 3a9 9 0 0 1 7 7h-7Z" />
         );
       case 'user':
         return (
-          <>
-            <Circle cx={12} cy={8} r={3.6} />
-            <Path d="M5 20c1.3-3.4 3.9-5 7-5s5.7 1.6 7 5" />
-          </>
+          <Path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 19.5C4 16 7.5 14 12 14s8 2 8 5.5Q20 21 18.5 21h-13Q4 21 4 19.5Z" />
         );
+      case 'check':
+        return <Path d="m5 12 4.5 4.5L19 7" />;
       case 'plus':
         return <Path d="M5.5 12h13M12 5.5v13" />;
       case 'x':
@@ -250,7 +244,8 @@ export const UiIcon = React.memo(function UiIcon({
       stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
-      strokeLinejoin="round">
+      strokeLinejoin="round"
+    >
       {renderBody()}
     </Svg>
   );

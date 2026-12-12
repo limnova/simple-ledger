@@ -5,8 +5,57 @@
  */
 "use strict";
 
+function ledgerAvatarSVG(id) {
+  return `<svg viewBox="18 18 72 72" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}-forest" x2="100%" y2="100%">
+        <stop stop-color="var(--mark-forest)"/>
+        <stop offset="1" stop-color="var(--mark-pine)"/>
+      </linearGradient>
+      <linearGradient id="${id}-gold" gradientUnits="userSpaceOnUse" x1="34" y1="33" x2="48" y2="72">
+        <stop stop-color="var(--mark-champagne)"/>
+        <stop offset="1" stop-color="var(--mark-brass)"/>
+      </linearGradient>
+    </defs>
+    <circle cx="54" cy="54" r="36" fill="url(#${id}-forest)"/>
+    <path fill="url(#${id}-gold)" d="M34 38L54 30V59L34 67Z"/>
+    <path fill="var(--fill-soft)" d="M58 36L74 30V55C74 64 70 69 62 71L34 78V72L52 65Q58 62.6 58 56Z"/>
+  </svg>`;
+}
+
+
 /* ---------- 分类图标（s = 描边深色, f = 填充粉彩） ---------- */
 const CAT_ICONS = {
+  delivery: (s, f) => `
+    <path d="M5 18h25v17H5zM30 23h7l6 7v5H30zM5 18v-5a3 3 0 0 1 3-3h19a3 3 0 0 1 3 3v5Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path d="M16 35a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM40 35a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z" stroke="${s}" fill="#fff" stroke-width="2.4"/>
+    <path d="M12 24h10m-3-3 3 3-3 3" stroke="${s}" stroke-width="2.4"/>
+    <path class="hl" d="M10 14h7" stroke="#fff" stroke-width="2.4"/>`,
+  coffee: (s, f) => `
+    <path d="M33 19h4a6 6 0 0 1 0 12h-6M8 39h29M15 11c-3-3 3-4 0-7m9 7c-3-3 3-4 0-7" stroke="${s}" stroke-width="2.4"/>
+    <path d="M7 16h27v7a13.5 13.5 0 0 1-27 0Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path class="hl" d="M12 22q0 6 5 8" stroke="#fff" stroke-width="2.4"/>`,
+  paw: (s, f) => `
+    <path d="M24 21c-6 0-15 10-13 15s8 2 13 2 11 3 13-2-7-15-13-15ZM21 11a3.5 5 0 1 1-7 0 3.5 5 0 1 1 7 0ZM34 11a3.5 5 0 1 1-7 0 3.5 5 0 1 1 7 0ZM12 21a3.5 4.5 0 1 1-7 0 3.5 4.5 0 1 1 7 0ZM43 21a3.5 4.5 0 1 1-7 0 3.5 4.5 0 1 1 7 0Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path class="hl" d="M17 33q1-4 5-6" stroke="#fff" stroke-width="2.4"/>`,
+  train: (s, f) => `
+    <path d="M10 14Q10 6 18 6h12q8 0 8 8v16q0 6-6 6H16q-6 0-6-6Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path d="M14 14h20v10H14Z" stroke="${s}" fill="#fff" stroke-width="2.4"/>
+    <path d="M16 30h2m12 0h2M18 36l-5 6m17-6 5 6M24 14v10" stroke="${s}" stroke-width="2.4"/>
+    <path class="hl" d="M20 10h8" stroke="#fff" stroke-width="2.4"/>`,
+  shirt: (s, f) => `
+    <path d="M17 8a7 7 0 0 0 14 0l6 2 7 11-7 4-2-3v17H13V22l-2 3-7-4 7-11Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path d="M25 21h6v4l-3 2-3-2Z" stroke="${s}" fill="#fff" stroke-width="2.4"/>
+    <path class="hl" d="M17 21v8" stroke="#fff" stroke-width="2.4"/>`,
+  travel: (s, f) => `
+    <path d="M19 14V8q0-3 3-3h4q3 0 3 3v6M16 38v4m16-4v4" stroke="${s}" stroke-width="2.4"/>
+    <path d="M9 19q0-5 5-5h20q5 0 5 5v15q0 5-5 5H14q-5 0-5-5Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path d="M17 14v25m14-25v25" stroke="${s}" stroke-width="2.4"/>
+    <path class="hl" d="M22 19v6" stroke="#fff" stroke-width="2.4"/>`,
+  backup: (s, f) => `
+    <path d="M14 36a10 10 0 0 1-1-20 12 12 0 0 1 23 3 8.6 8.6 0 0 1-1 17Z" stroke="${s}" fill="${f}" stroke-width="2.4"/>
+    <path d="M24 30V18m-6 6 6-6 6 6" stroke="${s}" stroke-width="2.4"/>
+    <path class="hl" d="M9 26q0-4 4-5" stroke="#fff" stroke-width="2.4"/>`,
   /* 餐饮 · 一碗热汤 */
   food: (s, f) => `
     <path d="M17.5 6.5c-1.6 2 1.6 3.4 0 5.4" fill="none" stroke="${s}" stroke-width="2.2" opacity=".65"/>
@@ -151,10 +200,11 @@ function catIconSVG(key, s, f, cls = "") {
 
 /* ---------- UI 图标（24 viewBox · currentColor 描边） ---------- */
 const UI_ICONS = {
-  home: '<path d="M4.5 10.8 12 4.2l7.5 6.6v8.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-5.6h-4.6v5.6H6.3a1.8 1.8 0 0 1-1.8-1.8Z"/>',
-  receipt: '<path d="M6 3.5h12v17l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6-2 1.6Z"/><path d="M9.2 8.5h5.6M9.2 12.2h5.6"/>',
-  pie: '<path d="M12 3.2a8.8 8.8 0 1 0 8.8 8.8H12Z"/><path d="M15 3.6a8.8 8.8 0 0 1 5.4 5.4H15Z"/>',
-  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.3-3.4 3.9-5 7-5s5.7 1.6 7 5"/>',
+  home: '<path d="M3 10.6q0-1.4 1.1-2.3l6-5a3 3 0 0 1 3.8 0l6 5Q21 9.2 21 10.6V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3ZM9 16h6"/>',
+  receipt: '<path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v15l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 5h4"/>',
+  pie: '<path d="M10 3.3A9 9 0 1 0 20.7 14H10ZM14 3a9 9 0 0 1 7 7h-7Z"/>',
+  user: '<path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 19.5C4 16 7.5 14 12 14s8 2 8 5.5Q20 21 18.5 21h-13Q4 21 4 19.5Z"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
   plus: '<path d="M5.5 12h13M12 5.5v13"/>',
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   "chevron-left": '<path d="M14.5 5.5 8 12l6.5 6.5"/>',

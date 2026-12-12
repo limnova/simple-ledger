@@ -67,18 +67,21 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
         accessibilityState={{ selected: isFocused }}
         accessibilityLabel={meta.label}
         onPress={onPress}
-        style={styles.tabItem}>
-        <UiIcon
-          name={meta.icon}
-          size={24}
-          color={isFocused ? colors.coral : colors.ink3}
-          strokeWidth={isFocused ? 2.4 : 2}
-        />
+        style={styles.tabItem}
+      >
+        <View style={[styles.iconTray, isFocused && styles.activeTray]}>
+          <UiIcon
+            name={meta.icon}
+            size={24}
+            color={isFocused ? colors.coralDeep : colors.ink2}
+          />
+        </View>
         <Text
           style={[
             styles.tabLabel,
             isFocused ? styles.tabLabelActive : styles.tabLabelInactive,
-          ]}>
+          ]}
+        >
           {meta.label}
         </Text>
       </Pressable>
@@ -93,7 +96,8 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
         {
           height: layout.tabbarHeight + insets.bottom + FAB_LIFT,
         },
-      ]}>
+      ]}
+    >
       {/* 圆角白底导航条 */}
       <View
         style={[
@@ -102,7 +106,8 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
             height: layout.tabbarHeight + insets.bottom,
             paddingBottom: insets.bottom,
           },
-        ]}>
+        ]}
+      >
         {leftRoutes.map((route, i) => renderTab(route, i))}
 
         <View style={styles.fabSlot}>
@@ -131,13 +136,15 @@ export function CustomTabBar({ state, navigation }: BottomTabBarProps) {
               fabScale.value = withTiming(1, { duration: motion.dur1 });
             }
           }}
-          style={[styles.fabOuter, shadows.fab, fabAnimStyle]}>
+          style={[styles.fabOuter, shadows.fab, fabAnimStyle]}
+        >
           <LinearGradient
             colors={[colors.peach1, colors.peach2]}
             start={{ x: 0.15, y: 0 }}
             end={{ x: 0.85, y: 1 }}
-            style={styles.fabGradient}>
-            <UiIcon name="plus" size={24} color="#ffffff" strokeWidth={2.4} />
+            style={styles.fabGradient}
+          >
+            <UiIcon name="plus" size={32} color={colors.card} />
           </LinearGradient>
         </AnimatedPressable>
       </View>
@@ -157,7 +164,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
     paddingHorizontal: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderTopLeftRadius: radius.overlay,
     borderTopRightRadius: radius.overlay,
     borderTopWidth: 1,
@@ -178,24 +185,33 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
   },
+  iconTray: {
+    width: 48,
+    height: layout.chipHeight,
+    borderRadius: layout.chipHeight / 2,
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activeTray: { backgroundColor: colors.peachBg },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
-    lineHeight: 13,
+    lineHeight: 16,
   },
   tabLabelActive: {
-    color: colors.coral,
+    color: colors.coralDeep,
   },
   tabLabelInactive: {
-    color: colors.ink3,
+    color: colors.ink2,
   },
   fabSlot: {
     flex: 1.15,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingBottom: 10,
+    paddingBottom: 8,
   },
   fabAnchor: {
     position: 'absolute',
@@ -225,9 +241,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fabLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
-    lineHeight: 13,
-    color: colors.ink3,
+    lineHeight: 16,
+    color: colors.coralDeep,
   },
 });

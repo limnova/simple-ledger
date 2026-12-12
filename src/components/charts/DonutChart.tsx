@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   centerSub: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.ink3,
   },
   legend: {

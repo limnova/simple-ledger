@@ -18,6 +18,10 @@ module.exports = {
         ink: '#2b2a33',
         'ink-2': '#5d5a68',
         'ink-3': '#7e7a89',
+        'mark-forest': '#244d3b',
+        'mark-pine': '#0b3529',
+        'mark-champagne': '#f3dcb3',
+        'mark-brass': '#b59656',
 
         // 线与填充
         line: '#f0ede7',

@@ -12,7 +12,7 @@
    - 样式与动效：[prototype/css/style.css](./prototype/css/style.css)
    - 交互逻辑、种子数据与图表：[prototype/js/app.js](./prototype/js/app.js)
    - 全部自绘双色分类图标 / 单色 UI 图标 / 空状态插画 SVG 路径：[prototype/js/icons.js](./prototype/js/icons.js)
-   - 首页英雄卡静物图：[prototype/assets/hero.png](./prototype/assets/hero.png)
+   - 首页英雄卡静物图：[prototype/assets/ledger-cover.jpg](./prototype/assets/ledger-cover.jpg)
 
 ## 本地预览原型
 

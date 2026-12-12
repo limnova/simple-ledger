@@ -27,7 +27,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  */
 export function CircleButton({
   icon,
-  iconSize = 16,
+  iconSize = 20,
   variant = 'card',
   accessibilityLabel,
   onPress,
@@ -92,9 +92,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fill,
   },
   heroEye: {
-    backgroundColor: 'rgba(46, 32, 24, 0.26)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'transparent',
   },
   inkEye: {
     backgroundColor: colors.peachBg,

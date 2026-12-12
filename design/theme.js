@@ -13,6 +13,10 @@ export const colors = {
   ink: '#2b2a33',
   ink2: '#5d5a68',
   ink3: '#7e7a89',
+  markForest: '#244d3b',
+  markPine: '#0b3529',
+  markChampagne: '#f3dcb3',
+  markBrass: '#b59656',
 
   line: '#f0ede7',
   line2: '#eae5db',

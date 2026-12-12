@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import DateTimePicker, {
@@ -53,6 +54,8 @@ export function RecordMetaInputs({
   onDismissNote,
   onSelectSuggestion,
 }: RecordMetaInputsProps) {
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 360;
   return (
     <>
       {/* 日期快捷选择 */}
@@ -63,7 +66,11 @@ export function RecordMetaInputs({
             <Pressable
               key={qd.label}
               onPress={() => onSelectDate(qd.value)}
-              style={[styles.dateChip, active && styles.dateChipActive]}>
+              style={[
+                styles.dateChip,
+                compact && styles.compactChip,
+                active && styles.dateChipActive,
+              ]}>
               <Text
                 style={[
                   styles.dateChipText,
@@ -75,7 +82,9 @@ export function RecordMetaInputs({
           );
         })}
 
-        <Pressable onPress={onToggleDatePicker} style={styles.datePill}>
+        <Pressable
+          onPress={onToggleDatePicker}
+          style={[styles.datePill, compact && styles.compactChip]}>
           <UiIcon name="calendar-day" size={16} color={colors.ink2} />
           <NumText style={styles.datePillText}>{date}</NumText>
         </Pressable>
@@ -141,6 +150,7 @@ export function RecordMetaInputs({
 const styles = StyleSheet.create({
   datesRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
@@ -158,6 +168,7 @@ const styles = StyleSheet.create({
   dateChipActive: {
     backgroundColor: colors.peachBg,
   },
+  compactChip: { paddingHorizontal: 8 },
   dateChipText: {
     fontSize: 14,
     fontWeight: '500',
@@ -170,14 +181,14 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     height: layout.chipHeight,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.fill,
   },
   datePillText: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.ink2,
     fontFamily: 'BarlowSemiCondensed-Medium',
   },

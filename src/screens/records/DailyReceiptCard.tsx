@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { UiIcon } from '../../components/icons/UiIcon';
+import { NumText } from '../../components/ui/NumText';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { colors, radius } from '../../theme/tokens';
+import { colors, radius, shadows } from '../../theme/tokens';
 
 const BARCODE_BARS = [
   { x: 0, w: 2 },
@@ -82,10 +84,14 @@ export function DailyReceiptCard({
     <View style={styles.receiptOuter}>
       <View style={styles.receipt}>
         <View style={styles.rcTop}>
-          <Text style={styles.rcLabel}>今日支出（元）</Text>
+          <View style={styles.rcHeading}>
+            <UiIcon name="receipt" size={24} color={colors.expense} />
+            <Text style={styles.rcLabel}>今日支出（元）</Text>
+          </View>
           <CircleButton
             icon={privacy ? 'eye-off' : 'eye'}
             variant="inkEye"
+            iconSize={20}
             accessibilityLabel={privacy ? '显示金额' : '隐藏金额'}
             onPress={onTogglePrivacy}
           />
@@ -97,7 +103,7 @@ export function DailyReceiptCard({
             animated
             style={styles.rcAmount}
             maskVariant="lg"
-            maskColor={colors.ink}
+            maskColor={colors.expense}
             maskMinHeight={44}
           />
         </View>
@@ -111,7 +117,9 @@ export function DailyReceiptCard({
 
         <View style={styles.rcRow}>
           <View style={styles.rcCell}>
-            <Text style={styles.rcCellLabel}>{monthPrefix}支出（元）</Text>
+            <NumText style={styles.rcCellLabel}>
+              {monthPrefix}支出（元）
+            </NumText>
             <MoneyText
               cents={monthOut}
               style={[styles.rcCellVal, styles.valExpense]}
@@ -121,7 +129,9 @@ export function DailyReceiptCard({
             />
           </View>
           <View style={[styles.rcCell, styles.rcCellRight]}>
-            <Text style={styles.rcCellLabel}>{monthPrefix}收入（元）</Text>
+            <NumText style={styles.rcCellLabel}>
+              {monthPrefix}收入（元）
+            </NumText>
             <MoneyText
               cents={monthIn}
               style={[styles.rcCellVal, styles.valIncome]}
@@ -146,7 +156,7 @@ export function DailyReceiptCard({
               />
             ))}
           </Svg>
-          <Text style={styles.rcFootText}>JIANZHANG · DAILY LEDGER</Text>
+          <Text style={styles.rcFootText}>简账 · 每日小票</Text>
         </View>
       </View>
       <ReceiptSawtooth />
@@ -167,11 +177,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingHorizontal: 16,
     paddingBottom: 12,
-    shadowColor: '#2b2a33',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
+    ...shadows.card,
   },
   sawtoothWrap: {
     width: '100%',
@@ -183,10 +189,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  rcHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rcLabel: {
-    fontSize: 12,
-    color: colors.ink2,
-    letterSpacing: 0.5,
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.ink,
   },
   rcAmountWrap: {
     marginTop: 4,
@@ -197,8 +204,7 @@ const styles = StyleSheet.create({
   rcAmount: {
     fontSize: 40,
     lineHeight: 44,
-    color: colors.ink,
-    letterSpacing: 1,
+    color: colors.expense,
   },
   rcPerf: {
     flexDirection: 'row',
@@ -233,7 +239,7 @@ const styles = StyleSheet.create({
   rcCell: {
     flex: 1,
     paddingTop: 12,
-    gap: 2,
+    gap: 4,
   },
   rcCellRight: {
     borderLeftWidth: 1,
@@ -242,8 +248,9 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
   },
   rcCellLabel: {
-    fontSize: 12,
-    color: colors.ink3,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.ink2,
   },
   rcCellVal: {
     fontSize: 24,
@@ -266,9 +273,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
   },
   rcFootText: {
-    fontSize: 11,
-    letterSpacing: 2,
+    fontSize: 12,
     color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
   },
 });

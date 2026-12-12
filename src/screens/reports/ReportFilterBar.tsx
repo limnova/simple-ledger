@@ -3,6 +3,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -46,6 +47,8 @@ export function ReportFilterBar({
   onShiftPeriod,
 }: ReportFilterBarProps) {
   const reducedMotion = useReducedMotion();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 380;
   const [segWidth, setSegWidth] = useState(0);
 
   const modeIndex = MODES.findIndex(m => m.key === mode);
@@ -81,14 +84,16 @@ export function ReportFilterBar({
       {/* 周报 / 月报 / 年报 胶囊分段器 */}
       <View
         style={[styles.segContainer, shadows.card]}
-        onLayout={handleSegLayout}>
+        onLayout={handleSegLayout}
+      >
         {segWidth > 0 ? (
           <Animated.View
             style={[
               styles.segThumbWrap,
               { width: (segWidth - 8) / 3 },
               thumbStyle,
-            ]}>
+            ]}
+          >
             <LinearGradient
               colors={[colors.peach2, colors.coral]}
               start={{ x: 0, y: 0 }}
@@ -103,8 +108,11 @@ export function ReportFilterBar({
           return (
             <Pressable
               key={m.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
               onPress={() => onChangeMode(m.key)}
-              style={styles.segTab}>
+              style={styles.segTab}
+            >
               <Text style={[styles.segText, active && styles.segTextActive]}>
                 {m.label}
               </Text>
@@ -122,7 +130,11 @@ export function ReportFilterBar({
             accessibilityLabel="上一期"
             onPress={() => onShiftPeriod(-1)}
           />
-          <NumText style={styles.periodLabel} numberOfLines={1}>
+          <NumText
+            style={styles.periodLabel}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {periodLabel}
           </NumText>
           <CircleButton
@@ -139,16 +151,22 @@ export function ReportFilterBar({
             return (
               <Pressable
                 key={t}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                hitSlop={layout.hitSlop}
                 onPress={() => onChangeType(t)}
                 style={[
                   styles.typePillBtn,
-                  active && styles.typePillBtnActive,
-                ]}>
+                  compact && styles.compactBtn,
+                  active && { backgroundColor: colors[t] },
+                ]}
+              >
                 <Text
                   style={[
                     styles.typePillText,
                     active && styles.typePillTextActive,
-                  ]}>
+                  ]}
+                >
                   {t === 'expense' ? '支出' : '收入'}
                 </Text>
               </Pressable>
@@ -195,7 +213,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '500',
     color: colors.ink2,
   },
@@ -218,7 +236,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   periodLabel: {
-    fontSize: 14,
+    fontSize: 16,
     color: colors.ink,
     flexShrink: 1,
   },
@@ -231,14 +249,12 @@ const styles = StyleSheet.create({
   },
   typePillBtn: {
     height: 28,
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  typePillBtnActive: {
-    backgroundColor: colors.coral,
-  },
+  compactBtn: { paddingHorizontal: 8 },
   typePillText: {
     fontSize: 14,
     fontWeight: '500',

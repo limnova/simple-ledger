@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   BackHandler,
-  Dimensions,
+  useWindowDimensions,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -20,8 +20,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, gestures, motion, radius } from '../../theme/tokens';
-
-const SCREEN_H = Dimensions.get('window').height;
 
 export interface BaseSheetProps {
   visible: boolean;
@@ -44,22 +42,23 @@ export function BaseSheet({
   zIndex = 60,
 }: BaseSheetProps) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
-  const [androidKbHeight, setAndroidKbHeight] = useState(0);
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
 
   const scrimOpacity = useSharedValue(0);
-  const translateY = useSharedValue(SCREEN_H);
+  const translateY = useSharedValue(height);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {
       return;
     }
     const showSub = Keyboard.addListener('keyboardDidShow', e => {
-      setAndroidKbHeight(e.endCoordinates.height);
+      setKeyboardTop(e.endCoordinates.screenY);
     });
     const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      setAndroidKbHeight(0);
+      setKeyboardTop(null);
     });
     return () => {
       showSub.remove();
@@ -76,17 +75,20 @@ export function BaseSheet({
         translateY.value = 0;
       } else {
         scrimOpacity.value = withTiming(1, { duration: motion.dur2 });
-        translateY.value = withTiming(0, { duration: motion.dur3, easing: ease });
+        translateY.value = withTiming(0, {
+          duration: motion.dur3,
+          easing: ease,
+        });
       }
     } else if (mounted) {
       if (reducedMotion) {
         scrimOpacity.value = 0;
-        translateY.value = SCREEN_H;
+        translateY.value = height;
         setMounted(false);
       } else {
         scrimOpacity.value = withTiming(0, { duration: motion.dur2 });
         translateY.value = withTiming(
-          SCREEN_H,
+          height,
           { duration: motion.dur2, easing: ease },
           finished => {
             if (finished) {
@@ -96,7 +98,7 @@ export function BaseSheet({
         );
       }
     }
-  }, [mounted, reducedMotion, scrimOpacity, translateY, visible]);
+  }, [height, mounted, reducedMotion, scrimOpacity, translateY, visible]);
 
   useEffect(() => {
     if (!visible) {
@@ -140,15 +142,20 @@ export function BaseSheet({
   }
 
   const extraBottom =
-    Platform.OS === 'android' && avoidKeyboard ? androidKbHeight : 0;
+    avoidKeyboard && keyboardTop !== null
+      ? Math.max(0, height - keyboardTop)
+      : 0;
+
+  const paddingBottom = extraBottom > 0 ? 12 : Math.max(insets.bottom, 16);
 
   const content = (
     <Animated.View
       style={[
         styles.sheet,
         {
-          maxHeight: SCREEN_H * maxHeightPct - extraBottom,
-          paddingBottom: extraBottom > 0 ? 12 : Math.max(insets.bottom, 16),
+          maxHeight:
+            Math.min(height * maxHeightPct, height - insets.top) - extraBottom,
+          paddingBottom,
           marginBottom: extraBottom,
         },
         sheetStyle,

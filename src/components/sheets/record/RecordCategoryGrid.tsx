@@ -9,18 +9,24 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors, layout, radius, type CategoryMeta } from '../../../theme/tokens';
+import {
+  colors,
+  layout,
+  radius,
+  type CategoryMeta,
+} from '../../../theme/tokens';
 import type { RecordType } from '../../../types/ledger';
-import { CatIcon } from '../../icons/CatIcon';
+import { CategoryBadge } from '../../icons/CategoryBadge';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 
 const ITEMS_PER_PAGE = 10; // 5 列 × 2 行，严格锁定最大高度为 2 行
-const INITIAL_WIDTH = Math.min(Dimensions.get('window').width, layout.appMaxWidth);
+const INITIAL_WIDTH = Math.min(
+  Dimensions.get('window').width,
+  layout.appMaxWidth,
+);
 
-type GridItem =
-  | { kind: 'category'; category: CategoryMeta }
-  | { kind: 'add' };
+type GridItem = { kind: 'category'; category: CategoryMeta } | { kind: 'add' };
 
 export interface RecordCategoryGridProps {
   type: RecordType;
@@ -65,7 +71,10 @@ export function RecordCategoryGrid({
   }, [categories, selectedCat]);
 
   useEffect(() => {
-    const clampedPage = Math.min(selectedPageIndex, Math.max(pages.length - 1, 0));
+    const clampedPage = Math.min(
+      selectedPageIndex,
+      Math.max(pages.length - 1, 0),
+    );
     setActivePage(clampedPage);
     if (pageWidth > 0) {
       scrollRef.current?.scrollTo({
@@ -100,11 +109,13 @@ export function RecordCategoryGrid({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleMomentumEnd}
-        scrollEventThrottle={16}>
+        scrollEventThrottle={16}
+      >
         {pages.map((pageItems, pageIdx) => (
           <View
             key={`${type}-p${pageIdx}`}
-            style={[styles.catGrid, { width: pageWidth }]}>
+            style={[styles.catGrid, { width: pageWidth }]}
+          >
             {pageItems.map(item => {
               if (item.kind === 'add') {
                 return (
@@ -112,8 +123,10 @@ export function RecordCategoryGrid({
                     key="__add_category__"
                     onPress={onPressAdd}
                     accessibilityLabel="新增分类"
+                    accessibilityRole="button"
                     style={styles.catBtn}
-                    pressedStyle={styles.catBtnPressed}>
+                    pressedStyle={styles.catBtnPressed}
+                  >
                     <View style={styles.addCircle}>
                       <UiIcon name="plus" size={20} color={colors.ink3} />
                     </View>
@@ -129,6 +142,9 @@ export function RecordCategoryGrid({
               return (
                 <AppPressable
                   key={c.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={c.name}
                   onPress={() => onSelectCat(c.key)}
                   onLongPress={
                     c.isCustom && onLongPressCustomCat
@@ -137,26 +153,20 @@ export function RecordCategoryGrid({
                   }
                   delayLongPress={450}
                   style={styles.catBtn}
-                  pressedStyle={styles.catBtnPressed}>
-                  <View
-                    style={[
-                      styles.catCircle,
-                      selected && styles.catCircleSelected,
-                      selected && {
-                        backgroundColor: c.fill,
-                        borderColor: c.color,
-                      },
-                    ]}>
-                    <CatIcon
-                      name={c.icon}
-                      color={c.color}
-                      fill={c.fill}
-                      size={32}
-                    />
-                  </View>
+                  pressedStyle={styles.catBtnPressed}
+                >
+                  <CategoryBadge
+                    name={c.icon}
+                    color={c.color}
+                    fill={c.fill}
+                    selected={selected}
+                  />
                   <Text
                     style={[styles.catLabel, selected && { color: c.color }]}
-                    numberOfLines={1}>
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
                     {c.name}
                   </Text>
                 </AppPressable>
@@ -189,30 +199,20 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     paddingHorizontal: 12,
     paddingTop: 4,
-    paddingBottom: 6,
+    paddingBottom: 4,
   },
   catBtn: {
     width: '20%',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 6,
+    gap: 4,
+    paddingVertical: 4,
   },
   catBtnPressed: {
     transform: [{ scale: 0.94 }],
   },
-  catCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catCircleSelected: {
-    borderWidth: 2,
-  },
   catLabel: {
-    fontSize: 12,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '500',
     color: colors.ink2,
   },
@@ -228,9 +228,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addLabel: {
-    fontSize: 12,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '500',
-    color: colors.ink3,
+    color: colors.ink2,
   },
   dotsRow: {
     flexDirection: 'row',

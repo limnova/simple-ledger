@@ -38,6 +38,7 @@ export function EmptyState({
         actionStyle === 'primary' ? (
           <AppPressable
             onPress={onAction}
+            accessibilityRole="button"
             style={styles.primaryBtn}
             pressedStyle={styles.pressed}>
             <LinearGradient
@@ -51,6 +52,7 @@ export function EmptyState({
         ) : (
           <AppPressable
             onPress={onAction}
+            accessibilityRole="button"
             style={styles.softBtn}
             pressedStyle={styles.softBtnPressed}>
             <Text style={styles.softBtnText}>{actionLabel}</Text>
@@ -69,18 +71,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   title: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-    marginTop: 6,
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.ink,
+    marginTop: 8,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 12,
-    color: colors.ink3,
+    fontSize: 14,
+    color: colors.ink2,
     marginTop: 4,
     textAlign: 'center',
-    lineHeight: 17,
+    lineHeight: 20,
   },
   primaryBtn: {
     marginTop: 14,
@@ -105,8 +107,8 @@ const styles = StyleSheet.create({
   },
   softBtn: {
     marginTop: 12,
-    height: 34,
-    paddingHorizontal: 18,
+    minHeight: layout.buttonHeight,
+    paddingHorizontal: 24,
     borderRadius: radius.pill,
     backgroundColor: colors.peachBg,
     borderWidth: 1,
@@ -118,9 +120,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#fbe4d2',
   },
   softBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.coral,
+    fontSize: 14,
+    fontWeight: '500',
+    color: colors.coralDeep,
   },
   pressed: {
     opacity: 0.9,

@@ -42,7 +42,6 @@ export interface HomeStats {
   inc: number;
   bal: number;
   ratioPct: number;
-  ratioLabel: string;
   daysLeft: number;
   trio: HomeTrioStats;
   daily: number[];
@@ -88,9 +87,7 @@ export function useHomeStats(
     const out = sumByType(mRecs, 'expense');
     const inc = sumByType(mRecs, 'income');
     const bal = inc - out;
-    const ratioPct = inc > 0 ? Math.min(100, (out / inc) * 100) : 0;
-    const ratioLabel =
-      inc > 0 ? `支出占收入 ${Math.round((out / inc) * 100)}%` : '本月暂无收入';
+    const ratioPct = inc > 0 ? (out / inc) * 100 : 0;
 
     const dim = daysInMonth(curMo);
     const daysLeft = dim - todayDayOfMonth + 1;
@@ -145,7 +142,6 @@ export function useHomeStats(
       inc,
       bal,
       ratioPct,
-      ratioLabel,
       daysLeft,
       trio: {
         todayOut: sumByType(todayRecs, 'expense'),

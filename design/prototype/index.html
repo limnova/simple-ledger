@@ -22,24 +22,23 @@
           <b id="home-greet">你好，记账人</b>
         </div>
         <button class="hh-avatar" id="home-avatar" aria-label="我的">
-          <span data-icon="user" aria-hidden="true"></span>
         </button>
       </header>
 
       <div class="hero-card">
-        <img class="hero-img" src="assets/hero.png" alt="" draggable="false">
+        <img class="hero-img" src="assets/ledger-cover.jpg" alt="" draggable="false">
         <div class="hero-shade"></div>
         <div class="hero-body">
           <div class="hero-top">
             <span id="hero-month-label">本月结余</span>
+            <button class="eye-btn" id="privacy-toggle" aria-label="隐藏金额"><span data-icon="eye" aria-hidden="true"></span></button>
           </div>
           <div class="hero-amount">
             <b id="home-month-bal">0.00</b>
-            <button class="eye-btn" id="privacy-toggle" aria-label="隐藏金额"><span data-icon="eye" aria-hidden="true"></span></button>
           </div>
           <div class="hero-pills">
-            <span class="hp"><span data-icon="trend-up" aria-hidden="true"></span>收入 <b id="home-month-in">0.00</b></span>
             <span class="hp"><span data-icon="trend-down" aria-hidden="true"></span>支出 <b id="home-month-out">0.00</b></span>
+            <span class="hp"><span data-icon="trend-up" aria-hidden="true"></span>收入 <b id="home-month-in">0.00</b></span>
           </div>
           <div class="hero-ratio">
             <span class="hr-track"><span id="hero-ratio-fill"></span></span>
@@ -55,27 +54,33 @@
 
       <div class="trio">
         <button class="trio-tile" data-go="today">
-          <span class="tt-head"><span class="tt-ic" data-cat-icon="calendar" data-s="#2aa79b" data-f="#c6ece5"></span>今天</span>
+          <span class="tt-head"><span class="tt-ic" data-cat-icon="calendar" data-s="#2aa79b" data-f="#c6ece5"></span>今天支出</span>
           <b class="tt-out c-out" id="today-out">0.00</b>
-          <small class="tt-in">收 <b class="c-in" id="today-in">0.00</b></small>
+          <small class="tt-in">收入 <b class="c-in" id="today-in">0.00</b></small>
           <span class="tt-bars" id="spark-today" aria-hidden="true"></span>
         </button>
         <button class="trio-tile" data-go="week">
-          <span class="tt-head"><span class="tt-ic" data-cat-icon="week" data-s="#4a7de0" data-f="#cfe0ff"></span>本周</span>
+          <span class="tt-head"><span class="tt-ic" data-cat-icon="week" data-s="#4a7de0" data-f="#cfe0ff"></span>本周支出</span>
           <b class="tt-out c-out" id="week-out">0.00</b>
-          <small class="tt-in">收 <b class="c-in" id="week-in">0.00</b></small>
+          <small class="tt-in">收入 <b class="c-in" id="week-in">0.00</b></small>
           <span class="tt-bars" id="spark-week" aria-hidden="true"></span>
         </button>
         <button class="trio-tile" data-go="year">
-          <span class="tt-head"><span class="tt-ic" data-cat-icon="yen" data-s="#e9932f" data-f="#ffe0c2"></span>本年</span>
+          <span class="tt-head"><span class="tt-ic" data-cat-icon="yen" data-s="#e9932f" data-f="#ffe0c2"></span>本年支出</span>
           <b class="tt-out c-out" id="year-out">0.00</b>
-          <small class="tt-in">收 <b class="c-in" id="year-in">0.00</b></small>
+          <small class="tt-in">收入 <b class="c-in" id="year-in">0.00</b></small>
           <span class="tt-bars" id="spark-year" aria-hidden="true"></span>
         </button>
       </div>
 
+      <div class="card list-empty hidden" id="home-empty">
+        <div class="empty-art" data-empty-art></div>
+        <div class="card-title">本月还没有账单</div>
+        <p>记账后可查看趋势和分类排行</p>
+        <button class="btn-primary" id="home-empty-add">记一笔</button>
+      </div>
       <div class="card">
-        <div class="card-title">本月每日支出统计</div>
+        <div class="card-title">本月支出趋势</div>
         <div class="line-chart" id="home-line"></div>
       </div>
 
@@ -170,10 +175,10 @@
       </div>
 
       <div class="card stat-grid">
-        <div class="sg-cell"><span class="sg-label" id="sg-total-label">本周支出（元）</span><b class="sg-value" id="rpt-total">0.00</b></div>
-        <div class="sg-cell"><span class="sg-label" id="sg-avg-label">日均支出（元）</span><b class="sg-value" id="rpt-avg">0.00</b></div>
-        <div class="sg-cell"><span class="sg-label" id="sg-delta-label">比上周支出（元）</span><b class="sg-value" id="rpt-delta">0.00</b></div>
-        <div class="sg-cell"><span class="sg-label">收支结余（元）</span><b class="sg-value" id="rpt-balance">0.00</b></div>
+        <div class="sg-cell"><span class="sg-label" id="sg-total-label">本周支出</span><b class="sg-value" id="rpt-total">¥0.00</b></div>
+        <div class="sg-cell"><span class="sg-label" id="sg-avg-label">日均支出</span><b class="sg-value" id="rpt-avg">¥0.00</b></div>
+        <div class="sg-cell"><span class="sg-label" id="sg-delta-label">比上周支出</span><b class="sg-value" id="rpt-delta">¥0.00</b></div>
+        <div class="sg-cell"><span class="sg-label">收支结余</span><b class="sg-value" id="rpt-balance">¥0.00</b></div>
       </div>
 
       <div class="card">
@@ -201,7 +206,7 @@
     <!-- ============ 我的 ============ -->
     <section class="screen" id="screen-me">
       <header class="me-head">
-        <div class="me-avatar"><span data-cat-icon="manual" data-s="#e2653a" data-f="#ffd9c4"></span></div>
+        <div class="me-avatar"></div>
         <div class="me-info">
           <div class="me-name">简账用户</div>
           <div class="me-sub" id="me-days">已坚持记账 0 天</div>

@@ -86,7 +86,7 @@ export function RecordKeypad({
           onPress={() => onKeyPress('del')}
           style={[styles.keyBase, styles.keyFn]}
           pressedStyle={styles.keyPressed}>
-          <UiIcon name="backspace" size={20} color={colors.ink} />
+          <UiIcon name="backspace" size={24} color={colors.ink} />
         </AppPressable>
 
         {/* 加减运算快捷键 */}
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   keyOpText: {
-    fontSize: 22,
+    fontSize: 24,
     color: colors.ink,
   },
   keyDoneOuter: {

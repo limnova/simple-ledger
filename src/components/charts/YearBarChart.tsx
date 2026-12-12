@@ -141,9 +141,9 @@ const styles = StyleSheet.create({
     opacity: 0.35,
   },
   monthLabel: {
-    fontSize: 11,
-    color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Regular',
+    fontSize: 12,
+    color: colors.ink2,
+    fontFamily: 'BarlowSemiCondensed-Medium',
   },
   tooltip: {
     position: 'absolute',

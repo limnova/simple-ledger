@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card } from '../../components/ui/Card';
+import { UiIcon } from '../../components/icons/UiIcon';
 import { AmountMask, MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
 import { colors } from '../../theme/tokens';
@@ -34,42 +35,51 @@ export function ReportStatGrid({
 }: ReportStatGridProps) {
   const isDeltaGood = type === 'expense' ? delta <= 0 : delta >= 0;
   const deltaTextStyle =
-    delta === 0
-      ? undefined
-      : isDeltaGood
-        ? styles.valueOk
-        : styles.valueDanger;
+    delta === 0 ? undefined : isDeltaGood ? styles.valueOk : styles.valueDanger;
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '-' : '';
 
   return (
     <Card style={styles.statGridCard}>
       <View style={styles.statRow}>
-        <View style={[styles.statCell, styles.statCellLeft, styles.statCellTop]}>
+        <View
+          style={[styles.statCell, styles.statCellLeft, styles.statCellTop]}
+        >
           <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
+            <UiIcon
+              name={type === 'expense' ? 'trend-down' : 'trend-up'}
+              color={colors[type]}
+              size={16}
+            />
             <Text style={styles.statLabel}>
               {periodWord}
-              {typeWord}（元）
+              {typeWord}
             </Text>
           </View>
           <MoneyText
             cents={total}
-            style={styles.statValue}
-            maskColor={colors.ink}
+            prefix="¥"
+            style={[styles.statValue, { color: colors[type] }]}
+            maskColor={colors[type]}
             maskMinHeight={28}
           />
         </View>
 
-        <View style={[styles.statCell, styles.statCellRight, styles.statCellTop]}>
+        <View
+          style={[styles.statCell, styles.statCellRight, styles.statCellTop]}
+        >
           <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
+            <UiIcon
+              name={avgWord === '日均' ? 'calendar-day' : 'calendar-yen'}
+              size={16}
+            />
             <Text style={styles.statLabel}>
               {avgWord}
-              {typeWord}（元）
+              {typeWord}
             </Text>
           </View>
           <MoneyText
             cents={avg}
+            prefix="¥"
             style={styles.statValue}
             maskColor={colors.ink}
             maskMinHeight={28}
@@ -80,29 +90,33 @@ export function ReportStatGrid({
       <View style={styles.statRow}>
         <View style={[styles.statCell, styles.statCellLeft]}>
           <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
+            <UiIcon name="chart" size={16} />
             <Text style={styles.statLabel}>
               比{cmpWord}
-              {typeWord}（元）
+              {typeWord}
             </Text>
           </View>
           {privacy ? (
             <AmountMask color={colors.ink} minHeight={28} />
           ) : (
-            <NumText style={[styles.statValue, deltaTextStyle]}>
-              {deltaSign}
-              {fmtMoney(Math.abs(delta))}
+            <NumText
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.statValue, deltaTextStyle]}
+            >
+              {deltaSign}¥{fmtMoney(Math.abs(delta))}
             </NumText>
           )}
         </View>
 
         <View style={[styles.statCell, styles.statCellRight]}>
           <View style={styles.statLabelRow}>
-            <View style={styles.statBar} />
-            <Text style={styles.statLabel}>收支结余（元）</Text>
+            <UiIcon name="pie" size={16} />
+            <Text style={styles.statLabel}>收支结余</Text>
           </View>
           <MoneyText
             cents={balance}
+            prefix="¥"
             style={[
               styles.statValue,
               !privacy && balance < 0 && styles.valueDanger,
@@ -135,10 +149,10 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderStyle: 'dashed',
     borderRightColor: colors.line2,
-    paddingRight: 16,
+    paddingRight: 12,
   },
   statCellRight: {
-    paddingLeft: 16,
+    paddingLeft: 12,
   },
   statCellTop: {
     borderBottomWidth: 1,
@@ -150,14 +164,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  statBar: {
-    width: 3,
-    height: 12,
-    borderRadius: 2,
-    backgroundColor: colors.coral,
-  },
   statLabel: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.ink2,
   },
   statValue: {
