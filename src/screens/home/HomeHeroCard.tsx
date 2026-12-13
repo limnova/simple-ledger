@@ -2,7 +2,6 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { UiIcon } from '../../components/icons/UiIcon';
-import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
 import {
@@ -22,7 +21,6 @@ interface HomeHeroCardProps {
   expense: number;
   ratioPct: number;
   privacy: boolean;
-  onTogglePrivacy: () => void;
 }
 
 function FlowAmount({ type, cents }: { type: RecordType; cents: number }) {
@@ -55,7 +53,6 @@ export function HomeHeroCard({
   expense,
   ratioPct,
   privacy,
-  onTogglePrivacy,
 }: HomeHeroCardProps) {
   return (
     <View style={styles.cover}>
@@ -69,16 +66,7 @@ export function HomeHeroCard({
           style={StyleSheet.absoluteFill}
         />
       </View>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>本月结余（元）</Text>
-        <CircleButton
-          icon={privacy ? 'eye-off' : 'eye'}
-          iconSize={20}
-          variant="heroEye"
-          accessibilityLabel={privacy ? '显示金额' : '隐藏金额'}
-          onPress={onTogglePrivacy}
-        />
-      </View>
+      <Text style={styles.label}>本月结余（元）</Text>
       <MoneyText
         cents={balance}
         animated
@@ -125,10 +113,9 @@ export function HomeHeroCard({
 const styles = StyleSheet.create({
   cover: {
     marginHorizontal: spacing.gutter,
-    marginTop: spacing.s2,
     minHeight: layout.heroHeight,
     paddingHorizontal: spacing.s4,
-    paddingTop: spacing.s3,
+    paddingTop: spacing.s5,
     paddingBottom: spacing.s4,
     borderRadius: radius.card,
     overflow: 'hidden',
@@ -140,8 +127,9 @@ const styles = StyleSheet.create({
     aspectRatio: 2,
     minWidth: '100%',
   },
-  labelRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   label: {
+    lineHeight: 20,
+    marginBottom: spacing.s2,
     color: colors.card,
     fontSize: typography.text.body,
     fontWeight: '500',

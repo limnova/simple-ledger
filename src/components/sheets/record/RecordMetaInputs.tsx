@@ -65,6 +65,9 @@ export function RecordMetaInputs({
           return (
             <Pressable
               key={qd.label}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              hitSlop={layout.hitSlop}
               onPress={() => onSelectDate(qd.value)}
               style={[
                 styles.dateChip,
@@ -84,6 +87,9 @@ export function RecordMetaInputs({
 
         <Pressable
           onPress={onToggleDatePicker}
+          accessibilityRole="button"
+          accessibilityLabel={`选择日期，当前 ${date}`}
+          hitSlop={layout.hitSlop}
           style={[styles.datePill, compact && styles.compactChip]}>
           <UiIcon name="calendar-day" size={16} color={colors.ink2} />
           <NumText style={styles.datePillText}>{date}</NumText>
@@ -158,7 +164,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   dateChip: {
-    height: layout.chipHeight,
+    minHeight: layout.circSize,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.fill,
@@ -182,7 +188,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: layout.chipHeight,
+    minHeight: layout.circSize,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.fill,

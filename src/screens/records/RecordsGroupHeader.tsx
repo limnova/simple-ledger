@@ -50,6 +50,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 4,
     paddingHorizontal: 16,
     paddingBottom: 8,
     paddingTop: 4,

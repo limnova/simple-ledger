@@ -52,11 +52,11 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
       </Svg>
 
       <View style={styles.center}>
-        <Text style={styles.label}>剩余可用</Text>
+        <Text style={styles.label}>{isOver ? '超出预算' : '剩余可用'}</Text>
         <MoneyText
           cents={Math.abs(remain)}
           short
-          prefix={remain < 0 ? '-¥' : '¥'}
+          prefix="¥"
           style={[styles.value, isOver && styles.over]}
           maskColor={colors.ink}
           maskDotSize={5.5}

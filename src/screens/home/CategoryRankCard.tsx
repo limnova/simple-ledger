@@ -4,7 +4,6 @@ import { CategoryBadge } from '../../components/icons/CategoryBadge';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
 import { colors, radius, textStyles } from '../../theme/tokens';
@@ -17,11 +16,6 @@ interface CategoryRankCardProps {
   count: number;
   totalCents: number;
   items: CategoryRankItem[];
-  emptyMinHeight: number;
-  emptyTitle: string;
-  emptySubtitle: string;
-  emptyActionLabel?: string;
-  onEmptyAction?: () => void;
   onPressItem: (catKey: string) => void;
   moreLabel?: string;
   onPressMore?: () => void;
@@ -33,15 +27,11 @@ export function CategoryRankCard({
   count,
   totalCents,
   items,
-  emptyMinHeight,
-  emptyTitle,
-  emptySubtitle,
-  emptyActionLabel,
-  onEmptyAction,
   onPressItem,
   moreLabel,
   onPressMore,
 }: CategoryRankCardProps) {
+  if (!items.length) return null;
   const isIncome = type === 'income';
   const totalColor = isIncome ? colors.income : colors.expense;
 
@@ -64,63 +54,51 @@ export function CategoryRankCard({
         </View>
       </View>
 
-      {items.length === 0 ? (
-        <EmptyState
-          variant="category"
-          artSize={80}
-          minHeight={emptyMinHeight}
-          title={emptyTitle}
-          subtitle={emptySubtitle}
-          actionLabel={emptyActionLabel}
-          onAction={onEmptyAction}
-        />
-      ) : (
-        <View style={styles.rankList}>
-          {items.map((item, idx) => (
-            <AppPressable
-              key={item.cat.key}
-              onPress={() => onPressItem(item.cat.key)}
-              style={[
-                styles.rankRow,
-                idx === items.length - 1 && styles.rankRowLast,
-              ]}
-              pressedStyle={styles.rowPressed}
-            >
-              <NumText style={styles.rankIdx}>{idx + 1}</NumText>
-              <CategoryBadge
-                name={item.cat.icon}
-                color={item.cat.color}
-                fill={item.cat.fill}
-              />
-              <View style={styles.rankMain}>
-                <View style={styles.rankHead}>
-                  <Text style={styles.rankName} numberOfLines={1}>
-                    {item.cat.name}
-                  </Text>
-                  <NumText style={styles.rankCnt}>{item.count} 笔</NumText>
-                </View>
-                <View style={styles.rankBarTrack}>
-                  <View
-                    style={[
-                      styles.rankBarFill,
-                      {
-                        width: `${item.pct}%`,
-                        backgroundColor: item.cat.color,
-                      },
-                    ]}
-                  />
-                </View>
+      <View style={styles.rankList}>
+        {items.map((item, idx) => (
+          <AppPressable
+            key={item.cat.key}
+            onPress={() => onPressItem(item.cat.key)}
+            style={[
+              styles.rankRow,
+              idx === items.length - 1 && styles.rankRowLast,
+            ]}
+            pressedStyle={styles.rowPressed}
+          >
+            <NumText style={styles.rankIdx}>{idx + 1}</NumText>
+            <CategoryBadge
+              name={item.cat.icon}
+              color={item.cat.color}
+              fill={item.cat.fill}
+            />
+            <View style={styles.rankMain}>
+              <View style={styles.rankHead}>
+                <Text style={styles.rankName} numberOfLines={1}>
+                  {item.cat.name}
+                </Text>
+                <NumText style={styles.rankCnt}>{item.count} 笔</NumText>
               </View>
-              <MoneyText
-                cents={item.val}
-                style={[styles.rankAmt, isIncome && styles.rankAmtIncome]}
-                maskVariant="pill"
-                maskColor={totalColor}
-              />
-            </AppPressable>
-          ))}
-        </View>
-      )}
+              <View style={styles.rankBarTrack}>
+                <View
+                  style={[
+                    styles.rankBarFill,
+                    {
+                      width: `${item.pct}%`,
+                      backgroundColor: item.cat.color,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+            <MoneyText
+              cents={item.val}
+              style={[styles.rankAmt, isIncome && styles.rankAmtIncome]}
+              maskVariant="pill"
+              maskColor={totalColor}
+            />
+          </AppPressable>
+        ))}
+      </View>
 
       {moreLabel && onPressMore ? (
         <AppPressable

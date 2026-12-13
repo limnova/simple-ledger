@@ -1,5 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -9,13 +14,14 @@ import Animated, {
 import { colors, layout, motion, shadows } from '../../theme/tokens';
 import { UiIcon, type UiIconName } from '../icons/UiIcon';
 
-export type CircleButtonVariant = 'card' | 'fill' | 'heroEye' | 'inkEye';
+export type CircleButtonVariant = 'card' | 'fill' | 'plain';
 
 export interface CircleButtonProps {
   icon: UiIconName;
   iconSize?: number;
   variant?: CircleButtonVariant;
   accessibilityLabel: string;
+  disabled?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -30,6 +36,7 @@ export function CircleButton({
   iconSize = 20,
   variant = 'card',
   accessibilityLabel,
+  disabled = false,
   onPress,
   style,
 }: CircleButtonProps) {
@@ -40,17 +47,12 @@ export function CircleButton({
     transform: [{ scale: scale.value }],
   }));
 
-  const iconColor =
-    variant === 'heroEye'
-      ? '#ffffff'
-      : variant === 'inkEye'
-        ? colors.coral
-        : colors.ink2;
-
   return (
     <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
       hitSlop={layout.hitSlop}
       onPress={onPress}
       onPressIn={() => {
@@ -67,17 +69,17 @@ export function CircleButton({
         styles.base,
         variant === 'card' && [styles.card, shadows.card],
         variant === 'fill' && styles.fill,
-        variant === 'heroEye' && styles.heroEye,
-        variant === 'inkEye' && styles.inkEye,
         animatedStyle,
+        disabled && styles.disabled,
         style,
       ]}>
-      <UiIcon name={icon} size={iconSize} color={iconColor} />
+      <UiIcon name={icon} size={iconSize} color={colors.ink2} />
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
+  disabled: { opacity: 0.4 },
   base: {
     width: layout.circSize,
     height: layout.circSize,
@@ -90,13 +92,5 @@ const styles = StyleSheet.create({
   },
   fill: {
     backgroundColor: colors.fill,
-  },
-  heroEye: {
-    backgroundColor: 'transparent',
-  },
-  inkEye: {
-    backgroundColor: colors.peachBg,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 101, 58, 0.14)',
   },
 });

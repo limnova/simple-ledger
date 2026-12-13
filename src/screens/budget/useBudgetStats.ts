@@ -70,21 +70,24 @@ export function computeBudgetStats({
   const spendBarColor =
     pct >= 1
       ? colors.danger
-      : pct > timePct + 0.1
+      : pct >= 0.75 || pct > timePct + 0.1
         ? colors.warn
         : colors.peach2;
 
   let verdictText = '设置总预算后开始跟踪节奏';
   let verdictColor: string = colors.ink3;
   if (total > 0) {
-    if (pct >= 1) {
-      verdictText = '已超支，先暂停非必要支出';
+    if (remain < 0) {
+      verdictText = '本月已超支';
+      verdictColor = colors.danger;
+    } else if (remain === 0) {
+      verdictText = '本月预算已用完';
       verdictColor = colors.danger;
     } else if (pct > timePct + 0.1) {
-      verdictText = '支出快于时间进度，稍微放慢';
+      verdictText = '本月支出进度偏快';
       verdictColor = colors.warn;
     } else {
-      verdictText = '支出节奏健康，保持';
+      verdictText = '本月支出进度正常';
       verdictColor = colors.ok;
     }
   }

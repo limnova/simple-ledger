@@ -17,11 +17,10 @@ import Animated, {
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { colors, layout, radius, type CategoryMeta } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
-import { fmtMoney } from '../../utils/format';
 import { getCategoriesForType } from '../../utils/ledger';
 import { CircleButton } from '../ui/CircleButton';
 import { UiIcon } from '../icons/UiIcon';
-import { NumText } from '../ui/NumText';
+import { RecordAmountDisplay } from './record/RecordAmountDisplay';
 import { BaseSheet } from './BaseSheet';
 import { AddCategorySheet } from './record/AddCategorySheet';
 import { ManageCategorySheet } from './record/ManageCategorySheet';
@@ -200,27 +199,14 @@ export function RecordSheet() {
         </ScrollView>
 
         {/* 金额显示（含表达式实时结果预览） */}
-        <Animated.View style={[styles.amountDisplay, shakeStyle]}>
-          {form.hasOperator && form.previewCents && form.previewCents > 0 ? (
-            <NumText
-              style={styles.amountPreview}
-              numberOfLines={1}
-              adjustsFontSizeToFit>
-              = ¥{fmtMoney(form.previewCents)}
-            </NumText>
-          ) : null}
-          <View style={styles.amountMainRow}>
-            <NumText style={styles.amountCur}>¥</NumText>
-            <NumText
-              style={[
-                styles.amountVal,
-                form.hasOperator && styles.amountValExpr,
-              ]}
-              adjustsFontSizeToFit
-              numberOfLines={1}>
-              {form.amountStr}
-            </NumText>
-          </View>
+        <Animated.View style={shakeStyle}>
+          <RecordAmountDisplay
+            type={form.type}
+            editing={form.sheet.mode === 'edit'}
+            amountStr={form.amountStr}
+            hasOperator={form.hasOperator}
+            previewCents={form.previewCents}
+          />
         </Animated.View>
 
         {/* 4 行自绘键盘（支持加减运算；输入备注时自动折叠避让系统输入法） */}
@@ -269,7 +255,7 @@ const styles = StyleSheet.create({
   },
   seg: {
     flexDirection: 'row',
-    height: layout.segHeight,
+    minHeight: layout.buttonHeight,
     backgroundColor: colors.fill,
     borderRadius: radius.pill,
     padding: 4,
@@ -277,7 +263,7 @@ const styles = StyleSheet.create({
   segBtn: {
     flexDirection: 'row',
     gap: 4,
-    height: 28,
+    minHeight: layout.circSize,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
     alignItems: 'center',
@@ -301,38 +287,5 @@ const styles = StyleSheet.create({
   },
   segTextIncome: {
     color: colors.income,
-  },
-  amountDisplay: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'flex-end',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  amountPreview: {
-    maxWidth: '40%',
-    fontSize: 16,
-    color: colors.coral,
-  },
-  amountMainRow: {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-  },
-  amountCur: {
-    fontSize: 20,
-    color: colors.ink2,
-  },
-  amountVal: {
-    flexShrink: 1,
-    fontSize: 40,
-    lineHeight: 44,
-    color: colors.ink,
-    letterSpacing: 0.5,
-  },
-  amountValExpr: {
-    fontSize: 32,
   },
 });

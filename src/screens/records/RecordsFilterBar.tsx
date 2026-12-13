@@ -2,12 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
-import { CircleButton } from '../../components/ui/CircleButton';
-import { MoneyText } from '../../components/ui/MoneyText';
-import { NumText } from '../../components/ui/NumText';
 import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
 import { colors, layout, radius, shadows } from '../../theme/tokens';
-import { monthLabel, type YearMonth } from '../../utils/ledger';
 
 const TYPE_CHIPS: Array<{ key: TypeFilter; label: string }> = [
   { key: 'all', label: '全部' },
@@ -16,16 +12,13 @@ const TYPE_CHIPS: Array<{ key: TypeFilter; label: string }> = [
 ];
 
 interface RecordsFilterBarProps {
-  month: YearMonth;
+  inRange: boolean;
+  isCurMonth: boolean;
   sort: SortMode;
   search: string;
   searchScope: SearchScope;
   typeFilter: TypeFilter;
   activeCatName: string | null;
-  matchedCount: number;
-  matchedOut: number;
-  matchedIn: number;
-  onShiftMonth: (delta: number) => void;
   onToggleSort: () => void;
   onChangeSearch: (value: string) => void;
   onChangeSearchScope: (scope: SearchScope) => void;
@@ -34,16 +27,13 @@ interface RecordsFilterBarProps {
 }
 
 export function RecordsFilterBar({
-  month,
+  inRange,
+  isCurMonth,
   sort,
   search,
   searchScope,
   typeFilter,
   activeCatName,
-  matchedCount,
-  matchedOut,
-  matchedIn,
-  onShiftMonth,
   onToggleSort,
   onChangeSearch,
   onChangeSearchScope,
@@ -54,66 +44,21 @@ export function RecordsFilterBar({
 
   return (
     <View style={styles.tools}>
-      <View style={styles.monthRow}>
-        {isGlobal ? (
-          <AppPressable
-            onPress={() => onChangeSearchScope('month')}
-            style={[styles.globalPill, shadows.card]}
-            pressedStyle={styles.pressedSoft}
-          >
-            <Text style={styles.globalPillText}>全部时间 · 按月浏览</Text>
-          </AppPressable>
-        ) : (
-          <>
-            <CircleButton
-              icon="chevron-left"
-              variant="card"
-              accessibilityLabel="上个月"
-              onPress={() => onShiftMonth(-1)}
-            />
-            <NumText
-              style={styles.monthLabel}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {monthLabel(month)}
-            </NumText>
-            <CircleButton
-              icon="chevron-right"
-              variant="card"
-              accessibilityLabel="下个月"
-              onPress={() => onShiftMonth(1)}
-            />
-          </>
-        )}
-
-        <AppPressable
-          onPress={onToggleSort}
-          style={[styles.sortBtn, shadows.card]}
-          pressedStyle={styles.pressedSoft}
-        >
-          <UiIcon name="sort" size={20} color={colors.ink2} />
-          <Text style={styles.sortText}>
-            {sort === 'time' ? '最新' : '金额'}
-          </Text>
-        </AppPressable>
-      </View>
-
       <View style={[styles.searchBox, shadows.card]}>
         <UiIcon name="search" size={20} color={colors.ink2} />
         <TextInput
           value={search}
           onChangeText={onChangeSearch}
-          placeholder={
-            isGlobal ? '跨月搜索全部备注或分类…' : '搜索本月备注或分类…'
-          }
+          placeholder="搜索备注或分类"
+          accessibilityLabel="搜索备注或分类"
           placeholderTextColor={colors.ink3}
           returnKeyType="search"
           style={styles.searchInput}
         />
         {search.length > 0 ? (
           <Pressable
-            hitSlop={8}
+            hitSlop={layout.hitSlop}
+            style={styles.clear}
             onPress={() => onChangeSearch('')}
             accessibilityLabel="清空搜索"
           >
@@ -121,9 +66,11 @@ export function RecordsFilterBar({
           </Pressable>
         ) : null}
         <Pressable
+          hitSlop={layout.hitSlop}
+          accessibilityRole="button"
           onPress={() => onChangeSearchScope(isGlobal ? 'month' : 'all')}
           accessibilityLabel={
-            isGlobal ? '切换为仅搜本月' : '切换为跨月搜索全部'
+            isGlobal ? '切换为按月搜索' : '切换为跨月搜索全部'
           }
           style={[styles.scopeToggle, isGlobal && styles.scopeToggleActive]}
         >
@@ -133,42 +80,16 @@ export function RecordsFilterBar({
               isGlobal && styles.scopeToggleTextActive,
             ]}
           >
-            {isGlobal ? '全部时间' : '仅本月'}
+            {isGlobal
+              ? '全部时间'
+              : inRange
+              ? '所选日期'
+              : isCurMonth
+              ? '仅本月'
+              : '选中月份'}
           </Text>
         </Pressable>
       </View>
-
-      {isGlobal ? (
-        <View style={styles.globalSummary}>
-          <NumText style={styles.globalSummaryText}>
-            共 {matchedCount} 笔
-          </NumText>
-          {matchedOut > 0 ? (
-            <View style={styles.summaryPart}>
-              <Text style={styles.globalSummaryText}> · 支 </Text>
-              <MoneyText
-                cents={matchedOut}
-                prefix="¥"
-                style={styles.summaryOutNum}
-                maskColor={colors.expense}
-                maskDotSize={3.5}
-              />
-            </View>
-          ) : null}
-          {matchedIn > 0 ? (
-            <View style={styles.summaryPart}>
-              <Text style={styles.globalSummaryText}> · 收 </Text>
-              <MoneyText
-                cents={matchedIn}
-                prefix="¥"
-                style={styles.summaryInNum}
-                maskColor={colors.income}
-                maskDotSize={3.5}
-              />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
 
       <View style={styles.chipRow}>
         {TYPE_CHIPS.map(item => {
@@ -194,8 +115,24 @@ export function RecordsFilterBar({
           );
         })}
 
+        <AppPressable
+          accessibilityRole="button"
+          accessibilityLabel={sort === 'time' ? '按金额排序' : '按时间排序'}
+          hitSlop={layout.hitSlop}
+          onPress={onToggleSort}
+          style={[styles.sortBtn, shadows.card]}
+          pressedStyle={styles.pressedSoft}
+        >
+          <UiIcon name="sort" size={20} color={colors.ink2} />
+          <Text style={styles.sortText}>
+            {sort === 'time' ? '最新' : '金额'}
+          </Text>
+        </AppPressable>
         {activeCatName ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="清除分类筛选"
+            hitSlop={layout.hitSlop}
             onPress={onClearCatFilter}
             style={[styles.chip, styles.chipCat, shadows.card]}
           >
@@ -209,35 +146,14 @@ export function RecordsFilterBar({
 }
 
 const styles = StyleSheet.create({
-  tools: {
-    marginHorizontal: 16,
-  },
-  monthRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  monthLabel: {
-    fontSize: 18,
-    color: colors.ink,
-    width: 104,
-    flexShrink: 1,
-    textAlign: 'center',
-  },
-  globalPill: {
-    flexShrink: 1,
-    height: layout.chipHeight,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    backgroundColor: colors.peachBg,
+  clear: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  globalPillText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.coral,
+  tools: {
+    marginHorizontal: 16,
   },
   sortBtn: {
     marginLeft: 'auto',
@@ -246,7 +162,7 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: colors.card,
     borderRadius: radius.pill,
-    height: layout.chipHeight,
+    minHeight: layout.circSize,
     paddingHorizontal: 12,
   },
   sortText: {
@@ -261,7 +177,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: layout.buttonHeight,
+    minHeight: layout.buttonHeight,
     backgroundColor: colors.card,
     borderRadius: radius.ctrl,
     paddingLeft: 12,
@@ -274,7 +190,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   scopeToggle: {
-    height: layout.chipHeight,
+    minHeight: layout.circSize,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.fill,
@@ -292,29 +208,6 @@ const styles = StyleSheet.create({
   scopeToggleTextActive: {
     color: colors.coral,
   },
-  globalSummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    paddingHorizontal: 4,
-    paddingTop: 8,
-  },
-  summaryPart: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  globalSummaryText: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  summaryOutNum: {
-    fontSize: 12,
-    color: colors.expense,
-  },
-  summaryInNum: {
-    fontSize: 12,
-    color: colors.income,
-  },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -322,7 +215,7 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   chip: {
-    height: layout.chipHeight,
+    minHeight: layout.circSize,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
@@ -338,10 +231,9 @@ const styles = StyleSheet.create({
   chipTextActive: {
     color: '#ffffff',
   },
-  chipCat: {
-    gap: 4,
-  },
+  chipCat: { maxWidth: '100%', gap: 4 },
   chipCatText: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '500',
     color: colors.coral,

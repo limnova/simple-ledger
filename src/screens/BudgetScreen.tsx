@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleButton } from '../components/ui/CircleButton';
+import { NumText } from '../components/ui/NumText';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useTodayKey } from '../hooks/useTodayKey';
 import { useLedgerStore } from '../store/useLedgerStore';
@@ -20,11 +21,16 @@ export function BudgetScreen() {
 
   const records = useLedgerStore(s => s.records);
   const budgets = useLedgerStore(s => s.budgets);
-  const privacy = useLedgerStore(s => s.privacy);
   const customCategories = useLedgerStore(s => s.customCategories);
   const openBudgetSheet = useUiStore(s => s.openBudgetSheet);
 
-  const stats = useBudgetStats(records, budgets, customCategories, currentMo, today);
+  const stats = useBudgetStats(
+    records,
+    budgets,
+    customCategories,
+    currentMo,
+    today,
+  );
 
   const handleEditTotal = useCallback(() => {
     openBudgetSheet('total');
@@ -41,17 +47,14 @@ export function BudgetScreen() {
           onPress={() => navigation.goBack()}
         />
         <Text style={styles.headerTitle}>预算</Text>
-        <Text style={styles.headerMonth}>{monthLabel(currentMo)}</Text>
+        <NumText style={styles.headerMonth}>{monthLabel(currentMo)}</NumText>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <BudgetOverviewCard
-          stats={stats}
-          privacy={privacy}
-          onEditTotal={handleEditTotal}
-        />
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <BudgetOverviewCard stats={stats} onEditTotal={handleEditTotal} />
 
         <CategoryBudgetList
           total={stats.total}

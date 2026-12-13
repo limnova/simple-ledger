@@ -10,7 +10,6 @@ const summary = {
   expense: 15000,
   income: 10000,
   ratioPct: 150,
-  onTogglePrivacy: jest.fn(),
 };
 
 describe('monthly balance card', () => {

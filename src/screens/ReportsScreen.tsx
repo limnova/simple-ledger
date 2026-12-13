@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LedgerHeading } from '../components/ui/LedgerHeading';
+import { mondayOfStr } from '../utils/ledger';
 import { LineChart } from '../components/charts/LineChart';
 import { YearBarChart } from '../components/charts/YearBarChart';
 import { Card } from '../components/ui/Card';
@@ -12,7 +14,7 @@ import { PaperBg } from '../components/ui/PaperBg';
 import type { MainTabParamList } from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore, type ReportMode } from '../store/useUiStore';
-import { colors, layout, textStyles } from '../theme/tokens';
+import { categories, colors, layout, textStyles } from '../theme/tokens';
 import type { RecordType } from '../types/ledger';
 import { ReportCategoryCard } from './reports/ReportCategoryCard';
 import { ReportFilterBar } from './reports/ReportFilterBar';
@@ -45,20 +47,29 @@ export function ReportsScreen() {
   const setReportMonth = useUiStore(s => s.setReportMonth);
   const setReportYear = useUiStore(s => s.setReportYear);
   const drillToRecords = useUiStore(s => s.drillToRecords);
+  const openRecordSheet = useUiStore(state => state.openRecordSheet);
   const showToast = useUiStore(s => s.showToast);
 
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
 
-  const { reportData, periodWord, typeWord, cmpWord, today, curMo, curYear } =
-    useReportData({
-      records,
-      mode,
-      type,
-      weekStart,
-      month,
-      year,
-      customCategories,
-    });
+  const {
+    reportData,
+    isCurrent,
+    periodWord,
+    typeWord,
+    cmpWord,
+    today,
+    curMo,
+    curYear,
+  } = useReportData({
+    records,
+    mode,
+    type,
+    weekStart,
+    month,
+    year,
+    customCategories,
+  });
 
   const handleChangeMode = (nextMode: ReportMode) => {
     setReportMode(nextMode);
@@ -104,7 +115,18 @@ export function ReportsScreen() {
       curMo,
       curYear,
     });
-    drillToRecords(type, catKey, targetMo);
+    drillToRecords(
+      type,
+      catKey,
+      targetMo,
+      mode === 'month'
+        ? undefined
+        : {
+            start: reportData.start,
+            end: reportData.end,
+            label: reportData.periodLabel,
+          },
+    );
     navigation.navigate('Records');
   };
 
@@ -119,7 +141,26 @@ export function ReportsScreen() {
           paddingBottom: layout.tabbarHeight + insets.bottom + 32,
         }}
       >
+        <LedgerHeading
+          title="收支报表"
+          actionLabel={
+            isCurrent
+              ? undefined
+              : mode === 'week'
+              ? '回到本周'
+              : mode === 'month'
+              ? '回到本月'
+              : '回到本年'
+          }
+          onAction={() => {
+            if (mode === 'week') setReportWeekStart(mondayOfStr(today));
+            else if (mode === 'month') setReportMonth(curMo);
+            else setReportYear(curYear);
+            setSelectedCat(null);
+          }}
+        />
         <ReportFilterBar
+          isCurrent={isCurrent}
           mode={mode}
           type={type}
           periodLabel={reportData.periodLabel}
@@ -128,77 +169,97 @@ export function ReportsScreen() {
           onShiftPeriod={handleShiftPeriod}
         />
 
-        <ReportStatGrid
-          periodWord={periodWord}
-          typeWord={typeWord}
-          cmpWord={cmpWord}
-          avgWord={reportData.avgWord}
-          type={type}
-          total={reportData.total}
-          avg={reportData.avg}
-          delta={reportData.delta}
-          balance={reportData.balance}
-          privacy={privacy}
-        />
-
-        {/* 趋势图卡片 */}
-        <Card style={styles.sectionCard}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>
-              {periodWord}
-              {typeWord}趋势
-            </Text>
-            {mode === 'year' && reportData.total > 0 ? (
-              <View style={styles.cardSubRow}>
-                <Text style={styles.cardSub}>{reportData.avgWord} </Text>
-                <MoneyText
-                  cents={reportData.avg}
-                  short
-                  prefix="¥"
-                  style={styles.cardSubNum}
-                  maskColor={colors.ink3}
-                  maskDotSize={3.5}
-                />
-              </View>
-            ) : null}
-          </View>
-
-          {reportData.count === 0 ? (
+        {reportData.count === 0 ? (
+          <Card style={styles.sectionCard}>
             <EmptyState
               variant="chart"
               artSize={88}
-              minHeight={184}
+              minHeight={192}
               title={`${periodWord}还没有${typeWord}记录`}
-              subtitle="记账后可查看趋势和分类占比"
+              subtitle={
+                isCurrent
+                  ? '记账后可查看趋势和分类占比'
+                  : '可切换收支类型或查看其他时间段'
+              }
+              actionLabel={isCurrent ? '记一笔' + typeWord : undefined}
+              onAction={
+                isCurrent
+                  ? () =>
+                      openRecordSheet(null, false, {
+                        type,
+                        cat: categories[type][0].key,
+                      })
+                  : undefined
+              }
             />
-          ) : mode === 'year' ? (
-            <YearBarChart
-              monthlyValues={reportData.monthlyValues}
+          </Card>
+        ) : (
+          <>
+            <ReportStatGrid
+              periodWord={periodWord}
+              typeWord={typeWord}
+              cmpWord={cmpWord}
+              avgWord={reportData.avgWord}
               type={type}
+              total={reportData.total}
+              avg={reportData.avg}
+              delta={reportData.delta}
+              balance={reportData.balance}
+              privacy={privacy}
             />
-          ) : (
-            <LineChart
-              values={reportData.trendValues}
-              labels={reportData.trendLabels}
-              color={trendColor}
-              word={typeWord}
-              initialIndex={reportData.trendInitIdx}
-              avg={reportData.avgFloat}
-              idPrefix={`rpt-${mode}-${type}`}
-            />
-          )}
-        </Card>
 
-        <ReportCategoryCard
-          type={type}
-          total={reportData.total}
-          count={reportData.count}
-          donutSlices={reportData.donutSlices}
-          rankRows={reportData.rankRows}
-          selectedCat={selectedCat}
-          onSelectCat={setSelectedCat}
-          onDrillCategory={handleDrillCategory}
-        />
+            {/* 趋势图卡片 */}
+            <Card style={styles.sectionCard}>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardTitle}>
+                  {periodWord}
+                  {typeWord}趋势
+                </Text>
+                {mode === 'year' && reportData.total > 0 ? (
+                  <View style={styles.cardSubRow}>
+                    <Text style={styles.cardSub}>{reportData.avgWord} </Text>
+                    <MoneyText
+                      cents={reportData.avg}
+                      short
+                      prefix="¥"
+                      style={styles.cardSubNum}
+                      maskColor={colors.ink3}
+                      maskDotSize={3.5}
+                    />
+                  </View>
+                ) : null}
+              </View>
+
+              {mode === 'year' ? (
+                <YearBarChart
+                  monthlyValues={reportData.monthlyValues}
+                  type={type}
+                />
+              ) : (
+                <LineChart
+                  values={reportData.trendValues}
+                  labels={reportData.trendLabels}
+                  color={trendColor}
+                  word={typeWord}
+                  initialIndex={reportData.trendInitIdx}
+                  avg={reportData.avgFloat}
+                  idPrefix={`rpt-${mode}-${type}`}
+                />
+              )}
+            </Card>
+
+            <ReportCategoryCard
+              type={type}
+              total={reportData.total}
+              count={reportData.count}
+              donutSlices={reportData.donutSlices}
+              rankRows={reportData.rankRows}
+              selectedCat={selectedCat}
+              onSelectCat={setSelectedCat}
+              onDrillCategory={handleDrillCategory}
+            />
+          </>
+        )}
       </ScrollView>
     </PaperBg>
   );

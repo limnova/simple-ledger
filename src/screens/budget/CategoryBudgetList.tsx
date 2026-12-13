@@ -53,7 +53,6 @@ function CategoryBudgetListImpl({
               maskColor={colors.ink3}
               maskDotSize={3.5}
             />
-            <Text style={styles.cardSub}> · 点击设置</Text>
           </View>
         ) : (
           <Text style={styles.cardSub}>点击设置</Text>
@@ -75,6 +74,7 @@ function CategoryBudgetListImpl({
           return (
             <AppPressable
               key={c.key}
+              accessibilityRole="button"
               onPress={() => onPressCategory(c.key)}
               style={[
                 styles.catRow,
@@ -143,14 +143,16 @@ function CategoryBudgetListImpl({
                   )}
                 </View>
 
-                <View style={styles.catBarTrack}>
-                  <View
-                    style={[
-                      styles.catBarFill,
-                      { width: `${p * 100}%`, backgroundColor: barColor },
-                    ]}
-                  />
-                </View>
+                {b > 0 && (
+                  <View style={styles.catBarTrack}>
+                    <View
+                      style={[
+                        styles.catBarFill,
+                        { width: `${p * 100}%`, backgroundColor: barColor },
+                      ]}
+                    />
+                  </View>
+                )}
               </View>
               <UiIcon name="chevron-right" size={16} color={colors.ink3} />
             </AppPressable>
@@ -223,10 +225,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.ink,
   },
-  catNumRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  catNumRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center' },
   catNumStrong: {
     fontSize: 14,
     color: colors.ink2,

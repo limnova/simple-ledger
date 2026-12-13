@@ -1,23 +1,27 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BudgetRing } from '../../components/charts/BudgetRing';
-import { UiIcon } from '../../components/icons/UiIcon';
+import { CatIcon } from '../../components/icons/CatIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
-import { AmountMask, MoneyText } from '../../components/ui/MoneyText';
+import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
-import { colors, layout, radius } from '../../theme/tokens';
+import {
+  categoryColorPresets,
+  colors,
+  layout,
+  radius,
+  textStyles,
+} from '../../theme/tokens';
 import type { BudgetStats } from './useBudgetStats';
 
 interface BudgetOverviewCardProps {
   stats: BudgetStats;
-  privacy: boolean;
   onEditTotal: () => void;
 }
 
 function BudgetOverviewCardImpl({
   stats,
-  privacy,
   onEditTotal,
 }: BudgetOverviewCardProps) {
   const {
@@ -32,54 +36,63 @@ function BudgetOverviewCardImpl({
     verdictColor,
   } = stats;
 
-  return (
-    <Card style={styles.sectionCard}>
-      <BudgetRing total={total} spent={spent} />
-
-      <View style={styles.metaList}>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>总预算</Text>
-          {total > 0 ? (
-            <MoneyText
-              cents={total}
-              prefix="¥"
-              style={styles.metaVal}
-              maskColor={colors.ink}
-              maskDotSize={4}
-            />
-          ) : (
-            <Text style={styles.metaValText}>未设置</Text>
-          )}
+  const { width, fontScale } = useWindowDimensions();
+  const wide = width / fontScale >= 400;
+  if (!total)
+    return (
+      <Card style={styles.sectionCard}>
+        <View style={styles.setup}>
+          <CatIcon name="wallet" size={44} {...categoryColorPresets[0]} />
+          <View style={styles.body}>
+            <Text style={textStyles.cardTitle}>设置月预算</Text>
+            <Text style={styles.hint}>
+              根据剩余额度和天数，计算每天可用的金额
+            </Text>
+          </View>
         </View>
-
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>已支出</Text>
+        <View style={styles.spent}>
+          <Text style={textStyles.label}>本月已支出</Text>
           <MoneyText
             cents={spent}
             prefix="¥"
-            style={styles.metaVal}
-            maskColor={colors.ink}
-            maskDotSize={4}
+            style={styles.spentValue}
+            maskColor={colors.expense}
+            maskMinHeight={28}
           />
         </View>
-
-        <View style={[styles.metaRow, styles.metaRowLast]}>
-          <Text style={styles.metaLabel}>日均可用</Text>
-          {total <= 0 ? (
-            <Text style={styles.metaValText}>—</Text>
-          ) : remain > 0 ? (
-            <MoneyText
-              cents={Math.floor(remain / daysLeft)}
-              prefix="¥"
-              style={styles.metaVal}
-              maskColor={colors.ink}
-              maskDotSize={4}
-            />
-          ) : privacy ? (
-            <AmountMask color={colors.ink} dotSize={4} />
-          ) : (
-            <NumText style={styles.metaVal}>¥0.00</NumText>
-          )}
+        <AppPressable
+          accessibilityRole="button"
+          onPress={onEditTotal}
+          style={[styles.editTotalBtn, styles.setupBtn]}
+          pressedStyle={styles.pressed}
+        >
+          <Text style={styles.setupBtnText}>设置总预算</Text>
+        </AppPressable>
+      </Card>
+    );
+  const metrics = [
+    { label: '总预算', value: total },
+    { label: '已支出', value: spent },
+    { label: '日均可用', value: Math.floor(Math.max(0, remain) / daysLeft) },
+  ];
+  return (
+    <Card style={styles.sectionCard}>
+      <View style={wide && styles.setup}>
+        <BudgetRing total={total} spent={spent} />
+        <View style={wide && styles.body}>
+          {metrics.map(({ label, value }) => (
+            <View key={label} style={styles.metaRow}>
+              <Text style={styles.metaLabel}>{label}</Text>
+              <MoneyText
+                cents={value}
+                prefix="¥"
+                style={styles.metaVal}
+                maskColor={colors.ink}
+                maskDotSize={4}
+                maskMinHeight={20}
+              />
+            </View>
+          ))}
         </View>
       </View>
 
@@ -117,20 +130,17 @@ function BudgetOverviewCardImpl({
           <NumText style={styles.pacePct}>{Math.round(pct * 100)}%</NumText>
         </View>
 
-        <Text style={[styles.verdict, { color: verdictColor }]}>{verdictText}</Text>
+        <Text style={[styles.verdict, { color: verdictColor }]}>
+          {verdictText}
+        </Text>
       </View>
 
-      {total > 0 && pct >= 1 ? (
-        <View style={styles.alertBanner}>
-          <UiIcon name="alert" size={16} color={colors.danger} />
-          <Text style={styles.alertText}>本月支出已超出总预算，注意控制节奏</Text>
-        </View>
-      ) : null}
-
       <AppPressable
+        accessibilityRole="button"
         onPress={onEditTotal}
         style={styles.editTotalBtn}
-        pressedStyle={styles.editTotalBtnPressed}>
+        pressedStyle={styles.editTotalBtnPressed}
+      >
         <Text style={styles.editTotalBtnText}>调整总预算</Text>
       </AppPressable>
     </Card>
@@ -144,34 +154,37 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
   },
-  metaList: {
-    marginTop: 8,
+  setup: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  body: { flex: 1 },
+  hint: { ...textStyles.label, fontWeight: '400', marginTop: 4 },
+  spent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    gap: 8,
   },
+  spentValue: {
+    fontSize: 24,
+    lineHeight: 28,
+    color: colors.expense,
+    flexShrink: 1,
+  },
+  setupBtn: { backgroundColor: colors.coralDeep },
+  setupBtnText: { ...textStyles.label, color: colors.card },
+  pressed: { opacity: 0.8 },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderStyle: 'dashed',
-    borderBottomColor: colors.line,
+    gap: 8,
   },
-  metaRowLast: {
-    borderBottomWidth: 0,
-  },
-  metaLabel: {
-    fontSize: 14,
-    color: colors.ink2,
-  },
-  metaVal: {
-    fontSize: 14,
-    color: colors.ink,
-  },
-  metaValText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.ink,
-  },
+  metaLabel: textStyles.label,
+  metaVal: { fontSize: 18, lineHeight: 20, color: colors.ink, flexShrink: 1 },
   paceWrap: {
     marginTop: 12,
     paddingTop: 12,
@@ -185,7 +198,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   paceLabel: {
-    width: 60,
     fontSize: 12,
     color: colors.ink2,
   },
@@ -201,7 +213,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   pacePct: {
-    width: 40,
+    minWidth: 40,
     textAlign: 'right',
     fontSize: 12,
     color: colors.ink2,
@@ -211,25 +223,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
   },
-  alertBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.dangerBg,
-    borderRadius: radius.ctrl,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginTop: 12,
-  },
-  alertText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.danger,
-  },
   editTotalBtn: {
     marginTop: 16,
-    height: layout.buttonHeight,
+    minHeight: layout.buttonHeight,
     borderRadius: radius.ctrl,
     backgroundColor: colors.fill,
     alignItems: 'center',

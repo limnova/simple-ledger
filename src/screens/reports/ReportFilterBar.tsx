@@ -32,6 +32,7 @@ const RECORD_TYPES: RecordType[] = ['expense', 'income'];
 interface ReportFilterBarProps {
   mode: ReportMode;
   type: RecordType;
+  isCurrent: boolean;
   periodLabel: string;
   onChangeMode: (mode: ReportMode) => void;
   onChangeType: (type: RecordType) => void;
@@ -41,6 +42,7 @@ interface ReportFilterBarProps {
 export function ReportFilterBar({
   mode,
   type,
+  isCurrent,
   periodLabel,
   onChangeMode,
   onChangeType,
@@ -122,8 +124,8 @@ export function ReportFilterBar({
       </View>
 
       {/* 期间切换 + 支出/收入胶囊 */}
-      <View style={styles.rptBar}>
-        <View style={styles.periodWrap}>
+      <View style={[styles.rptBar, compact && styles.wrapped]}>
+        <View style={[styles.periodWrap, compact && styles.widePeriod]}>
           <CircleButton
             icon="chevron-left"
             variant="card"
@@ -140,6 +142,7 @@ export function ReportFilterBar({
           <CircleButton
             icon="chevron-right"
             variant="card"
+            disabled={isCurrent}
             accessibilityLabel="下一期"
             onPress={() => onShiftPeriod(1)}
           />
@@ -182,7 +185,7 @@ const styles = StyleSheet.create({
   segContainer: {
     marginHorizontal: 16,
     marginTop: 4,
-    height: 48,
+    minHeight: 48,
     padding: 4,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
@@ -196,9 +199,9 @@ const styles = StyleSheet.create({
     left: 4,
     borderRadius: radius.pill,
     overflow: 'hidden',
-    shadowColor: '#e2653a',
+    shadowColor: colors.coral,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.34,
+    shadowOpacity: 0.14,
     shadowRadius: 12,
     elevation: 4,
   },
@@ -208,7 +211,7 @@ const styles = StyleSheet.create({
   },
   segTab: {
     flex: 1,
-    height: 40,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -228,6 +231,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
   },
+  wrapped: { flexDirection: 'column', alignItems: 'stretch' },
+  widePeriod: { flex: 0, justifyContent: 'space-between' },
   periodWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -242,19 +247,19 @@ const styles = StyleSheet.create({
   },
   typePill: {
     flexDirection: 'row',
-    height: layout.segHeight,
+    minHeight: layout.segHeight,
     backgroundColor: colors.card,
     borderRadius: radius.pill,
     padding: 4,
   },
   typePillBtn: {
-    height: 28,
+    minHeight: 28,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  compactBtn: { paddingHorizontal: 8 },
+  compactBtn: { flex: 1 },
   typePillText: {
     fontSize: 14,
     fontWeight: '500',

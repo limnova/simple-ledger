@@ -4,26 +4,40 @@ import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { NumText } from '../../components/ui/NumText';
 import { colors, heatmapLevel, textStyles } from '../../theme/tokens';
-import type { YearMonth } from '../../utils/ledger';
 import type { HeatCellData } from './useMeStats';
 
 interface ActivityHeatmapCardProps {
   heatmapCols: HeatCellData[][];
-  onSelectMonth: (mo: YearMonth) => void;
+  today: string;
+  onSelectDay: (date: string) => void;
 }
 
 function ActivityHeatmapCardImpl({
   heatmapCols,
-  onSelectMonth,
+  today,
+  onSelectDay,
 }: ActivityHeatmapCardProps) {
   return (
     <Card style={styles.sectionCard}>
       <View style={styles.cardHeaderRow}>
         <Text style={styles.cardTitle}>记账日历</Text>
-        <NumText style={styles.cardSub}>近 12 周 · 点按查看流水</NumText>
+        <NumText style={styles.cardSub}>近 12 周 · 点按查看当天流水</NumText>
       </View>
 
       <View style={styles.heatGrid}>
+        <View style={styles.days}>
+          {['一', '', '三', '', '五', '', '日'].map((label, index) => (
+            <View key={index} style={styles.day}>
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={styles.legendText}
+              >
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
         {heatmapCols.map((col, wIdx) => (
           <View key={wIdx} style={styles.heatCol}>
             {col.map(cell => {
@@ -35,12 +49,11 @@ function ActivityHeatmapCardImpl({
                 <AppPressable
                   key={cell.date}
                   accessibilityLabel={`${cell.date} ${cell.count} 笔`}
-                  onPress={() => {
-                    const [y, m] = cell.date.split('-').map(Number);
-                    onSelectMonth({ y, m });
-                  }}
+                  accessibilityRole="button"
+                  onPress={() => onSelectDay(cell.date)}
                   style={[
                     styles.heatCell,
+                    cell.date === today && styles.today,
                     { backgroundColor: colors.heatmap[lv] },
                   ]}
                   pressedStyle={styles.heatCellPressed}
@@ -52,6 +65,9 @@ function ActivityHeatmapCardImpl({
       </View>
 
       <View style={styles.heatLegend}>
+        <NumText style={styles.span}>
+          {heatmapCols[0][0].date.slice(5)} 至 {today.slice(5)}
+        </NumText>
         <Text style={styles.legendText}>少</Text>
         {colors.heatmap.map((bg, i) => (
           <View
@@ -86,6 +102,10 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 12,
   },
+  days: { width: 16, gap: 4 },
+  day: { flex: 1, justifyContent: 'center' },
+  today: { borderWidth: 1, borderColor: colors.coralDeep },
+  span: { ...textStyles.caption, marginRight: 'auto' },
   heatCol: {
     flex: 1,
     gap: 4,

@@ -1,7 +1,12 @@
 import { useMemo } from 'react';
 import { useTodayKey } from '../../hooks/useTodayKey';
 import type { CategoryMeta } from '../../theme/tokens';
-import type { Budgets, CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
+import type {
+  Budgets,
+  CustomCategories,
+  LedgerRecord,
+  RecordType,
+} from '../../types/ledger';
 import {
   addDaysStr,
   catOf,
@@ -28,9 +33,6 @@ export interface HomeTrioStats {
   weekIn: number;
   yearOut: number;
   yearIn: number;
-  sparkToday: number[];
-  sparkWeek: number[];
-  sparkYear: number[];
 }
 
 export interface HomeStats {
@@ -44,6 +46,7 @@ export interface HomeStats {
   ratioPct: number;
   daysLeft: number;
   trio: HomeTrioStats;
+  recent: LedgerRecord[];
   daily: number[];
   dailyLabels: string[];
   dailyAvg: number;
@@ -99,28 +102,12 @@ export function useHomeStats(
     const weekRecs = rangeRecords(records, weekStart, weekEnd);
     const yearRecs = records.filter(r => r.date.startsWith(yearStr));
 
-    const dayOutMap = new Map<string, number>();
-    const monthOutArr = Array.from({ length: 12 }, () => 0);
-    for (let i = 0; i < records.length; i++) {
-      const r = records[i];
-      if (r.type !== 'expense') {
-        continue;
-      }
-      dayOutMap.set(r.date, (dayOutMap.get(r.date) ?? 0) + r.amount);
-      if (r.date.startsWith(yearStr)) {
-        const mi = Number(r.date.slice(5, 7)) - 1;
-        if (mi >= 0 && mi < 12) {
-          monthOutArr[mi] += r.amount;
-        }
-      }
-    }
-
-    const sparkToday = Array.from({ length: 7 }, (_, i) =>
-      dayOutMap.get(addDaysStr(today, i - 6)) ?? 0,
-    );
-    const sparkWeek = Array.from({ length: 7 }, (_, i) =>
-      dayOutMap.get(addDaysStr(weekStart, i)) ?? 0,
-    );
+    const recent = [...mRecs]
+      .sort(
+        (left, right) =>
+          right.date.localeCompare(left.date) || right.ts - left.ts,
+      )
+      .slice(0, 3);
 
     // 本月每日支出
     const daily = Array.from({ length: dim }, () => 0);
@@ -143,6 +130,7 @@ export function useHomeStats(
       bal,
       ratioPct,
       daysLeft,
+      recent,
       trio: {
         todayOut: sumByType(todayRecs, 'expense'),
         todayIn: sumByType(todayRecs, 'income'),
@@ -150,9 +138,6 @@ export function useHomeStats(
         weekIn: sumByType(weekRecs, 'income'),
         yearOut: sumByType(yearRecs, 'expense'),
         yearIn: sumByType(yearRecs, 'income'),
-        sparkToday,
-        sparkWeek,
-        sparkYear: monthOutArr,
       },
       daily,
       dailyLabels,

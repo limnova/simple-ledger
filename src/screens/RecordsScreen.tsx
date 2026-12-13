@@ -5,6 +5,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { LedgerHeading } from '../components/ui/LedgerHeading';
+import { catOf, MASK_TEXT, monthLabel } from '../utils/ledger';
 import { StyleSheet, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,8 +19,7 @@ import { useUiStore } from '../store/useUiStore';
 import { colors, layout, radius, shadows } from '../theme/tokens';
 import type { LedgerRecord } from '../types/ledger';
 import { fmtMoney } from '../utils/format';
-import { catOf, MASK_TEXT } from '../utils/ledger';
-import { DailyReceiptCard } from './records/DailyReceiptCard';
+import { RecordsSummaryCard } from './records/RecordsSummaryCard';
 import { RecordsFilterBar } from './records/RecordsFilterBar';
 import {
   stepRecordsMonth,
@@ -36,10 +37,11 @@ export function RecordsScreen() {
 
   const records = useLedgerStore(s => s.records);
   const privacy = useLedgerStore(s => s.privacy);
-  const customCategories = useLedgerStore(s => s.customCategories);
-  const togglePrivacy = useLedgerStore(s => s.togglePrivacy);
   const deleteRecord = useLedgerStore(s => s.deleteRecord);
   const restoreRecord = useLedgerStore(s => s.restoreRecord);
+  const range = useUiStore(state => state.recordsRange);
+  const customCategories = useLedgerStore(s => s.customCategories);
+  const drillToRecords = useUiStore(state => state.drillToRecords);
 
   const month = useUiStore(s => s.recordsMonth);
   const typeFilter = useUiStore(s => s.recordsTypeFilter);
@@ -77,6 +79,7 @@ export function RecordsScreen() {
 
   const listState = useRecordsList({
     records,
+    range,
     month,
     typeFilter,
     catFilter,
@@ -88,9 +91,6 @@ export function RecordsScreen() {
   const {
     curMo,
     isCurMonth,
-    todayOut,
-    monthOut,
-    monthIn,
     matchedCount,
     matchedOut,
     matchedIn,
@@ -111,12 +111,6 @@ export function RecordsScreen() {
     },
     [curMo.m, curMo.y, month, setRecordsMonth, showToast],
   );
-
-  const handleTogglePrivacy = useCallback(() => {
-    const next = !privacy;
-    togglePrivacy();
-    showToast(next ? '金额已隐藏' : '金额已显示');
-  }, [privacy, showToast, togglePrivacy]);
 
   const handlePressRow = useCallback(
     (rec: LedgerRecord) => openDetailSheet(rec.id),
@@ -173,26 +167,36 @@ export function RecordsScreen() {
   const listHeader = useMemo(
     () => (
       <View style={{ paddingTop: insets.top + 12 }}>
-        <DailyReceiptCard
-          todayOut={todayOut}
-          monthOut={monthOut}
-          monthIn={monthIn}
-          monthNumber={month.m}
-          isCurMonth={isCurMonth}
-          privacy={privacy}
-          onTogglePrivacy={handleTogglePrivacy}
+        <LedgerHeading
+          title="账单流水"
+          actionLabel={
+            range || searchScope === 'all' || !isCurMonth
+              ? '回到本月'
+              : undefined
+          }
+          onAction={() => drillToRecords('all', null, curMo)}
+        />
+        <RecordsSummaryCard
+          label={
+            range?.label ??
+            (searchScope === 'all' ? '全部时间' : monthLabel(month))
+          }
+          expense={matchedOut}
+          income={matchedIn}
+          count={matchedCount}
+          canAdvance={!isCurMonth}
+          onShiftMonth={
+            !range && searchScope === 'month' ? shiftMonth : undefined
+          }
         />
         <RecordsFilterBar
-          month={month}
+          isCurMonth={isCurMonth}
+          inRange={!!range}
           sort={sort}
           search={search}
           searchScope={searchScope}
           typeFilter={typeFilter}
           activeCatName={activeCatMeta ? activeCatMeta.name : null}
-          matchedCount={matchedCount}
-          matchedOut={matchedOut}
-          matchedIn={matchedIn}
-          onShiftMonth={shiftMonth}
           onToggleSort={toggleRecordsSort}
           onChangeSearch={setRecordsSearch}
           onChangeSearchScope={setRecordsSearchScope}
@@ -202,10 +206,26 @@ export function RecordsScreen() {
       </View>
     ),
     [
-      activeCatMeta, handleTogglePrivacy, insets.top, isCurMonth, matchedCount,
-      matchedIn, matchedOut, month, monthIn, monthOut, privacy, search, searchScope,
-      setRecordsCatFilter, setRecordsSearch, setRecordsSearchScope,
-      setRecordsTypeFilter, shiftMonth, sort, todayOut, toggleRecordsSort, typeFilter,
+      activeCatMeta,
+      curMo,
+      drillToRecords,
+      range,
+      insets.top,
+      isCurMonth,
+      matchedCount,
+      matchedIn,
+      matchedOut,
+      month,
+      search,
+      searchScope,
+      setRecordsCatFilter,
+      setRecordsSearch,
+      setRecordsSearchScope,
+      setRecordsTypeFilter,
+      shiftMonth,
+      sort,
+      toggleRecordsSort,
+      typeFilter,
     ],
   );
 
@@ -216,25 +236,46 @@ export function RecordsScreen() {
           variant="ledger"
           artSize={88}
           minHeight={192}
-          title={hasActiveFilter ? '没有找到符合条件的账单' : '这个月还没有账单记录'}
+          title={
+            hasActiveFilter ? '没有找到符合条件的账单' : '这个月还没有账单记录'
+          }
           subtitle={
             hasActiveFilter
               ? '试试切换筛选条件或搜索其他关键词'
-              : '记下第一笔收支，让每一笔都心中有数'
+              : isCurMonth
+              ? '添加一笔收入或支出，按天查看明细'
+              : '可切换月份查看其他账单'
           }
-          actionLabel="记一笔"
+          actionLabel={
+            hasActiveFilter ? '清除筛选' : isCurMonth ? '记一笔' : '回到本月'
+          }
           actionStyle="soft"
-          onAction={() => openRecordSheet()}
+          onAction={() =>
+            hasActiveFilter
+              ? drillToRecords('all', null, month)
+              : isCurMonth
+              ? openRecordSheet()
+              : drillToRecords('all', null, curMo)
+          }
         />
       </View>
     ),
-    [hasActiveFilter, openRecordSheet],
+    [
+      hasActiveFilter,
+      openRecordSheet,
+      drillToRecords,
+      month,
+      isCurMonth,
+      curMo,
+    ],
   );
 
   return (
     <PaperBg style={styles.screen}>
       <FlashList
         ref={listRef}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         data={rows}
         renderItem={renderItem}
         keyExtractor={keyExtractor}

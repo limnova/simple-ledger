@@ -33,7 +33,7 @@ export function BudgetBanner({
         {...categoryColorPresets[over ? 7 : 0]}
       />
       {!totalBudget ? (
-        <Text style={styles.title}>本月预算未设置</Text>
+        <Text style={styles.title}>设置月预算</Text>
       ) : (
         <View style={styles.summary}>
           <View style={styles.item}>
@@ -61,7 +61,7 @@ export function BudgetBanner({
           )}
         </View>
       )}
-      {!totalBudget && <Text style={styles.label}>去设置</Text>}
+      {!totalBudget && <Text style={styles.label}>查看每天可用金额</Text>}
       <UiIcon name="chevron-right" size={16} color={colors.coralDeep} />
     </AppPressable>
   );
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   warning: { backgroundColor: colors.dangerBg },
   title: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.ink },
-  label: { fontSize: 12, color: colors.ink2 },
+  label: { flexShrink: 1, fontSize: 12, color: colors.ink2 },
   summary: { flex: 1, flexDirection: 'row', gap: 8 },
   item: { flex: 1 },
   amount: { fontSize: 18, lineHeight: 20, color: colors.ink },

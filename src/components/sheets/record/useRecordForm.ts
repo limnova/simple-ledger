@@ -109,9 +109,9 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
       return;
     }
     const rec = sheet.editRecord;
-    const nextType: RecordType = rec ? rec.type : 'expense';
+    const nextType = rec?.type ?? sheet.preset?.type ?? 'expense';
     setType(nextType);
-    setCat(rec ? rec.cat : categories[nextType][0].key);
+    setCat(rec?.cat ?? sheet.preset?.cat ?? categories[nextType][0].key);
     setAmountStr(rec ? centsToAmountStr(rec.amount) : '0');
     setDate(sheet.asCopy ? today : rec ? rec.date : today);
     setNote(rec ? rec.note || '' : '');
@@ -200,33 +200,27 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
     const targetDate = date || today;
     const [y, m] = targetDate.split('-').map(Number);
 
-    triggerHaptic('notificationSuccess');
-
-    if (sheet.mode === 'edit' && sheet.editRecord) {
-      updateRecord(sheet.editRecord.id, {
-        type,
-        cat,
-        amount: cents,
-        date: targetDate,
-        note: trimmedNote,
-      });
-      setFlashRecordId(sheet.editRecord.id);
-      setRecordsMonth({ y, m });
-      closeRecordSheet();
-      showToast('已保存修改');
-      return;
-    }
-
-    const created = addRecord({
+    const fields = {
       type,
       cat,
       amount: cents,
       date: targetDate,
       note: trimmedNote,
-    });
-    setFlashRecordId(created.id);
-    setRecordsMonth({ y, m });
-
+    };
+    const editing = sheet.mode === 'edit' ? sheet.editRecord : null;
+    if (editing) updateRecord(editing.id, fields);
+    const saved = editing ?? addRecord(fields);
+    triggerHaptic('notificationSuccess');
+    setFlashRecordId(saved.id);
+    const { recordsRange } = useUiStore.getState();
+    if (!recordsRange || targetDate < recordsRange.start || targetDate > recordsRange.end) {
+      setRecordsMonth({ y, m });
+    }
+    if (editing) {
+      closeRecordSheet();
+      showToast('已保存修改');
+      return;
+    }
     const amtText = privacy ? MASK_TEXT : `¥${fmtMoney(cents)}`;
     if (keepOpen) {
       setAmountStr('0');

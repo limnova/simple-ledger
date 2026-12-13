@@ -30,7 +30,7 @@ const HELP_ITEMS: Array<{ icon: UiIconName; title: string; desc: string }> = [
   {
     icon: 'eye',
     title: '金额隐藏',
-    desc: '点首页或流水页的眼睛图标，所有金额立即打码。',
+    desc: '点首页、流水或报表右上角的眼睛，隐藏或显示金额。',
   },
 ];
 

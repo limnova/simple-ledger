@@ -1,20 +1,23 @@
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
+import { useTodayKey } from '../../hooks/useTodayKey';
 import type { DonutSlice } from '../../components/charts/DonutChart';
 import type { ReportMode } from '../../store/useUiStore';
 import type { CategoryMeta } from '../../theme/tokens';
-import type { CustomCategories, LedgerRecord, RecordType } from '../../types/ledger';
+import type {
+  CustomCategories,
+  LedgerRecord,
+  RecordType,
+} from '../../types/ledger';
 import {
   addDaysStr,
   catOf,
-  currentMonth,
   daysInMonth,
   monthLabel,
   monthRecords,
   rangeRecords,
   rankByCat,
   sumByType,
-  todayStr,
   type YearMonth,
 } from '../../utils/ledger';
 
@@ -56,6 +59,7 @@ export interface UseReportDataParams {
 export interface UseReportDataResult {
   reportData: ReportData;
   periodWord: string;
+  isCurrent: boolean;
   typeWord: string;
   cmpWord: string;
   today: string;
@@ -125,6 +129,11 @@ export function getDrillTargetMonth(params: {
   }
   if (mode === 'week') {
     const endD = dayjs(periodEnd);
+    if (
+      endD.year() > curYear ||
+      (endD.year() === curYear && endD.month() + 1 > curMo.m)
+    )
+      return curMo;
     return { y: endD.year(), m: endD.month() + 1 };
   }
   return {
@@ -152,8 +161,16 @@ function buildDonutSlices(
   }
   const restVal = ranked.slice(5).reduce((acc, [, v]) => acc + v, 0);
   return [
-    ...ranked.slice(0, 5).map(entry => toDonutSlice(type, entry, customCategories)),
-    { key: '__rest', name: '其他', color: '#8a8794', value: restVal, isRest: true },
+    ...ranked
+      .slice(0, 5)
+      .map(entry => toDonutSlice(type, entry, customCategories)),
+    {
+      key: '__rest',
+      name: '其他',
+      color: '#8a8794',
+      value: restVal,
+      isRest: true,
+    },
   ];
 }
 
@@ -165,7 +182,9 @@ function resolvePeriodRange(
 ) {
   if (mode === 'week') {
     const end = addDaysStr(weekStart, 6);
-    const label = `${dayjs(weekStart).format('YYYY.MM.DD')}~${dayjs(end).format('MM.DD')}`;
+    const label = `${dayjs(weekStart).format('YYYY.MM.DD')}~${dayjs(end).format(
+      'MM.DD',
+    )}`;
     return { start: weekStart, end, periodLabel: label };
   }
   if (mode === 'month') {
@@ -177,7 +196,11 @@ function resolvePeriodRange(
       periodLabel: monthLabel(month),
     };
   }
-  return { start: `${year}-01-01`, end: `${year}-12-31`, periodLabel: `${year}年` };
+  return {
+    start: `${year}-01-01`,
+    end: `${year}-12-31`,
+    periodLabel: `${year}年`,
+  };
 }
 
 export function useReportData({
@@ -189,12 +212,16 @@ export function useReportData({
   year,
   customCategories,
 }: UseReportDataParams): UseReportDataResult {
-  const today = todayStr();
-  const curMo = currentMonth();
-  const curYear = new Date().getFullYear();
+  const { today, currentMo: curMo } = useTodayKey();
+  const curYear = curMo.y;
 
   const reportData = useMemo<ReportData>(() => {
-    const { start, end, periodLabel } = resolvePeriodRange(mode, weekStart, month, year);
+    const { start, end, periodLabel } = resolvePeriodRange(
+      mode,
+      weekStart,
+      month,
+      year,
+    );
     const recs = rangeRecords(records, start, end);
     const typed = recs.filter(r => r.type === type);
     const total = typed.reduce((acc, r) => acc + r.amount, 0);
@@ -203,9 +230,16 @@ export function useReportData({
     // 上一期对比
     let prevRecs: LedgerRecord[];
     if (mode === 'week') {
-      prevRecs = rangeRecords(records, addDaysStr(weekStart, -7), addDaysStr(weekStart, -1));
+      prevRecs = rangeRecords(
+        records,
+        addDaysStr(weekStart, -7),
+        addDaysStr(weekStart, -1),
+      );
     } else if (mode === 'month') {
-      const pm = month.m === 1 ? { y: month.y - 1, m: 12 } : { y: month.y, m: month.m - 1 };
+      const pm =
+        month.m === 1
+          ? { y: month.y - 1, m: 12 }
+          : { y: month.y, m: month.m - 1 };
       prevRecs = monthRecords(records, pm);
     } else {
       const py = String(year - 1);
@@ -217,12 +251,15 @@ export function useReportData({
     const avgWord = mode === 'year' ? '月均' : '日均';
     let rawDivisor: number;
     if (mode === 'week') {
-      rawDivisor = today >= start && today <= end ? dayjs(today).diff(dayjs(start), 'day') + 1 : 7;
+      rawDivisor =
+        today >= start && today <= end
+          ? dayjs(today).diff(dayjs(start), 'day') + 1
+          : 7;
     } else if (mode === 'month') {
       const isCur = month.y === curMo.y && month.m === curMo.m;
-      rawDivisor = isCur ? new Date().getDate() : daysInMonth(month);
+      rawDivisor = isCur ? dayjs(today).date() : daysInMonth(month);
     } else {
-      rawDivisor = year === curYear ? new Date().getMonth() + 1 : 12;
+      rawDivisor = year === curYear ? curMo.m : 12;
     }
     const divisor = Math.max(rawDivisor, 1);
 
@@ -283,13 +320,28 @@ export function useReportData({
       donutSlices,
       rankRows,
     };
-  }, [curMo.m, curMo.y, curYear, customCategories, mode, month, records, today, type, weekStart, year]);
+  }, [
+    curMo.m,
+    curMo.y,
+    curYear,
+    customCategories,
+    mode,
+    month,
+    records,
+    today,
+    type,
+    weekStart,
+    year,
+  ]);
 
+  const isCurrent = today >= reportData.start && today <= reportData.end;
+  const unit = mode === 'week' ? '周' : mode === 'month' ? '月' : '年';
   return {
     reportData,
-    periodWord: mode === 'week' ? '本周' : mode === 'month' ? '本月' : '本年',
+    isCurrent,
+    periodWord: (isCurrent ? '本' : '该') + unit,
     typeWord: type === 'expense' ? '支出' : '收入',
-    cmpWord: mode === 'week' ? '上周' : mode === 'month' ? '上月' : '上年',
+    cmpWord: (isCurrent ? '上' : '前一') + unit,
     today,
     curMo,
     curYear,

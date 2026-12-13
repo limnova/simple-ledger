@@ -6,6 +6,11 @@ export type TypeFilter = 'all' | RecordType;
 export type SortMode = 'time' | 'amount';
 export type ReportMode = 'week' | 'month' | 'year';
 export type SearchScope = 'month' | 'all';
+export interface RecordsRange {
+  start: string;
+  end: string;
+  label: string;
+}
 
 export interface ToastState {
   id: number;
@@ -22,16 +27,20 @@ export interface ConfirmState {
   onConfirm: () => void;
 }
 
+export type RecordPreset = Pick<LedgerRecord, 'type' | 'cat'>;
+
 export interface RecordSheetState {
   open: boolean;
   mode: 'add' | 'edit';
   editRecord: LedgerRecord | null;
   asCopy: boolean;
+  preset?: RecordPreset;
 }
 
 interface UiState {
   // 流水页筛选状态
   recordsMonth: YearMonth;
+  recordsRange: RecordsRange | null;
   recordsTypeFilter: TypeFilter;
   recordsCatFilter: string | null;
   recordsSearch: string;
@@ -63,7 +72,12 @@ interface UiState {
   setRecordsSearch: (q: string) => void;
   setRecordsSearchScope: (scope: SearchScope) => void;
   toggleRecordsSort: () => void;
-  drillToRecords: (type: TypeFilter, cat: string | null, mo: YearMonth) => void;
+  drillToRecords: (
+    type: TypeFilter,
+    cat: string | null,
+    mo: YearMonth,
+    range?: RecordsRange,
+  ) => void;
   setFlashRecordId: (id: string | null) => void;
 
   setReportMode: (mode: ReportMode) => void;
@@ -72,7 +86,11 @@ interface UiState {
   setReportMonth: (mo: YearMonth) => void;
   setReportYear: (year: number) => void;
 
-  openRecordSheet: (editRecord?: LedgerRecord | null, asCopy?: boolean) => void;
+  openRecordSheet: (
+    editRecord?: LedgerRecord | null,
+    asCopy?: boolean,
+    preset?: RecordPreset,
+  ) => void;
   closeRecordSheet: () => void;
   openDetailSheet: (id: string) => void;
   closeDetailSheet: () => void;
@@ -87,7 +105,10 @@ interface UiState {
   showConfirm: (confirm: ConfirmState) => void;
   hideConfirm: () => void;
 
-  showToast: (text: string, options?: { onUndo?: () => void; undoLabel?: string; duration?: number }) => void;
+  showToast: (
+    text: string,
+    options?: { onUndo?: () => void; undoLabel?: string; duration?: number },
+  ) => void;
   hideToast: () => void;
 }
 
@@ -95,6 +116,7 @@ let toastSeq = 0;
 
 export const useUiStore = create<UiState>()(set => ({
   recordsMonth: currentMonth(),
+  recordsRange: null,
   recordsTypeFilter: 'all',
   recordsCatFilter: null,
   recordsSearch: '',
@@ -117,22 +139,26 @@ export const useUiStore = create<UiState>()(set => ({
   confirmDialog: null,
   toast: null,
 
-  setRecordsMonth: mo => set({ recordsMonth: mo }),
+  setRecordsMonth: mo => set({ recordsMonth: mo, recordsRange: null }),
   setRecordsTypeFilter: type =>
     set(state => ({
       recordsTypeFilter: type,
-      recordsCatFilter: type === 'all' ? null : state.recordsCatFilter,
+      recordsCatFilter:
+        type === state.recordsTypeFilter ? state.recordsCatFilter : null,
     })),
   setRecordsCatFilter: cat => set({ recordsCatFilter: cat }),
   setRecordsSearch: q => set({ recordsSearch: q }),
-  setRecordsSearchScope: scope => set({ recordsSearchScope: scope }),
+  setRecordsSearchScope: scope =>
+    set({ recordsSearchScope: scope, recordsRange: null }),
   toggleRecordsSort: () =>
     set(state => ({
       recordsSort: state.recordsSort === 'time' ? 'amount' : 'time',
     })),
-  drillToRecords: (type, cat, mo) =>
+  drillToRecords: (type, cat, mo, range) =>
     set(state => ({
       recordsMonth: { ...mo },
+      recordsRange: range ?? null,
+      recordsSort: 'time',
       recordsTypeFilter: type,
       recordsCatFilter: cat,
       recordsSearch: '',
@@ -147,7 +173,7 @@ export const useUiStore = create<UiState>()(set => ({
   setReportMonth: mo => set({ reportMonth: mo }),
   setReportYear: year => set({ reportYear: year }),
 
-  openRecordSheet: (editRecord = null, asCopy = false) =>
+  openRecordSheet: (editRecord = null, asCopy = false, preset) =>
     set({
       detailRecordId: null,
       budgetSheetTarget: null,
@@ -155,6 +181,7 @@ export const useUiStore = create<UiState>()(set => ({
       backupSheetOpen: false,
       recordSheet: {
         open: true,
+        preset,
         mode: editRecord && !asCopy ? 'edit' : 'add',
         editRecord: editRecord ?? null,
         asCopy,
@@ -167,7 +194,12 @@ export const useUiStore = create<UiState>()(set => ({
 
   openDetailSheet: id =>
     set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      recordSheet: {
+        open: false,
+        mode: 'add',
+        editRecord: null,
+        asCopy: false,
+      },
       budgetSheetTarget: null,
       helpSheetOpen: false,
       backupSheetOpen: false,
@@ -177,7 +209,12 @@ export const useUiStore = create<UiState>()(set => ({
 
   openBudgetSheet: target =>
     set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      recordSheet: {
+        open: false,
+        mode: 'add',
+        editRecord: null,
+        asCopy: false,
+      },
       detailRecordId: null,
       helpSheetOpen: false,
       backupSheetOpen: false,
@@ -187,7 +224,12 @@ export const useUiStore = create<UiState>()(set => ({
 
   openHelpSheet: () =>
     set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      recordSheet: {
+        open: false,
+        mode: 'add',
+        editRecord: null,
+        asCopy: false,
+      },
       detailRecordId: null,
       budgetSheetTarget: null,
       backupSheetOpen: false,
@@ -197,7 +239,12 @@ export const useUiStore = create<UiState>()(set => ({
 
   openBackupSheet: () =>
     set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      recordSheet: {
+        open: false,
+        mode: 'add',
+        editRecord: null,
+        asCopy: false,
+      },
       detailRecordId: null,
       budgetSheetTarget: null,
       helpSheetOpen: false,
@@ -207,7 +254,12 @@ export const useUiStore = create<UiState>()(set => ({
 
   closeAllSheets: () =>
     set({
-      recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+      recordSheet: {
+        open: false,
+        mode: 'add',
+        editRecord: null,
+        asCopy: false,
+      },
       detailRecordId: null,
       budgetSheetTarget: null,
       helpSheetOpen: false,

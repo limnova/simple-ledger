@@ -1,11 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { NumText } from '../ui/NumText';
 import LinearGradient from 'react-native-linear-gradient';
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
 import { colors, layout, radius } from '../../theme/tokens';
 import { fmtMoney } from '../../utils/format';
-import { catOf, dayLabel, MASK_TEXT } from '../../utils/ledger';
+import { catOf, MASK_TEXT } from '../../utils/ledger';
 import { CatIcon } from '../icons/CatIcon';
 import { AppPressable } from '../ui/AppPressable';
 import { CircleButton } from '../ui/CircleButton';
@@ -56,7 +57,7 @@ export function DetailSheet() {
   return (
     <BaseSheet visible={!!record} onClose={closeDetailSheet}>
       {record && cat ? (
-        <View>
+        <ScrollView>
           <View style={styles.head}>
             <CatIcon name={cat.icon} color={cat.color} fill={cat.fill} size={44} />
             <Text style={styles.catName}>{cat.name}</Text>
@@ -87,7 +88,7 @@ export function DetailSheet() {
             </View>
             <View style={styles.row}>
               <Text style={styles.rowLabel}>日期</Text>
-              <Text style={styles.rowVal}>{dayLabel(record.date)}</Text>
+              <NumText style={styles.rowVal}>{record.date}</NumText>
             </View>
             <View style={[styles.row, styles.rowLast]}>
               <Text style={styles.rowLabel}>备注</Text>
@@ -123,7 +124,7 @@ export function DetailSheet() {
               </LinearGradient>
             </AppPressable>
           </View>
-        </View>
+        </ScrollView>
       ) : null}
     </BaseSheet>
   );
@@ -139,6 +140,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   catName: {
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
     color: colors.ink,

@@ -3,6 +3,7 @@ import { computeBudgetStats } from '../src/screens/budget/useBudgetStats';
 import { computeMeStats } from '../src/screens/me/useMeStats';
 import { computeRecordsList } from '../src/screens/records/useRecordsList';
 import { emptyCustomCategories } from '../src/store/useLedgerStore';
+import { useUiStore } from '../src/store/useUiStore';
 import type { LedgerRecord } from '../src/types/ledger';
 
 const RECORDS: LedgerRecord[] = [
@@ -45,6 +46,84 @@ const RECORDS: LedgerRecord[] = [
 ];
 
 describe('stats and search helpers', () => {
+  test('keeps the exact dates of a report or calendar drill-down', () => {
+    const options = {
+      records: [...RECORDS, { ...RECORDS[0], id: '5', date: '2026-11-30' }],
+      month: { y: 2026, m: 12 },
+      curMo: { y: 2026, m: 12 },
+      today: '2026-12-07',
+      typeFilter: 'all',
+      catFilter: null,
+      search: '',
+      searchScope: 'month',
+      sort: 'time',
+    } as const;
+    const week = computeRecordsList({
+      ...options,
+      range: { start: '2026-11-30', end: '2026-12-06', label: '跨月周报' },
+    });
+    expect(week).toMatchObject({
+      matchedCount: 2,
+      matchedOut: 2500,
+      matchedIn: 100000,
+    });
+    const day = computeRecordsList({
+      ...options,
+      range: { start: '2026-12-01', end: '2026-12-01', label: '2026-12-01' },
+    });
+    expect(day).toMatchObject({
+      matchedCount: 1,
+      matchedOut: 0,
+      matchedIn: 100000,
+    });
+  });
+
+  test('clears incompatible categories and restores month navigation', () => {
+    const ui = useUiStore.getState();
+    ui.drillToRecords(
+      'expense',
+      'food',
+      { y: 2026, m: 12 },
+      {
+        start: '2026-01-01',
+        end: '2026-12-31',
+        label: '2026年',
+      },
+    );
+    ui.setRecordsTypeFilter('expense');
+    expect(useUiStore.getState().recordsCatFilter).toBe('food');
+    ui.setRecordsTypeFilter('income');
+    expect(useUiStore.getState().recordsCatFilter).toBeNull();
+    ui.setRecordsSearchScope('all');
+    expect(useUiStore.getState().recordsRange).toBeNull();
+    ui.drillToRecords('all', null, ui.recordsMonth);
+    expect(useUiStore.getState().recordsSearchScope).toBe('month');
+  });
+
+  test('opens the suggested category only once', () => {
+    const ui = useUiStore.getState();
+    const preset = { type: 'income', cat: 'salary' } as const;
+    ui.openRecordSheet(null, false, preset);
+    expect(useUiStore.getState().recordSheet.preset).toEqual(preset);
+    ui.closeRecordSheet();
+    ui.openRecordSheet();
+    expect(useUiStore.getState().recordSheet.preset).toBeUndefined();
+    ui.closeRecordSheet();
+  });
+
+  test('distinguishes a fully spent budget from overspending', () => {
+    const stats = computeBudgetStats({
+      records: RECORDS,
+      budgets: { total: 2500, cats: {} },
+      customCategories: emptyCustomCategories(),
+      curMo: { y: 2026, m: 12 },
+      todayDayOfMonth: 7,
+    });
+    expect(stats.verdictText).toContain('已用完');
+    expect(stats.remain).toBe(0);
+    expect(stats.verdictText).not.toContain('超支');
+  });
+
   test('ranks note suggestions by frequency then recency and filters by query', () => {
     const all = buildNoteSuggestions(RECORDS, 'expense', 'food', '');
     expect(all[0]).toBe('瑞幸拿铁');
@@ -85,9 +164,10 @@ describe('stats and search helpers', () => {
     const crossYearHeader = global.rows.find(
       r => r.kind === 'header' && r.key === 'h-2025-10-03',
     );
-    expect(crossYearHeader?.kind === 'header' && crossYearHeader.title.startsWith('2025年')).toBe(
-      true,
-    );
+    expect(
+      crossYearHeader?.kind === 'header' &&
+        crossYearHeader.title.startsWith('2025年'),
+    ).toBe(true);
   });
 
   test('computes budget pace verdict and category allocation', () => {

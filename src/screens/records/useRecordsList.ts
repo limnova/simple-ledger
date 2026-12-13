@@ -1,12 +1,18 @@
 import { useMemo } from 'react';
 import { useTodayKey } from '../../hooks/useTodayKey';
-import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
+import type {
+  RecordsRange,
+  SearchScope,
+  SortMode,
+  TypeFilter,
+} from '../../store/useUiStore';
 import type { CategoryMeta } from '../../theme/tokens';
 import type { CustomCategories, LedgerRecord } from '../../types/ledger';
 import {
   catOf,
   dayLabel,
   monthRecords,
+  rangeRecords,
   sumByType,
   type YearMonth,
 } from '../../utils/ledger';
@@ -61,6 +67,7 @@ export interface ComputeRecordsListParams {
   catFilter: string | null;
   search: string;
   searchScope: SearchScope;
+  range?: RecordsRange | null;
   sort: SortMode;
   customCategories?: CustomCategories;
 }
@@ -69,9 +76,6 @@ export interface UseRecordsListResult {
   curMo: YearMonth;
   isCurMonth: boolean;
   isGlobalScope: boolean;
-  todayOut: number;
-  monthOut: number;
-  monthIn: number;
   matchedCount: number;
   matchedOut: number;
   matchedIn: number;
@@ -160,26 +164,22 @@ export function computeRecordsList({
   records,
   month,
   curMo,
-  today,
   typeFilter,
   catFilter,
   search,
   searchScope,
+  range,
   sort,
   customCategories,
 }: ComputeRecordsListParams): UseRecordsListResult {
   const isCurMonth = month.y === curMo.y && month.m === curMo.m;
   const isGlobalScope = searchScope === 'all';
 
-  const todayOut = sumByType(
-    records.filter(r => r.date === today),
-    'expense',
-  );
-  const mAll = monthRecords(records, month);
-  const monthOut = sumByType(mAll, 'expense');
-  const monthIn = sumByType(mAll, 'income');
-
-  let filtered: readonly LedgerRecord[] = isGlobalScope ? records : mAll;
+  let filtered: readonly LedgerRecord[] = isGlobalScope
+    ? records
+    : range
+    ? rangeRecords(records, range.start, range.end)
+    : monthRecords(records, month);
   if (typeFilter !== 'all') {
     filtered = filtered.filter(r => r.type === typeFilter);
   }
@@ -214,19 +214,17 @@ export function computeRecordsList({
     search.trim().length > 0 ||
     catFilter !== null ||
     typeFilter !== 'all' ||
-    isGlobalScope;
+    isGlobalScope ||
+    !!range;
 
   return {
     curMo,
     isCurMonth,
     isGlobalScope,
-    todayOut,
-    monthOut,
-    monthIn,
     matchedCount: sorted.length,
     matchedOut,
     matchedIn,
-    rows: buildFlatRows(sorted, sort, curMo.y, isGlobalScope),
+    rows: buildFlatRows(sorted, sort, curMo.y, isGlobalScope || !!range),
     activeCatMeta,
     hasActiveFilter,
   };
@@ -239,6 +237,7 @@ interface UseRecordsListParams {
   catFilter: string | null;
   search: string;
   searchScope: SearchScope;
+  range?: RecordsRange | null;
   sort: SortMode;
   customCategories?: CustomCategories;
 }
@@ -250,6 +249,7 @@ export function useRecordsList({
   catFilter,
   search,
   searchScope,
+  range,
   sort,
   customCategories,
 }: UseRecordsListParams): UseRecordsListResult {
@@ -266,6 +266,7 @@ export function useRecordsList({
         catFilter,
         search,
         searchScope,
+        range,
         sort,
         customCategories,
       }),
@@ -277,6 +278,7 @@ export function useRecordsList({
       records,
       search,
       searchScope,
+      range,
       sort,
       today,
       typeFilter,
