@@ -82,6 +82,7 @@ export function HomeScreen() {
           }
         />
         <HomeHeroCard
+          month={curMo.m}
           balance={stats.bal}
           income={stats.inc}
           expense={stats.out}

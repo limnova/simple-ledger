@@ -80,7 +80,7 @@ export function useHomeStats(
   budgets: Budgets,
   customCategories?: CustomCategories,
 ): HomeStats {
-  const { today, currentMo: curMo } = useTodayKey();
+  const { today, currentMo: curMo } = useTodayKey({ refreshAtMidnight: true });
   const nowYear = curMo.y;
   const yearStr = String(nowYear);
   const todayDayOfMonth = Number(today.slice(8, 10)) || 1;

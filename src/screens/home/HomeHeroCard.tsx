@@ -12,10 +12,10 @@ import {
   typography,
 } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
-
-const cover = require('../../assets/images/ledger-cover.jpg');
+import { getMonthlyCover } from './monthlyCovers';
 
 interface HomeHeroCardProps {
+  month: number;
   balance: number;
   income: number;
   expense: number;
@@ -48,6 +48,7 @@ function FlowAmount({ type, cents }: { type: RecordType; cents: number }) {
 }
 
 export function HomeHeroCard({
+  month,
   balance,
   income,
   expense,
@@ -57,7 +58,12 @@ export function HomeHeroCard({
   return (
     <View style={styles.cover}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Image source={cover} resizeMode="cover" style={styles.image} />
+        <Image
+          source={getMonthlyCover(month)}
+          resizeMode="cover"
+          style={styles.image}
+          accessible={false}
+        />
         <LinearGradient
           colors={[`${colors.ink}99`, `${colors.ink}66`, `${colors.ink}00`]}
           locations={[0, 0.36, 0.7]}

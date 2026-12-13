@@ -1,39 +1,52 @@
 import { useEffect, useState } from 'react';
+import dayjs from 'dayjs';
 import { AppState, type AppStateStatus } from 'react-native';
-import { currentMonth, todayStr, type YearMonth } from '../utils/ledger';
+import type { YearMonth } from '../utils/ledger';
 
 export interface TodaySnapshot {
   today: string;
   currentMo: YearMonth;
 }
 
-function createSnapshot(): TodaySnapshot {
+function createSnapshot(now = dayjs()): TodaySnapshot {
   return {
-    today: todayStr(),
-    currentMo: currentMonth(),
+    today: now.format('YYYY-MM-DD'),
+    currentMo: { y: now.year(), m: now.month() + 1 },
   };
 }
 
 /**
- * 监听 App 前台恢复事件，确保跨午夜后日期与当前月份自动刷新。
+ * 回到前台时同步本地日期。首页还需要在前台跨午夜时更新。
  */
-export function useTodayKey(): TodaySnapshot {
+export function useTodayKey({ refreshAtMidnight = false } = {}): TodaySnapshot {
   const [snapshot, setSnapshot] = useState<TodaySnapshot>(createSnapshot);
 
   useEffect(() => {
-    const handleStateChange = (nextState: AppStateStatus) => {
-      if (nextState !== 'active') {
-        return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const refresh = () => {
+      clearTimeout(timer);
+      const now = dayjs();
+      const next = createSnapshot(now);
+      setSnapshot(prev => (prev.today === next.today ? prev : next));
+      if (refreshAtMidnight) {
+        const midnight = now.add(1, 'day').startOf('day');
+        timer = setTimeout(refresh, midnight.diff(now));
       }
-      const nextToday = todayStr();
-      setSnapshot(prev => (prev.today === nextToday ? prev : createSnapshot()));
     };
 
+    const handleStateChange = (nextState: AppStateStatus) => {
+      if (nextState === 'active') refresh();
+      else clearTimeout(timer);
+    };
+
+    if (refreshAtMidnight) refresh();
     const subscription = AppState.addEventListener('change', handleStateChange);
     return () => {
+      clearTimeout(timer);
       subscription.remove();
     };
-  }, []);
+  }, [refreshAtMidnight]);
 
   return snapshot;
 }

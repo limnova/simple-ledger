@@ -6,6 +6,7 @@ import { HomeHeroCard } from '../src/screens/home/HomeHeroCard';
 import { useLedgerStore } from '../src/store/useLedgerStore';
 
 const summary = {
+  month: 12,
   balance: -5000,
   expense: 15000,
   income: 10000,
