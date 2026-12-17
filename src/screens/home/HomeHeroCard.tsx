@@ -2,8 +2,10 @@ import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { UiIcon } from '../../components/icons/UiIcon';
+import { PEACH_GRADIENT_COLORS } from '../../components/ui/GradientButton';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
+import { useLedgerStore } from '../../store/useLedgerStore';
 import {
   colors,
   layout,
@@ -12,7 +14,15 @@ import {
   typography,
 } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
+import { SHORT_THRESHOLD_CENTS } from '../../utils/format';
 import { getMonthlyCover } from './monthlyCovers';
+
+const SCRIM_COLORS = [`${colors.ink}99`, `${colors.ink}66`, `${colors.ink}00`];
+const SCRIM_LOCATIONS = [0, 0.36, 0.7];
+const SCRIM_START = { x: 0, y: 0 };
+const SCRIM_END = { x: 1, y: 0.3 };
+const RATIO_START = { x: 0, y: 0 };
+const RATIO_END = { x: 1, y: 0 };
 
 interface HomeHeroCardProps {
   month: number;
@@ -20,7 +30,8 @@ interface HomeHeroCardProps {
   income: number;
   expense: number;
   ratioPct: number;
-  privacy: boolean;
+  /** 可选隐私覆盖（默认自动订阅 store，避免 HomeScreen 根组件订阅 privacy） */
+  privacy?: boolean;
 }
 
 function FlowAmount({ type, cents }: { type: RecordType; cents: number }) {
@@ -35,7 +46,7 @@ function FlowAmount({ type, cents }: { type: RecordType; cents: number }) {
       <Text style={styles.flowLabel}>{isExpense ? '支出' : '收入'}</Text>
       <MoneyText
         cents={cents}
-        short={cents >= 1000000}
+        short={cents >= SHORT_THRESHOLD_CENTS}
         animated
         style={styles.flowAmount}
         maskVariant="light"
@@ -47,7 +58,40 @@ function FlowAmount({ type, cents }: { type: RecordType; cents: number }) {
   );
 }
 
-export function HomeHeroCard({
+/** 仅在消费占比条这一叶节点订阅 privacy，避免切换隐私模式重渲染整个首页与趋势图 */
+const HeroRatioBar = React.memo(function HeroRatioBarInner({
+  ratioPct,
+  privacyOverride,
+}: {
+  ratioPct: number;
+  privacyOverride?: boolean;
+}) {
+  const storePrivacy = useLedgerStore(s => s.privacy);
+  const hidden = privacyOverride ?? storePrivacy;
+
+  return (
+    <View style={styles.ratio}>
+      {!hidden ? (
+        <>
+          <View style={styles.track}>
+            <LinearGradient
+              colors={PEACH_GRADIENT_COLORS}
+              start={RATIO_START}
+              end={RATIO_END}
+              style={[styles.fill, { width: `${Math.min(ratioPct, 100)}%` }]}
+            />
+          </View>
+          <Text style={styles.ratioLabel}>
+            支出占收入{' '}
+            <NumText style={styles.ratioLabel}>{Math.round(ratioPct)}%</NumText>
+          </Text>
+        </>
+      ) : null}
+    </View>
+  );
+});
+
+function HomeHeroCardInner({
   month,
   balance,
   income,
@@ -65,10 +109,10 @@ export function HomeHeroCard({
           accessible={false}
         />
         <LinearGradient
-          colors={[`${colors.ink}99`, `${colors.ink}66`, `${colors.ink}00`]}
-          locations={[0, 0.36, 0.7]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0.3 }}
+          colors={SCRIM_COLORS}
+          locations={SCRIM_LOCATIONS}
+          start={SCRIM_START}
+          end={SCRIM_END}
           style={StyleSheet.absoluteFill}
         />
       </View>
@@ -86,35 +130,16 @@ export function HomeHeroCard({
           <FlowAmount type="expense" cents={expense} />
           <FlowAmount type="income" cents={income} />
         </View>
-        {income > 0 && (
-          <View style={styles.ratio}>
-            {!privacy ? (
-              <>
-                <View style={styles.track}>
-                  <LinearGradient
-                    colors={[colors.peach1, colors.peach2]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[
-                      styles.fill,
-                      { width: `${Math.min(ratioPct, 100)}%` },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.ratioLabel}>
-                  支出占收入{' '}
-                  <NumText style={styles.ratioLabel}>
-                    {Math.round(ratioPct)}%
-                  </NumText>
-                </Text>
-              </>
-            ) : null}
-          </View>
-        )}
+        {income > 0 ? (
+          <HeroRatioBar ratioPct={ratioPct} privacyOverride={privacy} />
+        ) : null}
       </View>
     </View>
   );
 }
+
+export const HomeHeroCard = React.memo(HomeHeroCardInner);
+HomeHeroCard.displayName = 'HomeHeroCard';
 
 const styles = StyleSheet.create({
   cover: {

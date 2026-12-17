@@ -1,45 +1,50 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CategoryBadge } from '../../components/icons/CategoryBadge';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { useUiStore } from '../../store/useUiStore';
-import { textStyles, colors } from '../../theme/tokens';
+import { colors, iconPalettes, textStyles } from '../../theme/tokens';
 
 interface MenuProps {
   onBudget: () => void;
   onExport: () => void;
 }
 
-export function LedgerMenu({ onBudget, onExport }: MenuProps) {
+function LedgerMenuInner({ onBudget, onExport }: MenuProps) {
   const openHelpSheet = useUiStore(state => state.openHelpSheet);
   const openBackupSheet = useUiStore(state => state.openBackupSheet);
   const showToast = useUiStore(state => state.showToast);
+
+  const handleAbout = useCallback(() => {
+    showToast('简账 v1.0 · 数据仅保存在本机', { duration: 3600 });
+  }, [showToast]);
+
   return (
     <>
       <Text style={styles.groupTitle}>账本管理</Text>
       <Card style={styles.menuCard}>
         <MenuItem
           icon="target"
-          iconColor="#4a7de0"
-          iconFill="#cfe0ff"
+          iconColor={iconPalettes.blue.color}
+          iconFill={iconPalettes.blue.fill}
           title="预算设置"
           subtitle="总预算与分类预算"
           onPress={onBudget}
         />
         <MenuItem
           icon="backup"
-          iconColor="#8d5ae0"
-          iconFill="#e2d1fb"
+          iconColor={iconPalettes.purple.color}
+          iconFill={iconPalettes.purple.fill}
           title="备份与恢复"
           subtitle="保存账本或从本地文件恢复"
           onPress={openBackupSheet}
         />
         <MenuItem
           icon="export"
-          iconColor="#3fa45b"
-          iconFill="#cdefd1"
+          iconColor={iconPalettes.mint.color}
+          iconFill={iconPalettes.mint.fill}
           title="导出账单 CSV"
           subtitle="可用 Excel / WPS 打开"
           isLast
@@ -50,29 +55,28 @@ export function LedgerMenu({ onBudget, onExport }: MenuProps) {
       <Card style={styles.menuCard}>
         <MenuItem
           icon="manual"
-          iconColor="#2aa79b"
-          iconFill="#c6ece5"
+          iconColor={iconPalettes.teal.color}
+          iconFill={iconPalettes.teal.fill}
           title="功能手册"
           subtitle="记账、管理流水与隐藏金额"
           onPress={openHelpSheet}
         />
         <MenuItem
           icon="medal"
-          iconColor="#e9932f"
-          iconFill="#ffe0c2"
+          iconColor={iconPalettes.amber.color}
+          iconFill={iconPalettes.amber.fill}
           title="关于简账"
           subtitle="版本与本地存储说明"
           isLast
-          onPress={() =>
-            showToast('简账 v1.0 · 数据仅保存在本机', {
-              duration: 3600,
-            })
-          }
+          onPress={handleAbout}
         />
       </Card>
     </>
   );
 }
+
+export const LedgerMenu = React.memo(LedgerMenuInner);
+LedgerMenu.displayName = 'LedgerMenu';
 
 interface MenuItemProps {
   icon: string;

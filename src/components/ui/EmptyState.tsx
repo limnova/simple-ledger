@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { colors, layout, radius } from '../../theme/tokens';
 import { EmptyArt, type EmptyArtVariant } from '../icons/EmptyArt';
 import { AppPressable } from './AppPressable';
+import { GradientButton } from './GradientButton';
 
 export interface EmptyStateProps {
   variant?: EmptyArtVariant;
@@ -19,7 +19,7 @@ export interface EmptyStateProps {
 /**
  * 统一空状态容器：保证最小占位高度不塌陷，内置定制插画、主副提示文案及可选引导按钮
  */
-export function EmptyState({
+function EmptyStateInner({
   variant = 'ledger',
   artSize = 84,
   minHeight = 168,
@@ -36,19 +36,13 @@ export function EmptyState({
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       {actionLabel && onAction ? (
         actionStyle === 'primary' ? (
-          <AppPressable
+          <GradientButton
+            label={actionLabel}
             onPress={onAction}
-            accessibilityRole="button"
             style={styles.primaryBtn}
-            pressedStyle={styles.pressed}>
-            <LinearGradient
-              colors={[colors.peach1, colors.peach2]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.primaryBtnGrad}>
-              <Text style={styles.primaryBtnText}>{actionLabel}</Text>
-            </LinearGradient>
-          </AppPressable>
+            gradientStyle={styles.primaryBtnGrad}
+            textStyle={styles.primaryBtnText}
+          />
         ) : (
           <AppPressable
             onPress={onAction}
@@ -62,6 +56,9 @@ export function EmptyState({
     </View>
   );
 }
+
+export const EmptyState = React.memo(EmptyStateInner);
+EmptyState.displayName = 'EmptyState';
 
 const styles = StyleSheet.create({
   wrap: {
@@ -86,24 +83,12 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     marginTop: 14,
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-    shadowColor: '#f08150',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
-    shadowRadius: 14,
-    elevation: 4,
   },
   primaryBtnGrad: {
-    height: layout.buttonHeight,
     paddingHorizontal: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   primaryBtnText: {
-    color: '#ffffff',
     fontSize: 14,
-    fontWeight: '600',
   },
   softBtn: {
     marginTop: 12,
@@ -117,14 +102,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   softBtnPressed: {
-    backgroundColor: '#fbe4d2',
+    opacity: 0.85,
   },
   softBtnText: {
     fontSize: 14,
     fontWeight: '500',
     color: colors.coralDeep,
-  },
-  pressed: {
-    opacity: 0.9,
   },
 });

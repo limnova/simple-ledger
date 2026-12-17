@@ -5,6 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme/tokens';
 
 const PAPER_GRAIN = require('../../assets/images/paper_grain.png');
+const SHIELD_COLORS = [colors.bg, colors.bg, 'rgba(246, 243, 238, 0)'];
+const SHIELD_LOCATIONS = [0, 0.72, 1];
+const SHIELD_START = { x: 0.5, y: 0 };
+const SHIELD_END = { x: 0.5, y: 1 };
 
 export interface PaperBgProps extends ViewProps {
   children: React.ReactNode;
@@ -17,7 +21,7 @@ export function PaperBg({ style, children, ...rest }: PaperBgProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, style]} {...rest}>
+    <View style={style ? [styles.container, style] : styles.container} {...rest}>
       <Image
         source={PAPER_GRAIN}
         resizeMode="repeat"
@@ -28,10 +32,10 @@ export function PaperBg({ style, children, ...rest }: PaperBgProps) {
       {insets.top > 0 ? (
         <LinearGradient
           pointerEvents="none"
-          colors={[colors.bg, colors.bg, 'rgba(246, 243, 238, 0)']}
-          locations={[0, 0.72, 1]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
+          colors={SHIELD_COLORS}
+          locations={SHIELD_LOCATIONS}
+          start={SHIELD_START}
+          end={SHIELD_END}
           style={[styles.topShield, { height: insets.top + 10 }]}
         />
       ) : null}

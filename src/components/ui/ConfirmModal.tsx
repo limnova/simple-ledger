@@ -23,19 +23,21 @@ export function ConfirmModal() {
             <Text style={styles.text}>{dialog.text}</Text>
             <View style={styles.actions}>
               <AppPressable
+                accessibilityRole="button"
                 onPress={hideConfirm}
                 style={styles.btnGhost}
-                pressedStyle={{ backgroundColor: colors.line2 }}>
+                pressedStyle={styles.btnGhostPressed}>
                 <Text style={styles.btnGhostText}>取消</Text>
               </AppPressable>
               <AppPressable
+                accessibilityRole="button"
                 onPress={() => {
                   const cb = dialog.onConfirm;
                   hideConfirm();
                   cb();
                 }}
                 style={styles.btnDanger}
-                pressedStyle={{ opacity: 0.9 }}>
+                pressedStyle={styles.btnDangerPressed}>
                 <Text style={styles.btnDangerText}>
                   {dialog.confirmLabel ?? '确认'}
                 </Text>
@@ -87,6 +89,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  btnGhostPressed: {
+    backgroundColor: colors.line2,
+  },
   btnGhostText: {
     fontSize: 14,
     fontWeight: '500',
@@ -100,9 +105,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  btnDangerPressed: {
+    opacity: 0.9,
+  },
   btnDangerText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.card,
   },
 });

@@ -9,6 +9,7 @@ import {
   colors,
   radius,
   textStyles,
+  typography,
   type CategoryMeta,
 } from '../../theme/tokens';
 
@@ -94,7 +95,7 @@ function CategoryBudgetListImpl({
                         prefix="¥"
                         style={[
                           styles.catNumStrong,
-                          over && { color: colors.danger },
+                          over ? styles.dangerText : null,
                         ]}
                         maskColor={over ? colors.danger : colors.ink2}
                         maskDotSize={3.5}
@@ -102,9 +103,8 @@ function CategoryBudgetListImpl({
                       <Text
                         style={[
                           styles.catNumLight,
-                          over && { color: colors.danger },
-                        ]}
-                      >
+                          over ? styles.dangerText : null,
+                        ]}>
                         {' '}
                         /{' '}
                       </Text>
@@ -113,7 +113,7 @@ function CategoryBudgetListImpl({
                         short
                         style={[
                           styles.catNumLight,
-                          over && { color: colors.danger },
+                          over ? styles.dangerText : null,
                         ]}
                         maskColor={over ? colors.danger : colors.ink2}
                         maskDotSize={3.5}
@@ -143,7 +143,7 @@ function CategoryBudgetListImpl({
                   )}
                 </View>
 
-                {b > 0 && (
+                {b > 0 ? (
                   <View style={styles.catBarTrack}>
                     <View
                       style={[
@@ -152,7 +152,7 @@ function CategoryBudgetListImpl({
                       ]}
                     />
                   </View>
-                )}
+                ) : null}
               </View>
               <UiIcon name="chevron-right" size={16} color={colors.ink3} />
             </AppPressable>
@@ -233,7 +233,10 @@ const styles = StyleSheet.create({
   catNumLight: {
     fontSize: 14,
     color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Regular',
+    fontFamily: typography.numFamily.regular,
+  },
+  dangerText: {
+    color: colors.danger,
   },
   catOverTag: {
     fontSize: 12,
@@ -247,7 +250,7 @@ const styles = StyleSheet.create({
   catUnsetNum: {
     fontSize: 14,
     color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Regular',
+    fontFamily: typography.numFamily.regular,
   },
   catBarTrack: {
     height: 4,

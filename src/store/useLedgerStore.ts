@@ -9,6 +9,7 @@ import type {
   LedgerRecord,
   RecordType,
 } from '../types/ledger';
+import { compareRecordsByDateDesc } from '../utils/ledger';
 
 export const STORAGE_KEY = 'jz-proto-v1';
 export const STORAGE_VERSION = 1;
@@ -293,7 +294,7 @@ export const useLedgerStore = create<LedgerStore>()(
         const existingIds = new Set(current.records.map(r => r.id));
         const newRecords = data.records.filter(r => !existingIds.has(r.id));
         const mergedRecords = [...newRecords, ...current.records].sort(
-          (a, b) => b.date.localeCompare(a.date) || b.ts - a.ts,
+          compareRecordsByDateDesc,
         );
         const mergedCats: Record<string, number> = {
           ...data.budgets.cats,

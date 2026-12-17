@@ -4,8 +4,7 @@ import type { Budgets, CustomCategories, LedgerRecord } from '../../types/ledger
 import {
   daysInMonth,
   getCategoriesForType,
-  monthRecords,
-  sumByType,
+  monthKey,
   type YearMonth,
 } from '../../utils/ledger';
 
@@ -43,13 +42,14 @@ export function computeBudgetStats({
   const clampedDay = Math.min(Math.max(todayDayOfMonth, 1), dim);
   const daysLeft = Math.max(dim - clampedDay + 1, 1);
 
-  const mRecs = monthRecords(records, curMo);
-  const spent = sumByType(mRecs, 'expense');
+  const mKey = monthKey(curMo);
+  let spent = 0;
   const catSpent = new Map<string, number>();
 
-  for (let i = 0; i < mRecs.length; i++) {
-    const r = mRecs[i];
-    if (r.type === 'expense') {
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    if (r.type === 'expense' && r.date.startsWith(mKey)) {
+      spent += r.amount;
       catSpent.set(r.cat, (catSpent.get(r.cat) ?? 0) + r.amount);
     }
   }

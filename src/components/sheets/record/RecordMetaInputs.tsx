@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,7 +12,7 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
-import { colors, layout, radius } from '../../../theme/tokens';
+import { colors, layout, radius, typography } from '../../../theme/tokens';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
 import { NumText } from '../../ui/NumText';
@@ -21,6 +20,7 @@ import type { QuickDateOption } from './useRecordForm';
 
 interface RecordMetaInputsProps {
   date: string;
+  today: string;
   quickDates: QuickDateOption[];
   showDatePicker: boolean;
   note: string;
@@ -37,8 +37,9 @@ interface RecordMetaInputsProps {
   onSelectSuggestion: (text: string) => void;
 }
 
-export function RecordMetaInputs({
+function RecordMetaInputsInner({
   date,
+  today,
   quickDates,
   showDatePicker,
   note,
@@ -56,6 +57,10 @@ export function RecordMetaInputs({
 }: RecordMetaInputsProps) {
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 360;
+
+  const pickerDate = useMemo(() => dayjs(date).toDate(), [date]);
+  const maximumDate = useMemo(() => dayjs(today).toDate(), [today]);
+
   return (
     <>
       {/* 日期快捷选择 */}
@@ -63,7 +68,7 @@ export function RecordMetaInputs({
         {quickDates.map(qd => {
           const active = date === qd.value;
           return (
-            <Pressable
+            <AppPressable
               key={qd.label}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
@@ -71,36 +76,38 @@ export function RecordMetaInputs({
               onPress={() => onSelectDate(qd.value)}
               style={[
                 styles.dateChip,
-                compact && styles.compactChip,
-                active && styles.dateChipActive,
-              ]}>
+                compact ? styles.compactChip : null,
+                active ? styles.dateChipActive : null,
+              ]}
+              pressedStyle={styles.chipPressed}>
               <Text
                 style={[
                   styles.dateChipText,
-                  active && styles.dateChipTextActive,
+                  active ? styles.dateChipTextActive : null,
                 ]}>
                 {qd.label}
               </Text>
-            </Pressable>
+            </AppPressable>
           );
         })}
 
-        <Pressable
+        <AppPressable
           onPress={onToggleDatePicker}
           accessibilityRole="button"
           accessibilityLabel={`选择日期，当前 ${date}`}
           hitSlop={layout.hitSlop}
-          style={[styles.datePill, compact && styles.compactChip]}>
+          style={[styles.datePill, compact ? styles.compactChip : null]}
+          pressedStyle={styles.chipPressed}>
           <UiIcon name="calendar-day" size={16} color={colors.ink2} />
           <NumText style={styles.datePillText}>{date}</NumText>
-        </Pressable>
+        </AppPressable>
       </View>
 
       {showDatePicker ? (
         <DateTimePicker
-          value={dayjs(date).toDate()}
+          value={pickerDate}
           mode="date"
-          maximumDate={new Date()}
+          maximumDate={maximumDate}
           display={Platform.OS === 'ios' ? 'inline' : 'default'}
           onChange={onDateChange}
         />
@@ -123,6 +130,7 @@ export function RecordMetaInputs({
         />
         {isNoteFocused ? (
           <AppPressable
+            accessibilityRole="button"
             onPress={onDismissNote}
             style={styles.noteDoneBtn}
             pressedStyle={styles.noteDonePressed}>
@@ -141,6 +149,7 @@ export function RecordMetaInputs({
           {suggestions.map(s => (
             <AppPressable
               key={s}
+              accessibilityRole="button"
               onPress={() => onSelectSuggestion(s)}
               style={styles.suggestChip}
               pressedStyle={styles.suggestPressed}>
@@ -152,6 +161,9 @@ export function RecordMetaInputs({
     </>
   );
 }
+
+export const RecordMetaInputs = React.memo(RecordMetaInputsInner);
+RecordMetaInputs.displayName = 'RecordMetaInputs';
 
 const styles = StyleSheet.create({
   datesRow: {
@@ -173,6 +185,9 @@ const styles = StyleSheet.create({
   },
   dateChipActive: {
     backgroundColor: colors.peachBg,
+  },
+  chipPressed: {
+    opacity: 0.8,
   },
   compactChip: { paddingHorizontal: 8 },
   dateChipText: {
@@ -196,7 +211,7 @@ const styles = StyleSheet.create({
   datePillText: {
     fontSize: 14,
     color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Medium',
+    fontFamily: typography.numFamily.medium,
   },
   metaRow: {
     flexDirection: 'row',

@@ -1,19 +1,18 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import type { SearchScope, SortMode, TypeFilter } from '../../store/useUiStore';
 import { colors, layout, radius, shadows } from '../../theme/tokens';
 
-const TYPE_CHIPS: Array<{ key: TypeFilter; label: string }> = [
+const TYPE_CHIPS: readonly { key: TypeFilter; label: string }[] = [
   { key: 'all', label: '全部' },
   { key: 'expense', label: '支出' },
   { key: 'income', label: '收入' },
 ];
 
 interface RecordsFilterBarProps {
-  inRange: boolean;
-  isCurMonth: boolean;
+  scopeLabel: string;
   sort: SortMode;
   search: string;
   searchScope: SearchScope;
@@ -26,9 +25,8 @@ interface RecordsFilterBarProps {
   onClearCatFilter: () => void;
 }
 
-export function RecordsFilterBar({
-  inRange,
-  isCurMonth,
+function RecordsFilterBarInner({
+  scopeLabel,
   sort,
   search,
   searchScope,
@@ -56,47 +54,49 @@ export function RecordsFilterBar({
           style={styles.searchInput}
         />
         {search.length > 0 ? (
-          <Pressable
+          <AppPressable
+            accessibilityRole="button"
             hitSlop={layout.hitSlop}
             style={styles.clear}
+            pressedStyle={styles.pressedOpacity}
             onPress={() => onChangeSearch('')}
-            accessibilityLabel="清空搜索"
-          >
+            accessibilityLabel="清空搜索">
             <UiIcon name="x" size={16} color={colors.ink3} />
-          </Pressable>
+          </AppPressable>
         ) : null}
-        <Pressable
+        <AppPressable
           hitSlop={layout.hitSlop}
           accessibilityRole="button"
           onPress={() => onChangeSearchScope(isGlobal ? 'month' : 'all')}
           accessibilityLabel={
             isGlobal ? '切换为按月搜索' : '切换为跨月搜索全部'
           }
-          style={[styles.scopeToggle, isGlobal && styles.scopeToggleActive]}
-        >
+          style={[
+            styles.scopeToggle,
+            isGlobal ? styles.scopeToggleActive : null,
+          ]}
+          pressedStyle={styles.pressedOpacity}>
           <Text
             style={[
               styles.scopeToggleText,
-              isGlobal && styles.scopeToggleTextActive,
-            ]}
-          >
-            {isGlobal
-              ? '全部时间'
-              : inRange
-              ? '所选日期'
-              : isCurMonth
-              ? '仅本月'
-              : '选中月份'}
+              isGlobal ? styles.scopeToggleTextActive : null,
+            ]}>
+            {scopeLabel}
           </Text>
-        </Pressable>
+        </AppPressable>
       </View>
 
       <View style={styles.chipRow}>
         {TYPE_CHIPS.map(item => {
           const active = typeFilter === item.key;
-          const tint = item.key === 'all' ? colors.coral : colors[item.key];
+          const activeBgStyle =
+            item.key === 'all'
+              ? styles.chipActiveAll
+              : item.key === 'expense'
+                ? styles.chipActiveExpense
+                : styles.chipActiveIncome;
           return (
-            <Pressable
+            <AppPressable
               key={item.key}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
@@ -105,13 +105,17 @@ export function RecordsFilterBar({
               style={[
                 styles.chip,
                 shadows.card,
-                active && { backgroundColor: tint },
+                active ? activeBgStyle : null,
               ]}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+              pressedStyle={styles.pressedOpacity}>
+              <Text
+                style={[
+                  styles.chipText,
+                  active ? styles.chipTextActive : null,
+                ]}>
                 {item.label}
               </Text>
-            </Pressable>
+            </AppPressable>
           );
         })}
 
@@ -121,29 +125,32 @@ export function RecordsFilterBar({
           hitSlop={layout.hitSlop}
           onPress={onToggleSort}
           style={[styles.sortBtn, shadows.card]}
-          pressedStyle={styles.pressedSoft}
-        >
+          pressedStyle={styles.pressedSoft}>
           <UiIcon name="sort" size={20} color={colors.ink2} />
           <Text style={styles.sortText}>
             {sort === 'time' ? '最新' : '金额'}
           </Text>
         </AppPressable>
+
         {activeCatName ? (
-          <Pressable
+          <AppPressable
             accessibilityRole="button"
             accessibilityLabel="清除分类筛选"
             hitSlop={layout.hitSlop}
             onPress={onClearCatFilter}
             style={[styles.chip, styles.chipCat, shadows.card]}
-          >
+            pressedStyle={styles.pressedSoft}>
             <Text style={styles.chipCatText}>{activeCatName}</Text>
             <UiIcon name="x" size={16} color={colors.coral} />
-          </Pressable>
+          </AppPressable>
         ) : null}
       </View>
     </View>
   );
 }
+
+export const RecordsFilterBar = React.memo(RecordsFilterBarInner);
+RecordsFilterBar.displayName = 'RecordsFilterBar';
 
 const styles = StyleSheet.create({
   clear: {
@@ -172,6 +179,9 @@ const styles = StyleSheet.create({
   },
   pressedSoft: {
     backgroundColor: colors.fillSoft,
+  },
+  pressedOpacity: {
+    opacity: 0.8,
   },
   searchBox: {
     flexDirection: 'row',
@@ -223,13 +233,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  chipActiveAll: {
+    backgroundColor: colors.coral,
+  },
+  chipActiveExpense: {
+    backgroundColor: colors.expense,
+  },
+  chipActiveIncome: {
+    backgroundColor: colors.income,
+  },
   chipText: {
     fontSize: 14,
     fontWeight: '500',
     color: colors.ink2,
   },
   chipTextActive: {
-    color: '#ffffff',
+    color: colors.card,
   },
   chipCat: { maxWidth: '100%', gap: 4 },
   chipCatText: {

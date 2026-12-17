@@ -9,11 +9,12 @@ import type {
 import type { CategoryMeta } from '../../theme/tokens';
 import type { CustomCategories, LedgerRecord } from '../../types/ledger';
 import {
+  addDaysStr,
   catOf,
+  compareRecordsByDateDesc,
   dayLabel,
-  monthRecords,
-  rangeRecords,
-  sumByType,
+  monthKey,
+  stepMonth,
   type YearMonth,
 } from '../../utils/ledger';
 
@@ -30,6 +31,7 @@ export type ListRowItem =
       kind: 'record';
       key: string;
       record: LedgerRecord;
+      category: CategoryMeta;
       isFirst: boolean;
       isLast: boolean;
     };
@@ -43,19 +45,11 @@ export function stepRecordsMonth(
   delta: number,
   curMo: YearMonth,
 ): MonthShiftResult {
-  let { y, m } = month;
-  m += delta;
-  if (m < 1) {
-    m = 12;
-    y -= 1;
-  } else if (m > 12) {
-    m = 1;
-    y += 1;
-  }
-  if (y > curMo.y || (y === curMo.y && m > curMo.m)) {
+  const next = stepMonth(month, delta, curMo);
+  if (!next) {
     return { ok: false, message: '还没到这个月哦' };
   }
-  return { ok: true, month: { y, m } };
+  return { ok: true, month: next };
 }
 
 export interface ComputeRecordsListParams {
@@ -86,10 +80,12 @@ export interface UseRecordsListResult {
 
 function formatGroupDateTitle(
   dateStr: string,
+  today: string,
+  yesterday: string,
   curYear: number,
   includeYear: boolean,
 ): string {
-  const base = dayLabel(dateStr);
+  const base = dayLabel(dateStr, today, yesterday);
   if (!includeYear) {
     return base;
   }
@@ -100,40 +96,58 @@ function formatGroupDateTitle(
   return base;
 }
 
+interface DayGroup {
+  items: LedgerRecord[];
+  dayOut: number;
+  dayIn: number;
+}
+
 function buildFlatRows(
   sorted: readonly LedgerRecord[],
   sort: SortMode,
+  today: string,
   curYear: number,
   includeYear: boolean,
+  customCategories?: CustomCategories,
 ): ListRowItem[] {
   const flat: ListRowItem[] = [];
   if (sort === 'time') {
-    const groups = new Map<string, LedgerRecord[]>();
-    sorted.forEach(r => {
-      const list = groups.get(r.date);
-      if (list) {
-        list.push(r);
-      } else {
-        groups.set(r.date, [r]);
+    const yesterday = addDaysStr(today, -1);
+    const groups = new Map<string, DayGroup>();
+    for (let i = 0; i < sorted.length; i++) {
+      const r = sorted[i];
+      let group = groups.get(r.date);
+      if (!group) {
+        group = { items: [], dayOut: 0, dayIn: 0 };
+        groups.set(r.date, group);
       }
-    });
-    groups.forEach((items, date) => {
+      group.items.push(r);
+      if (r.type === 'expense') {
+        group.dayOut += r.amount;
+      } else {
+        group.dayIn += r.amount;
+      }
+    }
+    groups.forEach((group, date) => {
       flat.push({
         kind: 'header',
         key: `h-${date}`,
-        title: formatGroupDateTitle(date, curYear, includeYear),
-        dayOut: sumByType(items, 'expense'),
-        dayIn: sumByType(items, 'income'),
+        title: formatGroupDateTitle(date, today, yesterday, curYear, includeYear),
+        dayOut: group.dayOut,
+        dayIn: group.dayIn,
       });
-      items.forEach((record, idx) => {
+      const lastIdx = group.items.length - 1;
+      for (let idx = 0; idx < group.items.length; idx++) {
+        const record = group.items[idx];
         flat.push({
           kind: 'record',
           key: record.id,
           record,
+          category: catOf(record.type, record.cat, customCategories),
           isFirst: idx === 0,
-          isLast: idx === items.length - 1,
+          isLast: idx === lastIdx,
         });
-      });
+      }
     });
     return flat;
   }
@@ -147,15 +161,18 @@ function buildFlatRows(
       dayIn: 0,
       countOnly: sorted.length,
     });
-    sorted.forEach((record, idx) => {
+    const lastIdx = sorted.length - 1;
+    for (let idx = 0; idx < sorted.length; idx++) {
+      const record = sorted[idx];
       flat.push({
         kind: 'record',
         key: record.id,
         record,
+        category: catOf(record.type, record.cat, customCategories),
         isFirst: idx === 0,
-        isLast: idx === sorted.length - 1,
+        isLast: idx === lastIdx,
       });
-    });
+    }
   }
   return flat;
 }
@@ -164,6 +181,7 @@ export function computeRecordsList({
   records,
   month,
   curMo,
+  today,
   typeFilter,
   catFilter,
   search,
@@ -174,57 +192,79 @@ export function computeRecordsList({
 }: ComputeRecordsListParams): UseRecordsListResult {
   const isCurMonth = month.y === curMo.y && month.m === curMo.m;
   const isGlobalScope = searchScope === 'all';
-
-  let filtered: readonly LedgerRecord[] = isGlobalScope
-    ? records
-    : range
-    ? rangeRecords(records, range.start, range.end)
-    : monthRecords(records, month);
-  if (typeFilter !== 'all') {
-    filtered = filtered.filter(r => r.type === typeFilter);
-  }
-  if (catFilter && typeFilter !== 'all') {
-    filtered = filtered.filter(
-      r => r.cat === catFilter && r.type === typeFilter,
-    );
-  }
+  const mKey = !isGlobalScope && !range ? monthKey(month) : '';
   const q = search.trim().toLowerCase();
-  if (q) {
-    filtered = filtered.filter(
-      r =>
-        (r.note || '').toLowerCase().includes(q) ||
-        catOf(r.type, r.cat, customCategories).name.toLowerCase().includes(q),
-    );
+
+  const matched: LedgerRecord[] = [];
+  let matchedOut = 0;
+  let matchedIn = 0;
+
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    if (!isGlobalScope) {
+      if (range) {
+        if (r.date < range.start || r.date > range.end) {
+          continue;
+        }
+      } else if (!r.date.startsWith(mKey)) {
+        continue;
+      }
+    }
+    if (typeFilter !== 'all' && r.type !== typeFilter) {
+      continue;
+    }
+    if (catFilter && typeFilter !== 'all' && r.cat !== catFilter) {
+      continue;
+    }
+    if (q) {
+      const noteMatch = (r.note || '').toLowerCase().includes(q);
+      if (
+        !noteMatch &&
+        !catOf(r.type, r.cat, customCategories).name.toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+    }
+    matched.push(r);
+    if (r.type === 'expense') {
+      matchedOut += r.amount;
+    } else {
+      matchedIn += r.amount;
+    }
   }
 
-  const sorted = [...filtered].sort(
+  matched.sort(
     sort === 'time'
-      ? (a, b) => b.date.localeCompare(a.date) || b.ts - a.ts
+      ? compareRecordsByDateDesc
       : (a, b) => b.amount - a.amount,
   );
-
-  const matchedOut = sumByType(sorted, 'expense');
-  const matchedIn = sumByType(sorted, 'income');
 
   const activeCatMeta =
     catFilter && typeFilter !== 'all'
       ? catOf(typeFilter, catFilter, customCategories)
       : null;
   const hasActiveFilter =
-    search.trim().length > 0 ||
+    q.length > 0 ||
     catFilter !== null ||
     typeFilter !== 'all' ||
     isGlobalScope ||
-    !!range;
+    Boolean(range);
 
   return {
     curMo,
     isCurMonth,
     isGlobalScope,
-    matchedCount: sorted.length,
+    matchedCount: matched.length,
     matchedOut,
     matchedIn,
-    rows: buildFlatRows(sorted, sort, curMo.y, isGlobalScope || !!range),
+    rows: buildFlatRows(
+      matched,
+      sort,
+      today,
+      curMo.y,
+      isGlobalScope || Boolean(range),
+      customCategories,
+    ),
     activeCatMeta,
     hasActiveFilter,
   };

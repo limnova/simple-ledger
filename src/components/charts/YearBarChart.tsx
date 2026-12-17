@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { colors } from '../../theme/tokens';
+import { colors, typography } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
-import { MoneyText } from '../ui/MoneyText';
 import { NumText } from '../ui/NumText';
+import { ChartTooltip } from './ChartTooltip';
 
 export interface YearBarChartProps {
   /** 12 个月的金额数组（单位：分） */
@@ -14,36 +19,58 @@ export interface YearBarChartProps {
 
 const CHART_HEIGHT = 184;
 const BAR_MAX_HEIGHT = 122;
+const INCOME_GRADIENT = ['#ff9a76', colors.income];
+const EXPENSE_GRADIENT = ['#52c4b8', colors.expense];
+const BAR_START = { x: 0, y: 0 };
+const BAR_END = { x: 0, y: 1 };
 
-export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
+function YearBarChartInner({ monthlyValues, type }: YearBarChartProps) {
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const [width, setWidth] = useState(320);
   const [tipWidth, setTipWidth] = useState(96);
 
-  const maxVal = Math.max(...monthlyValues, 1);
+  const maxVal = useMemo(() => {
+    let mv = 1;
+    for (let i = 0; i < monthlyValues.length; i++) {
+      if (monthlyValues[i] > mv) {
+        mv = monthlyValues[i];
+      }
+    }
+    return mv;
+  }, [monthlyValues]);
+
   const isIncome = type === 'income';
   const color = isIncome ? colors.income : colors.expense;
-  const gradientColors = isIncome
-    ? ['#ff9a76', colors.income]
-    : ['#52c4b8', colors.expense];
+  const gradientColors = isIncome ? INCOME_GRADIENT : EXPENSE_GRADIENT;
   const word = isIncome ? '收入' : '支出';
 
-  const handleLayout = (e: LayoutChangeEvent) => {
+  const handleLayout = useCallback((e: LayoutChangeEvent) => {
     const nextW = e.nativeEvent.layout.width;
-    if (nextW > 0 && Math.abs(nextW - width) > 1) {
-      setWidth(nextW);
+    if (nextW > 0) {
+      setWidth(prev => (Math.abs(nextW - prev) > 1 ? nextW : prev));
     }
-  };
+  }, []);
+
+  const handleTipLayout = useCallback((e: LayoutChangeEvent) => {
+    const tw = e.nativeEvent.layout.width;
+    if (tw > 0) {
+      setTipWidth(prev => (Math.abs(tw - prev) > 1 ? tw : prev));
+    }
+  }, []);
 
   const colWidth = width / 12;
-  const activeVal = selectedMonth !== null ? monthlyValues[selectedMonth] ?? 0 : 0;
+  const activeVal =
+    selectedMonth !== null ? monthlyValues[selectedMonth] ?? 0 : 0;
   const activeBarH =
     selectedMonth !== null
       ? Math.max((activeVal / maxVal) * BAR_MAX_HEIGHT, activeVal > 0 ? 4 : 2)
       : 0;
   const activeCenterX =
     selectedMonth !== null ? colWidth * selectedMonth + colWidth / 2 : 0;
-  const tipLeft = Math.max(0, Math.min(width - tipWidth, activeCenterX - tipWidth / 2));
+  const tipLeft = Math.max(
+    0,
+    Math.min(width - tipWidth, activeCenterX - tipWidth / 2),
+  );
   const tipTop = Math.max(0, CHART_HEIGHT - 22 - activeBarH - 34);
 
   return (
@@ -58,15 +85,17 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
           return (
             <Pressable
               key={idx}
+              accessibilityRole="button"
+              accessibilityLabel={`${idx + 1}月${word}`}
               style={styles.col}
               onPress={() =>
                 setSelectedMonth(prev => (prev === idx ? null : idx))
               }>
-              <View style={[styles.barContainer, isDim && styles.dim]}>
+              <View style={[styles.barContainer, isDim ? styles.dim : null]}>
                 <LinearGradient
                   colors={gradientColors}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 0, y: 1 }}
+                  start={BAR_START}
+                  end={BAR_END}
                   style={[styles.bar, { height: barHeight }]}
                 />
               </View>
@@ -77,31 +106,21 @@ export function YearBarChart({ monthlyValues, type }: YearBarChartProps) {
       </View>
 
       {selectedMonth !== null ? (
-        <View
-          pointerEvents="none"
-          onLayout={e => {
-            const tw = e.nativeEvent.layout.width;
-            if (tw > 0 && Math.abs(tw - tipWidth) > 1) {
-              setTipWidth(tw);
-            }
-          }}
-          style={[styles.tooltip, { left: tipLeft, top: tipTop }]}>
-          <View style={[styles.tipDot, { backgroundColor: color }]} />
-          <Text style={styles.tipLabel}>
-            {selectedMonth + 1}月{word}{' '}
-          </Text>
-          <MoneyText
-            cents={activeVal}
-            style={styles.tipValue}
-            maskVariant="light"
-            maskColor="#ffffff"
-            maskDotSize={4}
-          />
-        </View>
+        <ChartTooltip
+          left={tipLeft}
+          top={tipTop}
+          dotColor={color}
+          label={`${selectedMonth + 1}月${word} `}
+          cents={activeVal}
+          onLayout={handleTipLayout}
+        />
       ) : null}
     </View>
   );
 }
+
+export const YearBarChart = React.memo(YearBarChartInner);
+YearBarChart.displayName = 'YearBarChart';
 
 const styles = StyleSheet.create({
   container: {
@@ -143,31 +162,6 @@ const styles = StyleSheet.create({
   monthLabel: {
     fontSize: 12,
     color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Medium',
-  },
-  tooltip: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.ink,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  tipDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 4,
-  },
-  tipLabel: {
-    color: '#ffffff',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  tipValue: {
-    color: '#ffffff',
-    fontSize: 12,
-    lineHeight: 16,
+    fontFamily: typography.numFamily.medium,
   },
 });

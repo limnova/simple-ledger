@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,19 +32,30 @@ export function BudgetScreen() {
     today,
   );
 
+  const handleGoBack = useCallback(() => navigation.goBack(), [navigation]);
+
   const handleEditTotal = useCallback(() => {
     openBudgetSheet('total');
   }, [openBudgetSheet]);
 
+  const headerStyle = useMemo(
+    () => [styles.header, { paddingTop: insets.top + 12 }],
+    [insets.top],
+  );
+
+  const contentContainerStyle = useMemo(
+    () => ({ paddingBottom: insets.bottom + 24 }),
+    [insets.bottom],
+  );
+
   return (
     <PaperBg style={styles.screen}>
-      {/* 子页头部 */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={headerStyle}>
         <CircleButton
           icon="arrow-left"
           variant="card"
           accessibilityLabel="返回"
-          onPress={() => navigation.goBack()}
+          onPress={handleGoBack}
         />
         <Text style={styles.headerTitle}>预算</Text>
         <NumText style={styles.headerMonth}>{monthLabel(currentMo)}</NumText>
@@ -52,8 +63,7 @@ export function BudgetScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      >
+        contentContainerStyle={contentContainerStyle}>
         <BudgetOverviewCard stats={stats} onEditTotal={handleEditTotal} />
 
         <CategoryBudgetList

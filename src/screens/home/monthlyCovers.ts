@@ -16,5 +16,6 @@ const covers = [
 ] as const;
 
 export function getMonthlyCover(month: number): ImageSourcePropType {
-  return covers[month - 1]();
+  const index = Math.min(Math.max(Math.trunc(month), 1), 12) - 1;
+  return covers[index]();
 }

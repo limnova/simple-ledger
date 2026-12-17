@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, layout, radius } from '../../../theme/tokens';
 import { UiIcon } from '../../icons/UiIcon';
 import { AppPressable } from '../../ui/AppPressable';
+import {
+  PEACH_GRADIENT_END,
+  PEACH_GRADIENT_START,
+} from '../../ui/GradientButton';
 import { NumText } from '../../ui/NumText';
 
 const KEY_ROWS = [
@@ -12,22 +16,32 @@ const KEY_ROWS = [
   ['1', '2', '3'],
 ] as const;
 
+const DONE_GRADIENT_COLORS = [colors.peach2, colors.coral];
+
 interface NumKeyProps {
   label: string;
-  flex?: number;
-  onPress: () => void;
+  onPressKey: (key: string) => void;
 }
 
-function NumKey({ label, flex = 1, onPress }: NumKeyProps) {
+const NumKey = React.memo(function NumKeyInner({
+  label,
+  onPressKey,
+}: NumKeyProps) {
+  const handlePress = useCallback(
+    () => onPressKey(label),
+    [label, onPressKey],
+  );
   return (
     <AppPressable
-      onPress={onPress}
-      style={[styles.keyBase, { flex }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={handlePress}
+      style={[styles.keyBase, styles.keyFlexOne]}
       pressedStyle={styles.keyPressed}>
       <NumText style={styles.keyNumText}>{label}</NumText>
     </AppPressable>
   );
-}
+});
 
 interface RecordKeypadProps {
   isReady: boolean;
@@ -36,7 +50,7 @@ interface RecordKeypadProps {
   onKeyPress: (key: string) => void;
 }
 
-export function RecordKeypad({
+function RecordKeypadInner({
   isReady,
   isEditMode,
   hasOperator,
@@ -44,13 +58,20 @@ export function RecordKeypad({
 }: RecordKeypadProps) {
   const doneLabel = hasOperator ? '=' : isEditMode ? '保存' : '完成';
 
+  const onClear = useCallback(() => onKeyPress('clear'), [onKeyPress]);
+  const onAgain = useCallback(() => onKeyPress('again'), [onKeyPress]);
+  const onDel = useCallback(() => onKeyPress('del'), [onKeyPress]);
+  const onPlus = useCallback(() => onKeyPress('+'), [onKeyPress]);
+  const onMinus = useCallback(() => onKeyPress('-'), [onKeyPress]);
+  const onDone = useCallback(() => onKeyPress('done'), [onKeyPress]);
+
   return (
     <View style={styles.keypad}>
       <View style={styles.keypadLeft}>
         {KEY_ROWS.map((row, idx) => (
           <View key={idx} style={styles.keyRow}>
             {row.map(k => (
-              <NumKey key={k} label={k} onPress={() => onKeyPress(k)} />
+              <NumKey key={k} label={k} onPressKey={onKeyPress} />
             ))}
           </View>
         ))}
@@ -59,7 +80,7 @@ export function RecordKeypad({
             <AppPressable
               accessibilityRole="button"
               accessibilityLabel="清零"
-              onPress={() => onKeyPress('clear')}
+              onPress={onClear}
               style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
               pressedStyle={styles.keyPressed}>
               <Text style={styles.keyAgainText}>清零</Text>
@@ -68,14 +89,14 @@ export function RecordKeypad({
             <AppPressable
               accessibilityRole="button"
               accessibilityLabel="再记一笔"
-              onPress={() => onKeyPress('again')}
+              onPress={onAgain}
               style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
               pressedStyle={styles.keyPressed}>
               <Text style={styles.keyAgainText}>再记</Text>
             </AppPressable>
           )}
-          <NumKey label="0" flex={1} onPress={() => onKeyPress('0')} />
-          <NumKey label="." flex={1} onPress={() => onKeyPress('.')} />
+          <NumKey label="0" onPressKey={onKeyPress} />
+          <NumKey label="." onPressKey={onKeyPress} />
         </View>
       </View>
 
@@ -83,7 +104,7 @@ export function RecordKeypad({
         <AppPressable
           accessibilityRole="button"
           accessibilityLabel="删除一位"
-          onPress={() => onKeyPress('del')}
+          onPress={onDel}
           style={[styles.keyBase, styles.keyFn]}
           pressedStyle={styles.keyPressed}>
           <UiIcon name="backspace" size={24} color={colors.ink} />
@@ -94,7 +115,7 @@ export function RecordKeypad({
           <AppPressable
             accessibilityRole="button"
             accessibilityLabel="加"
-            onPress={() => onKeyPress('+')}
+            onPress={onPlus}
             style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
             pressedStyle={styles.keyPressed}>
             <NumText style={styles.keyOpText}>+</NumText>
@@ -102,7 +123,7 @@ export function RecordKeypad({
           <AppPressable
             accessibilityRole="button"
             accessibilityLabel="减"
-            onPress={() => onKeyPress('-')}
+            onPress={onMinus}
             style={[styles.keyBase, styles.keyFn, styles.keyFlexOne]}
             pressedStyle={styles.keyPressed}>
             <NumText style={styles.keyOpText}>−</NumText>
@@ -112,22 +133,22 @@ export function RecordKeypad({
         <AppPressable
           accessibilityRole="button"
           accessibilityLabel={doneLabel}
-          onPress={() => onKeyPress('done')}
+          onPress={onDone}
           style={[
             styles.keyDoneOuter,
-            (isReady || hasOperator) && styles.keyDoneReadyShadow,
+            isReady || hasOperator ? styles.keyDoneReadyShadow : null,
           ]}
           pressedStyle={styles.keyDonePressed}>
           {isReady || hasOperator ? (
             <LinearGradient
-              colors={[colors.peach2, colors.coral]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+              colors={DONE_GRADIENT_COLORS}
+              start={PEACH_GRADIENT_START}
+              end={PEACH_GRADIENT_END}
               style={styles.keyDoneInner}>
               <Text
                 style={[
                   styles.keyDoneTextReady,
-                  hasOperator && styles.keyDoneEqualText,
+                  hasOperator ? styles.keyDoneEqualText : null,
                 ]}>
                 {doneLabel}
               </Text>
@@ -142,6 +163,9 @@ export function RecordKeypad({
     </View>
   );
 }
+
+export const RecordKeypad = React.memo(RecordKeypadInner);
+RecordKeypad.displayName = 'RecordKeypad';
 
 const styles = StyleSheet.create({
   keypad: {
@@ -202,7 +226,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.97 }],
   },
   keyDoneReadyShadow: {
-    shadowColor: '#e2653a',
+    shadowColor: colors.coral,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.32,
     shadowRadius: 16,
@@ -219,7 +243,7 @@ const styles = StyleSheet.create({
   keyDoneTextReady: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.card,
   },
   keyDoneEqualText: {
     fontSize: 24,

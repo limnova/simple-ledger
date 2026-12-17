@@ -1,5 +1,4 @@
 import React from 'react';
-import dayjs from 'dayjs';
 import { StyleSheet, Text, View } from 'react-native';
 import { CategoryBadge } from '../../components/icons/CategoryBadge';
 import { UiIcon } from '../../components/icons/UiIcon';
@@ -7,7 +6,6 @@ import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
-import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
 import {
   categories,
@@ -16,8 +14,7 @@ import {
   textStyles,
   typography,
 } from '../../theme/tokens';
-import type { LedgerRecord } from '../../types/ledger';
-import { catOf } from '../../utils/ledger';
+import type { RecentActivityItem } from './useHomeStats';
 
 const shortcuts = [
   ...categories.expense
@@ -27,20 +24,15 @@ const shortcuts = [
 ];
 
 interface MonthActivityProps {
-  recent: LedgerRecord[];
-  today: string;
+  recent: readonly RecentActivityItem[];
   onViewAll: () => void;
 }
-export function MonthActivity({
-  recent,
-  today,
-  onViewAll,
-}: MonthActivityProps) {
-  const custom = useLedgerStore(state => state.customCategories);
+
+function MonthActivityInner({ recent, onViewAll }: MonthActivityProps) {
   const openDetail = useUiStore(state => state.openDetailSheet);
   const openRecord = useUiStore(state => state.openRecordSheet);
 
-  if (!recent.length)
+  if (!recent.length) {
     return (
       <Card style={styles.card}>
         <Text style={textStyles.cardTitle}>记下本月第一笔</Text>
@@ -54,8 +46,7 @@ export function MonthActivity({
               accessibilityRole="button"
               onPress={() =>
                 openRecord(null, false, { type, cat: category.key })
-              }
-            >
+              }>
               <CategoryBadge
                 name={category.icon}
                 color={category.color}
@@ -67,6 +58,8 @@ export function MonthActivity({
         </View>
       </Card>
     );
+  }
+
   return (
     <Card style={[styles.card, styles.list]}>
       <View style={styles.heading}>
@@ -75,25 +68,21 @@ export function MonthActivity({
           accessibilityRole="button"
           onPress={onViewAll}
           style={styles.more}
-          pressedStyle={styles.pressed}
-        >
+          pressedStyle={styles.pressed}>
           <Text style={textStyles.label}>本月流水</Text>
           <UiIcon name="chevron-right" size={16} color={colors.ink2} />
         </AppPressable>
       </View>
-      {recent.map(record => {
-        const category = catOf(record.type, record.cat, custom);
-        const date =
-          record.date === today ? '今天' : dayjs(record.date).format('M月D日');
-        const tint = colors[record.type];
+      {recent.map(({ record, category, dateLabel }) => {
+        const isIncome = record.type === 'income';
+        const tint = isIncome ? colors.income : colors.expense;
         return (
           <AppPressable
             accessibilityRole="button"
             key={record.id}
             style={styles.row}
             pressedStyle={styles.pressed}
-            onPress={() => openDetail(record.id)}
-          >
+            onPress={() => openDetail(record.id)}>
             <CategoryBadge
               name={category.icon}
               color={category.color}
@@ -104,16 +93,19 @@ export function MonthActivity({
                 {record.note || category.name}
               </Text>
               <NumText numberOfLines={1} style={styles.meta}>
-                {record.note ? category.name + ' · ' : ''}
-                {date}
+                {record.note ? `${category.name} · ` : ''}
+                {dateLabel}
               </NumText>
             </View>
             <MoneyText
               cents={record.amount}
-              prefix={record.type === 'income' ? '+¥' : '−¥'}
+              prefix={isIncome ? '+¥' : '−¥'}
               maskColor={tint}
               maskVariant="pill"
-              style={[styles.amount, { color: tint }]}
+              style={[
+                styles.amount,
+                isIncome ? styles.amountIncome : styles.amountExpense,
+              ]}
             />
           </AppPressable>
         );
@@ -121,6 +113,10 @@ export function MonthActivity({
     </Card>
   );
 }
+
+export const MonthActivity = React.memo(MonthActivityInner);
+MonthActivity.displayName = 'MonthActivity';
+
 const styles = StyleSheet.create({
   card: { marginTop: 12, marginHorizontal: 16 },
   hint: { ...textStyles.label, marginTop: 4, fontWeight: '400' },
@@ -151,5 +147,7 @@ const styles = StyleSheet.create({
   title: { ...textStyles.label, color: colors.ink },
   meta: { ...textStyles.caption, color: colors.ink2 },
   amount: { maxWidth: '46%', fontSize: typography.numeral.md },
+  amountExpense: { color: colors.expense },
+  amountIncome: { color: colors.income },
   pressed: { opacity: 0.7 },
 });

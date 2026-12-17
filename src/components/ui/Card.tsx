@@ -11,7 +11,7 @@ export function Card({ className, style, ...rest }: CardProps) {
   return (
     <View
       className={cn('rounded-card bg-card p-s4', className)}
-      style={[shadows.card, style]}
+      style={style ? [shadows.card, style] : shadows.card}
       {...rest}
     />
   );

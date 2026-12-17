@@ -7,7 +7,7 @@ import type {
   LedgerRecord,
   RecordType,
 } from '../types/ledger';
-import { catOf, todayStr } from './ledger';
+import { catOf, compareRecordsByDateAsc, todayStr } from './ledger';
 
 export const BACKUP_FORMAT = 'jizhang-backup';
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -89,6 +89,25 @@ function sanitizeRecord(raw: unknown): LedgerRecord | null {
   };
 }
 
+const QUOTE_RE = /"/g;
+
+async function writeAndShareCacheFile(params: {
+  content: string;
+  filename: string;
+  title: string;
+  mimeType: string;
+}): Promise<void> {
+  const path = `${CachesDirectoryPath}/${params.filename}`;
+  await writeFile(path, params.content, 'utf8');
+  await Share.open({
+    title: params.title,
+    url: `file://${path}`,
+    type: params.mimeType,
+    filename: params.filename,
+    failOnCancel: false,
+  });
+}
+
 /**
  * 构建 CSV 文本（含 UTF-8 BOM，兼容 Excel / WPS）。
  */
@@ -97,23 +116,21 @@ export function buildCsvContent(
   customCategories?: CustomCategories,
 ): string {
   const rows: string[][] = [['日期', '类型', '分类', '金额(元)', '备注']];
-  [...records]
-    .sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts)
-    .forEach(r => {
-      rows.push([
-        r.date,
-        r.type === 'expense' ? '支出' : '收入',
-        catOf(r.type, r.cat, customCategories).name,
-        (r.amount / 100).toFixed(2),
-        r.note || '',
-      ]);
-    });
+  [...records].sort(compareRecordsByDateAsc).forEach(r => {
+    rows.push([
+      r.date,
+      r.type === 'expense' ? '支出' : '收入',
+      catOf(r.type, r.cat, customCategories).name,
+      (r.amount / 100).toFixed(2),
+      r.note || '',
+    ]);
+  });
 
   return (
     '\uFEFF' +
     rows
       .map(row =>
-        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','),
+        row.map(cell => `"${String(cell).replace(QUOTE_RE, '""')}"`).join(','),
       )
       .join('\r\n')
   );
@@ -124,17 +141,11 @@ export async function exportRecordsCsv(
   customCategories?: CustomCategories,
   today: string = todayStr(),
 ): Promise<void> {
-  const csv = buildCsvContent(records, customCategories);
-  const filename = `简账账单_${today}.csv`;
-  const path = `${CachesDirectoryPath}/${filename}`;
-  await writeFile(path, csv, 'utf8');
-
-  await Share.open({
+  await writeAndShareCacheFile({
+    content: buildCsvContent(records, customCategories),
+    filename: `简账账单_${today}.csv`,
     title: '导出简账账单',
-    url: `file://${path}`,
-    type: 'text/csv',
-    filename,
-    failOnCancel: false,
+    mimeType: 'text/csv',
   });
 }
 
@@ -260,16 +271,10 @@ export async function exportBackupJson(
   state: LedgerPersistedState,
   today: string = todayStr(),
 ): Promise<void> {
-  const json = buildBackupJson(state);
-  const filename = `简账备份_${today}.json`;
-  const path = `${CachesDirectoryPath}/${filename}`;
-  await writeFile(path, json, 'utf8');
-
-  await Share.open({
+  await writeAndShareCacheFile({
+    content: buildBackupJson(state),
+    filename: `简账备份_${today}.json`,
     title: '导出简账完整备份',
-    url: `file://${path}`,
-    type: 'application/json',
-    filename,
-    failOnCancel: false,
+    mimeType: 'application/json',
   });
 }

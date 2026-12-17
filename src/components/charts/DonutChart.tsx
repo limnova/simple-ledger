@@ -1,7 +1,8 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../../theme/tokens';
+import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
 import { NumText } from '../ui/NumText';
 
@@ -25,10 +26,21 @@ export interface DonutChartProps {
 const RADIUS = 80;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+const TRACK_CIRCLE = (
+  <Circle
+    cx={100}
+    cy={100}
+    r={RADIUS}
+    fill="none"
+    stroke={colors.track}
+    strokeWidth={26}
+  />
+);
+
 /**
  * 分类占比环图 + 图例（SPEC §4：≤6 片，Top5 + 其他，12 点顺时针，双向高亮）
  */
-export function DonutChart({
+function DonutChartInner({
   slices,
   total,
   count,
@@ -36,8 +48,22 @@ export function DonutChart({
   selectedKey,
   onSelectKey,
 }: DonutChartProps) {
-  const gap = slices.length > 1 ? 2.5 : 0;
-  let acc = 0;
+  const sliceArcs = useMemo(() => {
+    const gap = slices.length > 1 ? 2.5 : 0;
+    let acc = 0;
+    return slices.map(slice => {
+      const fraction = total > 0 ? slice.value / total : 0;
+      const len = Math.max(fraction * CIRCUMFERENCE - gap, 0.5);
+      const dashOffset = -acc;
+      acc += fraction * CIRCUMFERENCE;
+      return {
+        slice,
+        dashArray: [len, Math.max(CIRCUMFERENCE - len, 0)] as [number, number],
+        dashOffset,
+        pct: total > 0 ? ((slice.value / total) * 100).toFixed(1) : '0.0',
+      };
+    });
+  }, [slices, total]);
 
   const activeSlice = selectedKey
     ? slices.find(s => s.key === selectedKey) ?? null
@@ -52,19 +78,8 @@ export function DonutChart({
     <View style={styles.row}>
       <View style={styles.donutWrap}>
         <Svg width={148} height={148} viewBox="0 0 200 200">
-          <Circle
-            cx={100}
-            cy={100}
-            r={RADIUS}
-            fill="none"
-            stroke={colors.track}
-            strokeWidth={26}
-          />
-          {slices.map(slice => {
-            const fraction = total > 0 ? slice.value / total : 0;
-            const len = Math.max(fraction * CIRCUMFERENCE - gap, 0.5);
-            const dashOffset = -acc;
-            acc += fraction * CIRCUMFERENCE;
+          {TRACK_CIRCLE}
+          {sliceArcs.map(({ slice, dashArray, dashOffset }) => {
             const isSelected = selectedKey === slice.key;
             const isDimmed = selectedKey !== null && !isSelected;
 
@@ -78,7 +93,7 @@ export function DonutChart({
                 stroke={slice.color}
                 strokeWidth={isSelected ? 30 : 26}
                 strokeLinecap="butt"
-                strokeDasharray={[len, Math.max(CIRCUMFERENCE - len, 0)]}
+                strokeDasharray={dashArray}
                 strokeDashoffset={dashOffset}
                 opacity={isDimmed ? 0.25 : 1}
                 rotation={-90}
@@ -114,27 +129,34 @@ export function DonutChart({
       </View>
 
       <View style={styles.legend}>
-        {slices.map(slice => {
-          const pct = total > 0 ? ((slice.value / total) * 100).toFixed(1) : '0.0';
+        {sliceArcs.map(({ slice, pct }) => {
           const isSelected = selectedKey === slice.key;
           return (
-            <Pressable
+            <AppPressable
               key={slice.key}
+              accessibilityRole="button"
               disabled={slice.isRest}
               onPress={() => onSelectKey(isSelected ? null : slice.key)}
-              style={[styles.legendItem, isSelected && styles.legendItemSelected]}>
+              style={[
+                styles.legendItem,
+                isSelected ? styles.legendItemSelected : null,
+              ]}
+              pressedStyle={styles.legendPressed}>
               <View style={[styles.swatch, { backgroundColor: slice.color }]} />
               <Text style={styles.legendName} numberOfLines={1}>
                 {slice.name}
               </Text>
               <NumText style={styles.legendPct}>{pct}%</NumText>
-            </Pressable>
+            </AppPressable>
           );
         })}
       </View>
     </View>
   );
 }
+
+export const DonutChart = React.memo(DonutChartInner);
+DonutChart.displayName = 'DonutChart';
 
 const styles = StyleSheet.create({
   row: {
@@ -186,6 +208,9 @@ const styles = StyleSheet.create({
   },
   legendItemSelected: {
     backgroundColor: colors.peachBg,
+  },
+  legendPressed: {
+    opacity: 0.75,
   },
   swatch: {
     width: 8,

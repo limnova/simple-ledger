@@ -5,6 +5,7 @@ import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { colors, textStyles, typography } from '../../theme/tokens';
+import { SHORT_THRESHOLD_CENTS } from '../../utils/format';
 import type { HomeTrioStats } from './useHomeStats';
 
 interface OverviewTrioTilesProps {
@@ -13,7 +14,60 @@ interface OverviewTrioTilesProps {
   onPressWeek: () => void;
   onPressYear: () => void;
 }
-export function OverviewTrioTiles({
+
+interface TrioTileProps {
+  label: string;
+  out: number;
+  income: number;
+  narrow: boolean;
+  hasDivider: boolean;
+  onPress: () => void;
+}
+
+function TrioTile({
+  label,
+  out,
+  income,
+  narrow,
+  hasDivider,
+  onPress,
+}: TrioTileProps) {
+  return (
+    <AppPressable
+      accessibilityRole="button"
+      style={[
+        narrow ? styles.row : styles.column,
+        hasDivider ? styles.divider : null,
+      ]}
+      onPress={onPress}
+      pressedStyle={styles.pressed}>
+      <View style={styles.head}>
+        <Text style={styles.label}>{label}支出</Text>
+        <UiIcon name="chevron-right" size={16} color={colors.ink3} />
+      </View>
+      <MoneyText
+        cents={out}
+        short={out >= SHORT_THRESHOLD_CENTS}
+        style={styles.out}
+        maskColor={colors.expense}
+        maskMinHeight={28}
+      />
+      <View style={styles.head}>
+        <Text style={styles.label}>收入</Text>
+        <MoneyText
+          cents={income}
+          short={income >= SHORT_THRESHOLD_CENTS}
+          style={styles.income}
+          maskColor={colors.income}
+          maskMinHeight={20}
+          maskDotSize={3.5}
+        />
+      </View>
+    </AppPressable>
+  );
+}
+
+function OverviewTrioTilesInner({
   trio,
   onPressToday,
   onPressWeek,
@@ -21,66 +75,40 @@ export function OverviewTrioTiles({
 }: OverviewTrioTilesProps) {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 320;
-  const periods = [
-    {
-      label: '今天',
-      out: trio.todayOut,
-      income: trio.todayIn,
-      onPress: onPressToday,
-    },
-    {
-      label: '本周',
-      out: trio.weekOut,
-      income: trio.weekIn,
-      onPress: onPressWeek,
-    },
-    {
-      label: '本年',
-      out: trio.yearOut,
-      income: trio.yearIn,
-      onPress: onPressYear,
-    },
-  ];
+
   return (
-    <Card style={[styles.card, narrow && styles.stacked]}>
-      {periods.map(({ label, out, income, onPress }, index) => (
-        <AppPressable
-          key={label}
-          accessibilityRole="button"
-          style={[
-            narrow ? styles.row : styles.column,
-            index > 0 && !narrow && styles.divider,
-          ]}
-          onPress={onPress}
-          pressedStyle={styles.pressed}
-        >
-          <View style={styles.head}>
-            <Text style={styles.label}>{label}支出</Text>
-            <UiIcon name="chevron-right" size={16} color={colors.ink3} />
-          </View>
-          <MoneyText
-            cents={out}
-            short={out >= 1000000}
-            style={styles.out}
-            maskColor={colors.expense}
-            maskMinHeight={28}
-          />
-          <View style={styles.head}>
-            <Text style={styles.label}>收入</Text>
-            <MoneyText
-              cents={income}
-              short={income >= 1000000}
-              style={styles.income}
-              maskColor={colors.income}
-              maskMinHeight={20}
-              maskDotSize={3.5}
-            />
-          </View>
-        </AppPressable>
-      ))}
+    <Card style={[styles.card, narrow ? styles.stacked : null]}>
+      <TrioTile
+        label="今天"
+        out={trio.todayOut}
+        income={trio.todayIn}
+        narrow={narrow}
+        hasDivider={false}
+        onPress={onPressToday}
+      />
+      <TrioTile
+        label="本周"
+        out={trio.weekOut}
+        income={trio.weekIn}
+        narrow={narrow}
+        hasDivider={!narrow}
+        onPress={onPressWeek}
+      />
+      <TrioTile
+        label="本年"
+        out={trio.yearOut}
+        income={trio.yearIn}
+        narrow={narrow}
+        hasDivider={!narrow}
+        onPress={onPressYear}
+      />
     </Card>
   );
 }
+
+export const OverviewTrioTiles = React.memo(OverviewTrioTilesInner);
+OverviewTrioTiles.displayName = 'OverviewTrioTiles';
+
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,

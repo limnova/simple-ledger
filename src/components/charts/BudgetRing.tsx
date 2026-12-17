@@ -12,11 +12,23 @@ export interface BudgetRingProps {
 
 const R = 66;
 const C = 2 * Math.PI * R;
+const DASH_ARRAY = [C, C];
+
+const TRACK_CIRCLE = (
+  <Circle
+    cx={80}
+    cy={80}
+    r={R}
+    fill="none"
+    stroke={colors.track}
+    strokeWidth={15}
+  />
+);
 
 /**
  * 预算阈值进度环（<75% 绿 / >=75% 琥珀 / >=100% 红，中心剩余可用）
  */
-export function BudgetRing({ total, spent }: BudgetRingProps) {
+function BudgetRingInner({ total, spent }: BudgetRingProps) {
   const privacy = useLedgerStore(s => s.privacy);
   const remain = total - spent;
   const pct = total > 0 ? spent / total : 0;
@@ -27,14 +39,7 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
   return (
     <View style={styles.wrap}>
       <Svg width={150} height={150} viewBox="0 0 160 160">
-        <Circle
-          cx={80}
-          cy={80}
-          r={R}
-          fill="none"
-          stroke={colors.track}
-          strokeWidth={15}
-        />
+        {TRACK_CIRCLE}
         <Circle
           cx={80}
           cy={80}
@@ -43,7 +48,7 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
           stroke={strokeColor}
           strokeWidth={15}
           strokeLinecap="round"
-          strokeDasharray={[C, C]}
+          strokeDasharray={DASH_ARRAY}
           strokeDashoffset={C * (1 - shown)}
           rotation={-90}
           originX={80}
@@ -57,7 +62,7 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
           cents={Math.abs(remain)}
           short
           prefix="¥"
-          style={[styles.value, isOver && styles.over]}
+          style={[styles.value, isOver ? styles.over : null]}
           maskColor={colors.ink}
           maskDotSize={5.5}
           maskMinHeight={26}
@@ -66,6 +71,9 @@ export function BudgetRing({ total, spent }: BudgetRingProps) {
     </View>
   );
 }
+
+export const BudgetRing = React.memo(BudgetRingInner);
+BudgetRing.displayName = 'BudgetRing';
 
 const styles = StyleSheet.create({
   wrap: {

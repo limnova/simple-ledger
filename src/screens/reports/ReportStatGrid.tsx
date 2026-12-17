@@ -1,12 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Card } from '../../components/ui/Card';
 import { UiIcon } from '../../components/icons/UiIcon';
-import { AmountMask, MoneyText } from '../../components/ui/MoneyText';
-import { NumText } from '../../components/ui/NumText';
+import { Card } from '../../components/ui/Card';
+import { MoneyText } from '../../components/ui/MoneyText';
 import { colors } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
-import { fmtMoney } from '../../utils/format';
 
 interface ReportStatGridProps {
   periodWord: string;
@@ -18,10 +16,9 @@ interface ReportStatGridProps {
   avg: number;
   delta: number;
   balance: number;
-  privacy: boolean;
 }
 
-export function ReportStatGrid({
+function ReportStatGridInner({
   periodWord,
   typeWord,
   cmpWord,
@@ -31,23 +28,22 @@ export function ReportStatGrid({
   avg,
   delta,
   balance,
-  privacy,
 }: ReportStatGridProps) {
   const isDeltaGood = type === 'expense' ? delta <= 0 : delta >= 0;
   const deltaTextStyle =
-    delta === 0 ? undefined : isDeltaGood ? styles.valueOk : styles.valueDanger;
+    delta === 0 ? null : isDeltaGood ? styles.valueOk : styles.valueDanger;
   const deltaSign = delta > 0 ? '+' : delta < 0 ? '-' : '';
+  const typeColor = colors[type];
 
   return (
     <Card style={styles.statGridCard}>
       <View style={styles.statRow}>
         <View
-          style={[styles.statCell, styles.statCellLeft, styles.statCellTop]}
-        >
+          style={[styles.statCell, styles.statCellLeft, styles.statCellTop]}>
           <View style={styles.statLabelRow}>
             <UiIcon
               name={type === 'expense' ? 'trend-down' : 'trend-up'}
-              color={colors[type]}
+              color={typeColor}
               size={16}
             />
             <Text style={styles.statLabel}>
@@ -58,15 +54,17 @@ export function ReportStatGrid({
           <MoneyText
             cents={total}
             prefix="¥"
-            style={[styles.statValue, { color: colors[type] }]}
-            maskColor={colors[type]}
+            style={[
+              styles.statValue,
+              type === 'expense' ? styles.valueExpense : styles.valueIncome,
+            ]}
+            maskColor={typeColor}
             maskMinHeight={28}
           />
         </View>
 
         <View
-          style={[styles.statCell, styles.statCellRight, styles.statCellTop]}
-        >
+          style={[styles.statCell, styles.statCellRight, styles.statCellTop]}>
           <View style={styles.statLabelRow}>
             <UiIcon
               name={avgWord === '日均' ? 'calendar-day' : 'calendar-yen'}
@@ -96,17 +94,14 @@ export function ReportStatGrid({
               {typeWord}
             </Text>
           </View>
-          {privacy ? (
-            <AmountMask color={colors.ink} minHeight={28} />
-          ) : (
-            <NumText
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.statValue, deltaTextStyle]}
-            >
-              {deltaSign}¥{fmtMoney(Math.abs(delta))}
-            </NumText>
-          )}
+          <MoneyText
+            cents={delta}
+            abs
+            prefix={`${deltaSign}¥`}
+            style={[styles.statValue, deltaTextStyle]}
+            maskColor={colors.ink}
+            maskMinHeight={28}
+          />
         </View>
 
         <View style={[styles.statCell, styles.statCellRight]}>
@@ -117,10 +112,7 @@ export function ReportStatGrid({
           <MoneyText
             cents={balance}
             prefix="¥"
-            style={[
-              styles.statValue,
-              !privacy && balance < 0 && styles.valueDanger,
-            ]}
+            style={[styles.statValue, balance < 0 ? styles.valueDanger : null]}
             maskColor={colors.ink}
             maskMinHeight={28}
           />
@@ -129,6 +121,9 @@ export function ReportStatGrid({
     </Card>
   );
 }
+
+export const ReportStatGrid = React.memo(ReportStatGridInner);
+ReportStatGrid.displayName = 'ReportStatGrid';
 
 const styles = StyleSheet.create({
   statGridCard: {
@@ -174,6 +169,12 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 28,
     color: colors.ink,
+  },
+  valueExpense: {
+    color: colors.expense,
+  },
+  valueIncome: {
+    color: colors.income,
   },
   valueOk: {
     color: colors.ok,

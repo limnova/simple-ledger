@@ -7,8 +7,8 @@ import { Card } from '../../components/ui/Card';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
 import {
-  categoryColorPresets,
   colors,
+  iconPalettes,
   layout,
   radius,
   textStyles,
@@ -42,7 +42,12 @@ function BudgetOverviewCardImpl({
     return (
       <Card style={styles.sectionCard}>
         <View style={styles.setup}>
-          <CatIcon name="wallet" size={44} {...categoryColorPresets[0]} />
+          <CatIcon
+            name="wallet"
+            size={44}
+            color={iconPalettes.coral.color}
+            fill={iconPalettes.coral.fill}
+          />
           <View style={styles.body}>
             <Text style={textStyles.cardTitle}>设置月预算</Text>
             <Text style={styles.hint}>

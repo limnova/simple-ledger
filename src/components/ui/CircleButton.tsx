@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -31,7 +31,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /**
  * 圆形小按钮（SPEC §3.4：视觉 36px，hitSlop 外扩 4px 补足 44×44 触控目标）
  */
-export function CircleButton({
+function CircleButtonInner({
   icon,
   iconSize = 20,
   variant = 'card',
@@ -47,6 +47,18 @@ export function CircleButton({
     transform: [{ scale: scale.value }],
   }));
 
+  const handlePressIn = useCallback(() => {
+    if (!reducedMotion) {
+      scale.value = withTiming(0.92, { duration: motion.dur1 });
+    }
+  }, [reducedMotion, scale]);
+
+  const handlePressOut = useCallback(() => {
+    if (!reducedMotion) {
+      scale.value = withTiming(1, { duration: motion.dur1 });
+    }
+  }, [reducedMotion, scale]);
+
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -55,28 +67,23 @@ export function CircleButton({
       accessibilityState={{ disabled }}
       hitSlop={layout.hitSlop}
       onPress={onPress}
-      onPressIn={() => {
-        if (!reducedMotion) {
-          scale.value = withTiming(0.92, { duration: motion.dur1 });
-        }
-      }}
-      onPressOut={() => {
-        if (!reducedMotion) {
-          scale.value = withTiming(1, { duration: motion.dur1 });
-        }
-      }}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       style={[
         styles.base,
-        variant === 'card' && [styles.card, shadows.card],
-        variant === 'fill' && styles.fill,
+        variant === 'card' ? styles.card : null,
+        variant === 'fill' ? styles.fill : null,
         animatedStyle,
-        disabled && styles.disabled,
+        disabled ? styles.disabled : null,
         style,
       ]}>
       <UiIcon name={icon} size={iconSize} color={colors.ink2} />
     </AnimatedPressable>
   );
 }
+
+export const CircleButton = React.memo(CircleButtonInner);
+CircleButton.displayName = 'CircleButton';
 
 const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
@@ -89,6 +96,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
+    ...shadows.card,
   },
   fill: {
     backgroundColor: colors.fill,

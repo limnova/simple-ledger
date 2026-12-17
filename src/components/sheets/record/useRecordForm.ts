@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, type TextInput } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
@@ -24,6 +24,8 @@ export interface QuickDateOption {
   value: string;
 }
 
+const EMPTY_SUGGESTIONS: string[] = [];
+
 /**
  * 基于使用频次与最近使用时间排序，并按当前输入实时过滤备注推荐（最多 5 条）。
  */
@@ -46,11 +48,11 @@ export function buildNoteSuggestions(
     if (!cleanNote) {
       continue;
     }
-    if (trimmedQuery && !cleanNote.toLowerCase().includes(trimmedQuery)) {
-      continue;
-    }
-    if (trimmedQuery && cleanNote.toLowerCase() === trimmedQuery) {
-      continue;
+    if (trimmedQuery) {
+      const lowerNote = cleanNote.toLowerCase();
+      if (!lowerNote.includes(trimmedQuery) || lowerNote === trimmedQuery) {
+        continue;
+      }
     }
     const prev = stats.get(cleanNote);
     if (prev) {
@@ -76,7 +78,6 @@ interface UseRecordFormOptions {
 export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   const { today } = useTodayKey();
   const records = useLedgerStore(s => s.records);
-  const privacy = useLedgerStore(s => s.privacy);
   const addRecord = useLedgerStore(s => s.addRecord);
   const updateRecord = useLedgerStore(s => s.updateRecord);
 
@@ -86,22 +87,37 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   const setFlashRecordId = useUiStore(s => s.setFlashRecordId);
   const showToast = useUiStore(s => s.showToast);
 
-  const [type, setType] = useState<RecordType>('expense');
-  const [cat, setCat] = useState<string>(categories.expense[0].key);
-  const [date, setDate] = useState<string>(today);
-  const [note, setNote] = useState<string>('');
-  const [amountStr, setAmountStr] = useState<string>('0');
+  const [type, setType] = useState<RecordType>(() => {
+    const rec = sheet.editRecord;
+    return rec?.type ?? sheet.preset?.type ?? 'expense';
+  });
+  const [cat, setCat] = useState<string>(() => {
+    const rec = sheet.editRecord;
+    const initType = rec?.type ?? sheet.preset?.type ?? 'expense';
+    return rec?.cat ?? sheet.preset?.cat ?? categories[initType][0].key;
+  });
+  const [date, setDate] = useState<string>(() => {
+    const rec = sheet.editRecord;
+    return sheet.asCopy ? today : rec ? rec.date : today;
+  });
+  const [note, setNote] = useState<string>(() => sheet.editRecord?.note || '');
+  const [amountStr, setAmountStr] = useState<string>(() =>
+    sheet.editRecord ? centsToAmountStr(sheet.editRecord.amount) : '0',
+  );
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isNoteFocused, setIsNoteFocused] = useState(false);
   const noteInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
+    if (!sheet.open) {
+      return;
+    }
     const sub = Keyboard.addListener('keyboardDidHide', () => {
       setIsNoteFocused(false);
       noteInputRef.current?.blur();
     });
     return () => sub.remove();
-  }, []);
+  }, [sheet.open]);
 
   useEffect(() => {
     if (!sheet.open) {
@@ -120,8 +136,11 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   }, [sheet, today]);
 
   const suggestions = useMemo(
-    () => buildNoteSuggestions(records, type, cat, note, 5),
-    [cat, note, records, type],
+    () =>
+      sheet.open
+        ? buildNoteSuggestions(records, type, cat, note, 5)
+        : EMPTY_SUGGESTIONS,
+    [cat, note, records, sheet.open, type],
   );
 
   const quickDates = useMemo<QuickDateOption[]>(
@@ -138,119 +157,165 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
   const hasOperator = exprEval.hasOperator;
   const previewCents = hasOperator ? exprEval.cents : null;
 
-  const handleSwitchType = (nextType: RecordType) => {
-    if (type === nextType) {
-      return;
-    }
-    triggerHaptic('selection');
-    setType(nextType);
-    setCat(categories[nextType][0].key);
-  };
+  const handleSwitchType = useCallback((nextType: RecordType) => {
+    setType(prev => {
+      if (prev === nextType) {
+        return prev;
+      }
+      triggerHaptic('selection');
+      setCat(categories[nextType][0].key);
+      return nextType;
+    });
+  }, []);
 
-  const handleSelectCat = (nextCat: string) => {
+  const handleSelectCat = useCallback((nextCat: string) => {
     triggerHaptic('selection');
     setCat(nextCat);
-  };
+  }, []);
 
-  const handleSelectDate = (nextDate: string) => {
+  const handleSelectDate = useCallback((nextDate: string) => {
     triggerHaptic('selection');
     setDate(nextDate);
-  };
+  }, []);
 
-  const handleSelectSuggestion = (text: string) => {
+  const handleSelectSuggestion = useCallback((text: string) => {
     triggerHaptic('selection');
     setNote(text);
-  };
+  }, []);
 
-  const handleToggleDatePicker = () => {
+  const handleToggleDatePicker = useCallback(() => {
     setShowDatePicker(prev => !prev);
-  };
+  }, []);
 
-  const handleDateChange = (event: DateTimePickerEvent, selected?: Date) => {
-    if (Platform.OS === 'android') {
-      setShowDatePicker(false);
-    }
-    if (event.type === 'set' && selected) {
-      const formatted = dayjs(selected).format('YYYY-MM-DD');
-      setDate(formatted > today ? today : formatted);
-    }
-  };
+  const handleDateChange = useCallback(
+    (event: DateTimePickerEvent, selected?: Date) => {
+      if (Platform.OS === 'android') {
+        setShowDatePicker(false);
+      }
+      if (event.type === 'set' && selected) {
+        const formatted = dayjs(selected).format('YYYY-MM-DD');
+        setDate(formatted > today ? today : formatted);
+      }
+    },
+    [today],
+  );
 
-  const handleDismissNote = () => {
+  const handleFocusNote = useCallback(() => {
+    setIsNoteFocused(true);
+  }, []);
+
+  const handleBlurNote = useCallback(() => {
+    setIsNoteFocused(false);
+  }, []);
+
+  const handleDismissNote = useCallback(() => {
     setIsNoteFocused(false);
     Keyboard.dismiss();
-  };
+  }, []);
 
-  const handleCloseSheet = () => {
+  const handleCloseSheet = useCallback(() => {
     Keyboard.dismiss();
     setIsNoteFocused(false);
     closeRecordSheet();
-  };
+  }, [closeRecordSheet]);
 
-  const commit = (keepOpen: boolean) => {
-    const { cents } = evaluateAmountExpr(amountStr);
-    if (!cents || cents <= 0) {
-      triggerHaptic('notificationWarning');
-      onEmptyAmount();
-      showToast('先输入金额哦');
-      return;
-    }
+  const commit = useCallback(
+    (keepOpen: boolean) => {
+      const { cents } = evaluateAmountExpr(amountStr);
+      if (!cents || cents <= 0) {
+        triggerHaptic('notificationWarning');
+        onEmptyAmount();
+        showToast('先输入金额哦');
+        return;
+      }
 
-    const trimmedNote = note.trim();
-    const targetDate = date || today;
-    const [y, m] = targetDate.split('-').map(Number);
+      const trimmedNote = note.trim();
+      const targetDate = date || today;
+      const [y, m] = targetDate.split('-').map(Number);
 
-    const fields = {
-      type,
+      const fields = {
+        type,
+        cat,
+        amount: cents,
+        date: targetDate,
+        note: trimmedNote,
+      };
+      const editing = sheet.mode === 'edit' ? sheet.editRecord : null;
+      if (editing) {
+        updateRecord(editing.id, fields);
+      }
+      const saved = editing ?? addRecord(fields);
+      triggerHaptic('notificationSuccess');
+      setFlashRecordId(saved.id);
+      const { recordsRange } = useUiStore.getState();
+      if (
+        !recordsRange ||
+        targetDate < recordsRange.start ||
+        targetDate > recordsRange.end
+      ) {
+        setRecordsMonth({ y, m });
+      }
+      if (editing) {
+        closeRecordSheet();
+        showToast('已保存修改');
+        return;
+      }
+      const { privacy } = useLedgerStore.getState();
+      const amtText = privacy ? MASK_TEXT : `¥${fmtMoney(cents)}`;
+      if (keepOpen) {
+        setAmountStr('0');
+        setNote('');
+        showToast(`已记 ${amtText} · 再记一笔`);
+      } else {
+        closeRecordSheet();
+        showToast(`已记一笔 ${amtText}`);
+      }
+    },
+    [
+      addRecord,
+      amountStr,
       cat,
-      amount: cents,
-      date: targetDate,
-      note: trimmedNote,
-    };
-    const editing = sheet.mode === 'edit' ? sheet.editRecord : null;
-    if (editing) updateRecord(editing.id, fields);
-    const saved = editing ?? addRecord(fields);
-    triggerHaptic('notificationSuccess');
-    setFlashRecordId(saved.id);
-    const { recordsRange } = useUiStore.getState();
-    if (!recordsRange || targetDate < recordsRange.start || targetDate > recordsRange.end) {
-      setRecordsMonth({ y, m });
-    }
-    if (editing) {
-      closeRecordSheet();
-      showToast('已保存修改');
-      return;
-    }
-    const amtText = privacy ? MASK_TEXT : `¥${fmtMoney(cents)}`;
-    if (keepOpen) {
-      setAmountStr('0');
-      setNote('');
-      showToast(`已记 ${amtText} · 再记一笔`);
-    } else {
-      closeRecordSheet();
-      showToast(`已记一笔 ${amtText}`);
-    }
-  };
+      closeRecordSheet,
+      date,
+      note,
+      onEmptyAmount,
+      setFlashRecordId,
+      setRecordsMonth,
+      sheet.editRecord,
+      sheet.mode,
+      showToast,
+      today,
+      type,
+      updateRecord,
+    ],
+  );
 
-  const handleKeyPress = (k: string) => {
+  // 通过 ref 保持 handleKeyPress 引用恒定，防止每次按键触发 RecordKeypad 重渲染
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const hasOperatorRef = useRef(hasOperator);
+  hasOperatorRef.current = hasOperator;
+
+  const handleKeyPress = useCallback((k: string) => {
     triggerHaptic('selection');
     if (k === 'done') {
-      if (hasOperator) {
+      if (hasOperatorRef.current) {
         setAmountStr(prev => applyAmountKey(prev, '='));
         return;
       }
-      commit(false);
+      commitRef.current(false);
       return;
     }
     if (k === 'again') {
-      commit(true);
+      commitRef.current(true);
       return;
     }
     setAmountStr(prev => applyAmountKey(prev, k));
-  };
+  }, []);
 
   return {
     sheet,
+    today,
     type,
     cat,
     date,
@@ -274,6 +339,8 @@ export function useRecordForm({ onEmptyAmount }: UseRecordFormOptions) {
     handleSelectSuggestion,
     handleToggleDatePicker,
     handleDateChange,
+    handleFocusNote,
+    handleBlurNote,
     handleDismissNote,
     handleKeyPress,
   };

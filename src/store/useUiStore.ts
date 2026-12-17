@@ -47,6 +47,7 @@ interface UiState {
   recordsSearchScope: SearchScope;
   recordsSort: SortMode;
   recordsScrollNonce: number;
+  openSwipeId: string | null;
   flashRecordId: string | null;
 
   // 报表页筛选状态
@@ -78,6 +79,7 @@ interface UiState {
     mo: YearMonth,
     range?: RecordsRange,
   ) => void;
+  setOpenSwipeId: (id: string | null) => void;
   setFlashRecordId: (id: string | null) => void;
 
   setReportMode: (mode: ReportMode) => void;
@@ -123,6 +125,7 @@ export const useUiStore = create<UiState>()(set => ({
   recordsSearchScope: 'month',
   recordsSort: 'time',
   recordsScrollNonce: 0,
+  openSwipeId: null,
   flashRecordId: null,
 
   reportMode: 'week',
@@ -165,6 +168,7 @@ export const useUiStore = create<UiState>()(set => ({
       recordsSearchScope: 'month',
       recordsScrollNonce: state.recordsScrollNonce + 1,
     })),
+  setOpenSwipeId: id => set({ openSwipeId: id }),
   setFlashRecordId: id => set({ flashRecordId: id }),
 
   setReportMode: mode => set({ reportMode: mode }),

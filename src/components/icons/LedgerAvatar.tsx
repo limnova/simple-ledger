@@ -8,7 +8,7 @@ import Svg, {
 } from 'react-native-svg';
 import { colors } from '../../theme/tokens';
 
-export function LedgerAvatar({ size }: { size: number }) {
+function LedgerAvatarInner({ size }: { size: number }) {
   const id = React.useId();
 
   return (
@@ -39,3 +39,6 @@ export function LedgerAvatar({ size }: { size: number }) {
     </Svg>
   );
 }
+
+export const LedgerAvatar = React.memo(LedgerAvatarInner);
+LedgerAvatar.displayName = 'LedgerAvatar';

@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -10,21 +10,24 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { useLedgerStore } from '../../store/useLedgerStore';
-import { colors, gestures, motion, radius } from '../../theme/tokens';
+import { useUiStore } from '../../store/useUiStore';
+import {
+  colors,
+  gestures,
+  motion,
+  radius,
+  type CategoryMeta,
+} from '../../theme/tokens';
 import type { LedgerRecord } from '../../types/ledger';
-import { catOf } from '../../utils/ledger';
 import { CategoryBadge } from '../icons/CategoryBadge';
 import { AppPressable } from '../ui/AppPressable';
 import { MoneyText } from '../ui/MoneyText';
 
 export interface SwipeableBillRowProps {
   record: LedgerRecord;
+  category: CategoryMeta;
   isFirst: boolean;
   isLast: boolean;
-  isOpen: boolean;
-  isFlashing: boolean;
-  onOpenChange: (id: string | null) => void;
   onPress: (record: LedgerRecord) => void;
   onEdit: (record: LedgerRecord) => void;
   onDelete: (record: LedgerRecord) => void;
@@ -32,41 +35,61 @@ export interface SwipeableBillRowProps {
 
 const OPEN_X = -gestures.swipeOpenOffset;
 const THRESHOLD = -gestures.swipeOpenThreshold;
+const SWIPE_EASING = Easing.bezier(
+  motion.ease[0],
+  motion.ease[1],
+  motion.ease[2],
+  motion.ease[3],
+);
 
 /**
- * 账单行（支持单行互斥左滑露出 编辑/删除，参数 1:1 对齐 design/theme.js gestures）
+ * 账单行（支持单行互斥左滑露出 编辑/删除，原子订阅 isOpen/isFlashing，兼容 FlashList 单元复用）
  */
-export const SwipeableBillRow = React.memo(function SwipeableBillRow({
+function SwipeableBillRowInner({
   record,
+  category,
   isFirst,
   isLast,
-  isOpen,
-  isFlashing,
-  onOpenChange,
   onPress,
   onEdit,
   onDelete,
 }: SwipeableBillRowProps) {
   const reducedMotion = useReducedMotion();
+  const isOpen = useUiStore(s => s.openSwipeId === record.id);
+  const isFlashing = useUiStore(s => s.flashRecordId === record.id);
+  const setOpenSwipeId = useUiStore(s => s.setOpenSwipeId);
+
   const translateX = useSharedValue(isOpen ? OPEN_X : 0);
   const startX = useSharedValue(0);
+  const isOpenSV = useSharedValue(isOpen);
   const flashProgress = useSharedValue(0);
 
-  const customCategories = useLedgerStore(s => s.customCategories);
-  const cat = catOf(record.type, record.cat, customCategories);
+  const prevRecordIdRef = useRef(record.id);
+  const recordIdRef = useRef(record.id);
+  recordIdRef.current = record.id;
+
   const isExpense = record.type === 'expense';
   const sign = isExpense ? '-' : '+';
   const amountColor = isExpense ? colors.expense : colors.income;
 
   useEffect(() => {
+    isOpenSV.value = isOpen;
     const target = isOpen ? OPEN_X : 0;
-    translateX.value = reducedMotion
-      ? target
-      : withTiming(target, {
-          duration: motion.dur2,
-          easing: Easing.bezier(0.32, 0.72, 0.28, 1),
-        });
-  }, [isOpen, reducedMotion, translateX]);
+    const recycled = prevRecordIdRef.current !== record.id;
+    prevRecordIdRef.current = record.id;
+
+    if (recycled || reducedMotion) {
+      translateX.value = target;
+      if (recycled) {
+        flashProgress.value = 0;
+      }
+      return;
+    }
+    translateX.value = withTiming(target, {
+      duration: motion.dur2,
+      easing: SWIPE_EASING,
+    });
+  }, [flashProgress, isOpen, isOpenSV, record.id, reducedMotion, translateX]);
 
   useEffect(() => {
     if (isFlashing && !reducedMotion) {
@@ -78,29 +101,46 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
     }
   }, [flashProgress, isFlashing, reducedMotion]);
 
-  const pan = Gesture.Pan()
-    .activeOffsetX([-gestures.swipeIntentPx, gestures.swipeIntentPx])
-    .failOffsetY([-10, 10])
-    .onBegin(() => {
-      startX.value = translateX.value;
-    })
-    .onUpdate(e => {
-      const next = Math.max(OPEN_X, Math.min(0, startX.value + e.translationX));
-      translateX.value = next;
-    })
-    .onEnd(() => {
-      const shouldOpen = translateX.value < THRESHOLD;
-      const target = shouldOpen ? OPEN_X : 0;
-      translateX.value = withTiming(target, {
-        duration: motion.dur2,
-        easing: Easing.bezier(0.32, 0.72, 0.28, 1),
-      });
-      if (shouldOpen) {
-        runOnJS(onOpenChange)(record.id);
-      } else if (isOpen) {
-        runOnJS(onOpenChange)(null);
-      }
-    });
+  const notifySwipeChange = useCallback(
+    (opened: boolean) => {
+      setOpenSwipeId(opened ? recordIdRef.current : null);
+    },
+    [setOpenSwipeId],
+  );
+
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-gestures.swipeIntentPx, gestures.swipeIntentPx])
+        .failOffsetY([-10, 10])
+        .onBegin(() => {
+          startX.value = translateX.value;
+        })
+        .onUpdate(e => {
+          translateX.value = Math.max(
+            OPEN_X,
+            Math.min(0, startX.value + e.translationX),
+          );
+        })
+        .onEnd(() => {
+          const shouldOpen = translateX.value < THRESHOLD;
+          const target = shouldOpen ? OPEN_X : 0;
+          if (reducedMotion) {
+            translateX.value = target;
+          } else {
+            translateX.value = withTiming(target, {
+              duration: motion.dur2,
+              easing: SWIPE_EASING,
+            });
+          }
+          if (shouldOpen) {
+            runOnJS(notifySwipeChange)(true);
+          } else if (isOpenSV.value) {
+            runOnJS(notifySwipeChange)(false);
+          }
+        }),
+    [isOpenSV, notifySwipeChange, reducedMotion, startX, translateX],
+  );
 
   const rowAnimStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
@@ -110,35 +150,49 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
     opacity: flashProgress.value,
   }));
 
-  const cornerStyle = [
-    isFirst && styles.firstCorners,
-    isLast && styles.lastCorners,
-  ];
+  const handleEditPress = useCallback(() => {
+    setOpenSwipeId(null);
+    onEdit(record);
+  }, [onEdit, record, setOpenSwipeId]);
+
+  const handleDeletePress = useCallback(() => {
+    setOpenSwipeId(null);
+    onDelete(record);
+  }, [onDelete, record, setOpenSwipeId]);
+
+  const handleRowPress = useCallback(() => {
+    if (useUiStore.getState().openSwipeId === record.id) {
+      setOpenSwipeId(null);
+      return;
+    }
+    onPress(record);
+  }, [onPress, record, setOpenSwipeId]);
 
   return (
-    <View style={[styles.outer, cornerStyle]}>
+    <View
+      style={[
+        styles.outer,
+        isFirst ? styles.firstCorners : null,
+        isLast ? styles.lastCorners : null,
+      ]}>
       {/* 右侧左滑露出的编辑 / 删除操作 */}
       <View style={styles.actions}>
-        <Pressable
+        <AppPressable
           accessibilityRole="button"
-          accessibilityLabel={`编辑${cat.name}账单`}
+          accessibilityLabel={`编辑${category.name}账单`}
           style={[styles.actionBtn, styles.editBtn]}
-          onPress={() => {
-            onOpenChange(null);
-            onEdit(record);
-          }}>
+          pressedStyle={styles.actionPressed}
+          onPress={handleEditPress}>
           <Text style={styles.actionText}>编辑</Text>
-        </Pressable>
-        <Pressable
+        </AppPressable>
+        <AppPressable
           accessibilityRole="button"
-          accessibilityLabel={`删除${cat.name}账单`}
+          accessibilityLabel={`删除${category.name}账单`}
           style={[styles.actionBtn, styles.delBtn]}
-          onPress={() => {
-            onOpenChange(null);
-            onDelete(record);
-          }}>
+          pressedStyle={styles.actionPressed}
+          onPress={handleDeletePress}>
           <Text style={styles.actionText}>删除</Text>
-        </Pressable>
+        </AppPressable>
       </View>
 
       <GestureDetector gesture={pan}>
@@ -148,19 +202,17 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
             style={[styles.flashOverlay, flashAnimStyle]}
           />
           <AppPressable
-            onPress={() => {
-              if (isOpen) {
-                onOpenChange(null);
-                return;
-              }
-              onPress(record);
-            }}
-            style={[styles.row, !isFirst && styles.rowBorder]}
+            onPress={handleRowPress}
+            style={[styles.row, !isFirst ? styles.rowBorder : null]}
             pressedStyle={styles.rowPressed}>
-            <CategoryBadge name={cat.icon} color={cat.color} fill={cat.fill} />
+            <CategoryBadge
+              name={category.icon}
+              color={category.color}
+              fill={category.fill}
+            />
             <View style={styles.main}>
               <Text style={styles.catName} numberOfLines={1}>
-                {cat.name}
+                {category.name}
               </Text>
               {record.note ? (
                 <Text style={styles.note} numberOfLines={1}>
@@ -171,7 +223,10 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
             <MoneyText
               cents={record.amount}
               prefix={sign}
-              style={[styles.amount, { color: amountColor }]}
+              style={[
+                styles.amount,
+                isExpense ? styles.amountExpense : styles.amountIncome,
+              ]}
               maskVariant="pill"
               maskColor={amountColor}
             />
@@ -180,7 +235,10 @@ export const SwipeableBillRow = React.memo(function SwipeableBillRow({
       </GestureDetector>
     </View>
   );
-});
+}
+
+export const SwipeableBillRow = React.memo(SwipeableBillRowInner);
+SwipeableBillRow.displayName = 'SwipeableBillRow';
 
 const styles = StyleSheet.create({
   outer: {
@@ -210,6 +268,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  actionPressed: {
+    opacity: 0.85,
+  },
   editBtn: {
     backgroundColor: colors.ink,
   },
@@ -217,7 +278,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
   },
   actionText: {
-    color: '#ffffff',
+    color: colors.card,
     fontSize: 14,
     fontWeight: '500',
   },
@@ -231,7 +292,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#fff4ea',
+    backgroundColor: colors.peachBg,
   },
   row: {
     flexDirection: 'row',
@@ -267,5 +328,11 @@ const styles = StyleSheet.create({
     maxWidth: '46%',
     fontSize: 20,
     lineHeight: 24,
+  },
+  amountExpense: {
+    color: colors.expense,
+  },
+  amountIncome: {
+    color: colors.income,
   },
 });

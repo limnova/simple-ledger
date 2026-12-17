@@ -1,15 +1,15 @@
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import dayjs from 'dayjs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineChart } from '../components/charts/LineChart';
 import { LedgerAvatar } from '../components/icons/LedgerAvatar';
 import { AppPressable } from '../components/ui/AppPressable';
 import { Card } from '../components/ui/Card';
-import { MonthActivity } from './home/MonthActivity';
 import { LedgerHeading } from '../components/ui/LedgerHeading';
 import { PaperBg } from '../components/ui/PaperBg';
 import type {
@@ -23,6 +23,7 @@ import { fullTodaySubtitle, greetingText, mondayOfStr } from '../utils/ledger';
 import { BudgetBanner } from './home/BudgetBanner';
 import { CategoryRankCard } from './home/CategoryRankCard';
 import { HomeHeroCard } from './home/HomeHeroCard';
+import { MonthActivity } from './home/MonthActivity';
 import { OverviewTrioTiles } from './home/OverviewTrioTiles';
 import { useHomeStats } from './home/useHomeStats';
 
@@ -37,7 +38,6 @@ export function HomeScreen() {
 
   const records = useLedgerStore(s => s.records);
   const budgets = useLedgerStore(s => s.budgets);
-  const privacy = useLedgerStore(s => s.privacy);
   const customCategories = useLedgerStore(s => s.customCategories);
 
   const drillToRecords = useUiStore(s => s.drillToRecords);
@@ -58,28 +58,102 @@ export function HomeScreen() {
     dailyAvail,
   } = stats;
 
+  const dateSubtitle = useMemo(
+    () => fullTodaySubtitle(dayjs(today).toDate()),
+    [today],
+  );
+
+  const handleOpenMe = useCallback(
+    () => navigation.navigate('Me'),
+    [navigation],
+  );
+
+  const handleOpenBudget = useCallback(
+    () => navigation.navigate('Budget'),
+    [navigation],
+  );
+
+  const handlePressToday = useCallback(() => {
+    drillToRecords('all', null, curMo, {
+      start: today,
+      end: today,
+      label: today,
+    });
+    navigation.navigate('Records');
+  }, [curMo, drillToRecords, navigation, today]);
+
+  const handlePressWeek = useCallback(() => {
+    setReportType('expense');
+    setReportMode('week');
+    setReportWeekStart(mondayOfStr(today));
+    navigation.navigate('Reports');
+  }, [navigation, setReportMode, setReportType, setReportWeekStart, today]);
+
+  const handlePressYear = useCallback(() => {
+    setReportType('expense');
+    setReportMode('year');
+    setReportYear(nowYear);
+    navigation.navigate('Reports');
+  }, [navigation, nowYear, setReportMode, setReportType, setReportYear]);
+
+  const handleViewAll = useCallback(() => {
+    drillToRecords('all', null, curMo);
+    navigation.navigate('Records');
+  }, [curMo, drillToRecords, navigation]);
+
+  const handlePressExpenseCat = useCallback(
+    (catKey: string) => {
+      drillToRecords('expense', catKey, curMo);
+      navigation.navigate('Records');
+    },
+    [curMo, drillToRecords, navigation],
+  );
+
+  const handlePressIncomeCat = useCallback(
+    (catKey: string) => {
+      drillToRecords('income', catKey, curMo);
+      navigation.navigate('Records');
+    },
+    [curMo, drillToRecords, navigation],
+  );
+
+  const handlePressMoreReport = useCallback(() => {
+    setReportMode('month');
+    setReportMonth(curMo);
+    setReportType('expense');
+    navigation.navigate('Reports');
+  }, [curMo, navigation, setReportMode, setReportMonth, setReportType]);
+
+  const avatarLeading = useMemo(
+    () => (
+      <AppPressable
+        accessibilityRole="button"
+        accessibilityLabel="进入我的"
+        pressedStyle={styles.avatarPressed}
+        onPress={handleOpenMe}>
+        <LedgerAvatar size={iconSize.ic5} />
+      </AppPressable>
+    ),
+    [handleOpenMe],
+  );
+
+  const contentContainerStyle = useMemo(
+    () => ({
+      paddingTop: insets.top + spacing.s3,
+      paddingBottom: layout.tabbarHeight + insets.bottom + 32,
+    }),
+    [insets.bottom, insets.top],
+  );
+
   return (
     <PaperBg style={styles.screen}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: insets.top + spacing.s3,
-          paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}
-      >
+        contentContainerStyle={contentContainerStyle}>
         <LedgerHeading
           title={greetingText()}
-          dateLabel={fullTodaySubtitle()}
-          leading={
-            <AppPressable
-              accessibilityRole="button"
-              accessibilityLabel="进入我的"
-              pressedStyle={styles.avatarPressed}
-              onPress={() => navigation.navigate('Me')}
-            >
-              <LedgerAvatar size={iconSize.ic5} />
-            </AppPressable>
-          }
+          dateLabel={dateSubtitle}
+          leading={avatarLeading}
         />
         <HomeHeroCard
           month={curMo.m}
@@ -87,51 +161,27 @@ export function HomeScreen() {
           income={stats.inc}
           expense={stats.out}
           ratioPct={stats.ratioPct}
-          privacy={privacy}
         />
 
         <BudgetBanner
           totalBudget={totalBudget}
           remaining={remainBudget}
           dailyAvailable={dailyAvail}
-          onPress={() => navigation.navigate('Budget')}
+          onPress={handleOpenBudget}
         />
 
-        {records.length > 0 && (
+        {records.length > 0 ? (
           <OverviewTrioTiles
             trio={stats.trio}
-            onPressToday={() => {
-              drillToRecords('all', null, curMo, {
-                start: today,
-                end: today,
-                label: today,
-              });
-              navigation.navigate('Records');
-            }}
-            onPressWeek={() => {
-              setReportType('expense');
-              setReportMode('week');
-              setReportWeekStart(mondayOfStr(today));
-              navigation.navigate('Reports');
-            }}
-            onPressYear={() => {
-              setReportType('expense');
-              setReportMode('year');
-              setReportYear(nowYear);
-              navigation.navigate('Reports');
-            }}
+            onPressToday={handlePressToday}
+            onPressWeek={handlePressWeek}
+            onPressYear={handlePressYear}
           />
-        )}
-        <MonthActivity
-          recent={stats.recent}
-          today={today}
-          onViewAll={() => {
-            drillToRecords('all', null, curMo);
-            navigation.navigate('Records');
-          }}
-        />
+        ) : null}
 
-        {stats.outCount > 0 && (
+        <MonthActivity recent={stats.recent} onViewAll={handleViewAll} />
+
+        {stats.outCount > 0 ? (
           <Card style={styles.sectionCard}>
             <Text style={styles.cardTitle}>本月支出趋势</Text>
             <LineChart
@@ -144,39 +194,26 @@ export function HomeScreen() {
               idPrefix="home-line"
             />
           </Card>
-        )}
+        ) : null}
 
-        {/* 本月分类支出 */}
         <CategoryRankCard
           type="expense"
           title="本月分类支出"
           count={stats.outCount}
           totalCents={stats.out}
           items={stats.outRank}
-          onPressItem={catKey => {
-            drillToRecords('expense', catKey, curMo);
-            navigation.navigate('Records');
-          }}
+          onPressItem={handlePressExpenseCat}
           moreLabel="查看全部报表"
-          onPressMore={() => {
-            setReportMode('month');
-            setReportMonth(curMo);
-            setReportType('expense');
-            navigation.navigate('Reports');
-          }}
+          onPressMore={handlePressMoreReport}
         />
 
-        {/* 本月分类收入 */}
         <CategoryRankCard
           type="income"
           title="本月分类收入"
           count={stats.inCount}
           totalCents={stats.inc}
           items={stats.inRank}
-          onPressItem={catKey => {
-            drillToRecords('income', catKey, curMo);
-            navigation.navigate('Records');
-          }}
+          onPressItem={handlePressIncomeCat}
         />
       </ScrollView>
     </PaperBg>

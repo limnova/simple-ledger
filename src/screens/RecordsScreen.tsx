@@ -1,26 +1,26 @@
 import React, {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
-import { LedgerHeading } from '../components/ui/LedgerHeading';
-import { catOf, MASK_TEXT, monthLabel } from '../utils/ledger';
 import { StyleSheet, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SwipeableBillRow } from '../components/records/SwipeableBillRow';
-import { EmptyState } from '../components/ui/EmptyState';
-import { RecordsGroupHeader } from './records/RecordsGroupHeader';
+import { LedgerHeading } from '../components/ui/LedgerHeading';
 import { PaperBg } from '../components/ui/PaperBg';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
-import { colors, layout, radius, shadows } from '../theme/tokens';
+import { colors, layout } from '../theme/tokens';
 import type { LedgerRecord } from '../types/ledger';
 import { fmtMoney } from '../utils/format';
-import { RecordsSummaryCard } from './records/RecordsSummaryCard';
+import { catOf, MASK_TEXT, monthLabel } from '../utils/ledger';
+import { RecordsEmptyCard } from './records/RecordsEmptyCard';
 import { RecordsFilterBar } from './records/RecordsFilterBar';
+import { RecordsGroupHeader } from './records/RecordsGroupHeader';
+import { RecordsSummaryCard } from './records/RecordsSummaryCard';
 import {
   stepRecordsMonth,
   useRecordsList,
@@ -30,44 +30,10 @@ import {
 const keyExtractor = (item: ListRowItem) => item.key;
 const getItemType = (item: ListRowItem) => item.kind;
 
-export function RecordsScreen() {
-  const insets = useSafeAreaInsets();
-  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
-  const listRef = useRef<FlashListRef<ListRowItem>>(null);
-
-  const records = useLedgerStore(s => s.records);
-  const privacy = useLedgerStore(s => s.privacy);
-  const deleteRecord = useLedgerStore(s => s.deleteRecord);
-  const restoreRecord = useLedgerStore(s => s.restoreRecord);
-  const range = useUiStore(state => state.recordsRange);
-  const customCategories = useLedgerStore(s => s.customCategories);
-  const drillToRecords = useUiStore(state => state.drillToRecords);
-
-  const month = useUiStore(s => s.recordsMonth);
-  const typeFilter = useUiStore(s => s.recordsTypeFilter);
-  const catFilter = useUiStore(s => s.recordsCatFilter);
-  const search = useUiStore(s => s.recordsSearch);
-  const searchScope = useUiStore(s => s.recordsSearchScope);
-  const sort = useUiStore(s => s.recordsSort);
-  const scrollNonce = useUiStore(s => s.recordsScrollNonce);
+/** 隔离 flashRecordId 订阅，避免新建/恢复账单高亮自动清除时触发整个 RecordsScreen 重渲染 */
+function FlashClearTimer() {
   const flashRecordId = useUiStore(s => s.flashRecordId);
-
-  const setRecordsMonth = useUiStore(s => s.setRecordsMonth);
-  const setRecordsTypeFilter = useUiStore(s => s.setRecordsTypeFilter);
-  const setRecordsCatFilter = useUiStore(s => s.setRecordsCatFilter);
-  const setRecordsSearch = useUiStore(s => s.setRecordsSearch);
-  const setRecordsSearchScope = useUiStore(s => s.setRecordsSearchScope);
-  const toggleRecordsSort = useUiStore(s => s.toggleRecordsSort);
   const setFlashRecordId = useUiStore(s => s.setFlashRecordId);
-  const openRecordSheet = useUiStore(s => s.openRecordSheet);
-  const openDetailSheet = useUiStore(s => s.openDetailSheet);
-  const showToast = useUiStore(s => s.showToast);
-
-  useEffect(() => {
-    if (scrollNonce > 0) {
-      listRef.current?.scrollToOffset({ offset: 0, animated: false });
-    }
-  }, [scrollNonce]);
 
   useEffect(() => {
     if (!flashRecordId) {
@@ -77,17 +43,48 @@ export function RecordsScreen() {
     return () => clearTimeout(timer);
   }, [flashRecordId, setFlashRecordId]);
 
-  const listState = useRecordsList({
-    records,
-    range,
-    month,
-    typeFilter,
-    catFilter,
-    search,
-    searchScope,
-    sort,
-    customCategories,
-  });
+  return null;
+}
+
+export function RecordsScreen() {
+  const insets = useSafeAreaInsets();
+  const listRef = useRef<FlashListRef<ListRowItem>>(null);
+
+  const records = useLedgerStore(s => s.records);
+  const customCategories = useLedgerStore(s => s.customCategories);
+  const deleteRecord = useLedgerStore(s => s.deleteRecord);
+  const restoreRecord = useLedgerStore(s => s.restoreRecord);
+
+  const range = useUiStore(s => s.recordsRange);
+  const month = useUiStore(s => s.recordsMonth);
+  const typeFilter = useUiStore(s => s.recordsTypeFilter);
+  const catFilter = useUiStore(s => s.recordsCatFilter);
+  const search = useUiStore(s => s.recordsSearch);
+  const searchScope = useUiStore(s => s.recordsSearchScope);
+  const sort = useUiStore(s => s.recordsSort);
+  const scrollNonce = useUiStore(s => s.recordsScrollNonce);
+
+  const drillToRecords = useUiStore(s => s.drillToRecords);
+  const setRecordsMonth = useUiStore(s => s.setRecordsMonth);
+  const setRecordsTypeFilter = useUiStore(s => s.setRecordsTypeFilter);
+  const setRecordsCatFilter = useUiStore(s => s.setRecordsCatFilter);
+  const setRecordsSearch = useUiStore(s => s.setRecordsSearch);
+  const setRecordsSearchScope = useUiStore(s => s.setRecordsSearchScope);
+  const toggleRecordsSort = useUiStore(s => s.toggleRecordsSort);
+  const setOpenSwipeId = useUiStore(s => s.setOpenSwipeId);
+  const setFlashRecordId = useUiStore(s => s.setFlashRecordId);
+  const openRecordSheet = useUiStore(s => s.openRecordSheet);
+  const openDetailSheet = useUiStore(s => s.openDetailSheet);
+  const showToast = useUiStore(s => s.showToast);
+
+  const deferredSearch = useDeferredValue(search);
+
+  useEffect(() => {
+    if (scrollNonce > 0) {
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [scrollNonce]);
+
   const {
     curMo,
     isCurMonth,
@@ -97,7 +94,17 @@ export function RecordsScreen() {
     rows,
     activeCatMeta,
     hasActiveFilter,
-  } = listState;
+  } = useRecordsList({
+    records,
+    range,
+    month,
+    typeFilter,
+    catFilter,
+    search: deferredSearch,
+    searchScope,
+    sort,
+    customCategories,
+  });
 
   const shiftMonth = useCallback(
     (delta: number) => {
@@ -109,7 +116,7 @@ export function RecordsScreen() {
       setOpenSwipeId(null);
       setRecordsMonth(result.month);
     },
-    [curMo.m, curMo.y, month, setRecordsMonth, showToast],
+    [curMo.m, curMo.y, month, setOpenSwipeId, setRecordsMonth, showToast],
   );
 
   const handlePressRow = useCallback(
@@ -128,8 +135,12 @@ export function RecordsScreen() {
       if (!removed) {
         return;
       }
-      const c = catOf(removed.record.type, removed.record.cat, customCategories);
-      const amtLabel = privacy ? MASK_TEXT : `¥${fmtMoney(removed.record.amount)}`;
+      const { privacy, customCategories: latestCats } =
+        useLedgerStore.getState();
+      const c = catOf(removed.record.type, removed.record.cat, latestCats);
+      const amtLabel = privacy
+        ? MASK_TEXT
+        : `¥${fmtMoney(removed.record.amount)}`;
       showToast(`已删除「${c.name} ${amtLabel}」`, {
         onUndo: () => {
           restoreRecord(removed.record, removed.index);
@@ -138,8 +149,24 @@ export function RecordsScreen() {
         },
       });
     },
-    [customCategories, deleteRecord, privacy, restoreRecord, setFlashRecordId, showToast],
+    [deleteRecord, restoreRecord, setFlashRecordId, showToast],
   );
+
+  const handleBackToCurrentMonth = useCallback(
+    () => drillToRecords('all', null, curMo),
+    [curMo, drillToRecords],
+  );
+
+  const handleClearCatFilter = useCallback(
+    () => setRecordsCatFilter(null),
+    [setRecordsCatFilter],
+  );
+
+  const handleScrollBeginDrag = useCallback(() => {
+    if (useUiStore.getState().openSwipeId !== null) {
+      setOpenSwipeId(null);
+    }
+  }, [setOpenSwipeId]);
 
   const renderItem = useCallback(
     ({ item }: { item: ListRowItem }) => {
@@ -150,19 +177,26 @@ export function RecordsScreen() {
       return (
         <SwipeableBillRow
           record={item.record}
+          category={item.category}
           isFirst={item.isFirst}
           isLast={item.isLast}
-          isOpen={openSwipeId === item.record.id}
-          isFlashing={flashRecordId === item.record.id}
-          onOpenChange={setOpenSwipeId}
           onPress={handlePressRow}
           onEdit={handleEditRow}
           onDelete={handleDeleteRow}
         />
       );
     },
-    [flashRecordId, handleDeleteRow, handleEditRow, handlePressRow, openSwipeId],
+    [handleDeleteRow, handleEditRow, handlePressRow],
   );
+
+  const scopeLabel =
+    searchScope === 'all'
+      ? '全部时间'
+      : range
+        ? '所选日期'
+        : isCurMonth
+          ? '仅本月'
+          : '选中月份';
 
   const listHeader = useMemo(
     () => (
@@ -174,7 +208,7 @@ export function RecordsScreen() {
               ? '回到本月'
               : undefined
           }
-          onAction={() => drillToRecords('all', null, curMo)}
+          onAction={handleBackToCurrentMonth}
         />
         <RecordsSummaryCard
           label={
@@ -190,8 +224,7 @@ export function RecordsScreen() {
           }
         />
         <RecordsFilterBar
-          isCurMonth={isCurMonth}
-          inRange={!!range}
+          scopeLabel={scopeLabel}
           sort={sort}
           search={search}
           searchScope={searchScope}
@@ -201,24 +234,24 @@ export function RecordsScreen() {
           onChangeSearch={setRecordsSearch}
           onChangeSearchScope={setRecordsSearchScope}
           onChangeTypeFilter={setRecordsTypeFilter}
-          onClearCatFilter={() => setRecordsCatFilter(null)}
+          onClearCatFilter={handleClearCatFilter}
         />
       </View>
     ),
     [
       activeCatMeta,
-      curMo,
-      drillToRecords,
-      range,
+      handleBackToCurrentMonth,
+      handleClearCatFilter,
       insets.top,
       isCurMonth,
       matchedCount,
       matchedIn,
       matchedOut,
       month,
+      range,
+      scopeLabel,
       search,
       searchScope,
-      setRecordsCatFilter,
       setRecordsSearch,
       setRecordsSearchScope,
       setRecordsTypeFilter,
@@ -229,49 +262,35 @@ export function RecordsScreen() {
     ],
   );
 
+  const handleEmptyAction = useCallback(() => {
+    if (hasActiveFilter) {
+      drillToRecords('all', null, month);
+    } else if (isCurMonth) {
+      openRecordSheet();
+    } else {
+      drillToRecords('all', null, curMo);
+    }
+  }, [curMo, drillToRecords, hasActiveFilter, isCurMonth, month, openRecordSheet]);
+
   const listEmpty = useMemo(
     () => (
-      <View style={styles.emptyCard}>
-        <EmptyState
-          variant="ledger"
-          artSize={88}
-          minHeight={192}
-          title={
-            hasActiveFilter ? '没有找到符合条件的账单' : '这个月还没有账单记录'
-          }
-          subtitle={
-            hasActiveFilter
-              ? '试试切换筛选条件或搜索其他关键词'
-              : isCurMonth
-              ? '添加一笔收入或支出，按天查看明细'
-              : '可切换月份查看其他账单'
-          }
-          actionLabel={
-            hasActiveFilter ? '清除筛选' : isCurMonth ? '记一笔' : '回到本月'
-          }
-          actionStyle="soft"
-          onAction={() =>
-            hasActiveFilter
-              ? drillToRecords('all', null, month)
-              : isCurMonth
-              ? openRecordSheet()
-              : drillToRecords('all', null, curMo)
-          }
-        />
-      </View>
+      <RecordsEmptyCard
+        hasActiveFilter={hasActiveFilter}
+        isCurMonth={isCurMonth}
+        onAction={handleEmptyAction}
+      />
     ),
-    [
-      hasActiveFilter,
-      openRecordSheet,
-      drillToRecords,
-      month,
-      isCurMonth,
-      curMo,
-    ],
+    [handleEmptyAction, hasActiveFilter, isCurMonth],
+  );
+
+  const contentContainerStyle = useMemo(
+    () => ({ paddingBottom: layout.tabbarHeight + insets.bottom + 32 }),
+    [insets.bottom],
   );
 
   return (
     <PaperBg style={styles.screen}>
+      <FlashClearTimer />
       <FlashList
         ref={listRef}
         keyboardShouldPersistTaps="handled"
@@ -283,14 +302,8 @@ export function RecordsScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
         showsVerticalScrollIndicator={false}
-        onScrollBeginDrag={() => {
-          if (openSwipeId) {
-            setOpenSwipeId(null);
-          }
-        }}
-        contentContainerStyle={{
-          paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}
+        onScrollBeginDrag={handleScrollBeginDrag}
+        contentContainerStyle={contentContainerStyle}
       />
     </PaperBg>
   );
@@ -298,11 +311,4 @@ export function RecordsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  emptyCard: {
-    marginHorizontal: 16,
-    marginTop: 4,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    ...shadows.card,
-  },
 });

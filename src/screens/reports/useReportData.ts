@@ -1,25 +1,25 @@
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
-import { useTodayKey } from '../../hooks/useTodayKey';
 import type { DonutSlice } from '../../components/charts/DonutChart';
+import { useTodayKey } from '../../hooks/useTodayKey';
 import type { ReportMode } from '../../store/useUiStore';
-import type { CategoryMeta } from '../../theme/tokens';
+import { colors, type CategoryMeta } from '../../theme/tokens';
 import type {
   CustomCategories,
   LedgerRecord,
   RecordType,
 } from '../../types/ledger';
+import { catOf, daysInMonth, type YearMonth } from '../../utils/ledger';
 import {
-  addDaysStr,
-  catOf,
-  daysInMonth,
-  monthLabel,
-  monthRecords,
-  rangeRecords,
-  rankByCat,
-  sumByType,
-  type YearMonth,
-} from '../../utils/ledger';
+  getDrillTargetMonth,
+  resolvePeriodDivisor,
+  resolvePeriodRange,
+  resolvePrevPeriodRange,
+  stepReportPeriod,
+  type PeriodShiftResult,
+} from './reportPeriod';
+
+export { getDrillTargetMonth, stepReportPeriod, type PeriodShiftResult };
 
 export interface ReportRankRow {
   cat: CategoryMeta;
@@ -67,139 +67,190 @@ export interface UseReportDataResult {
   curYear: number;
 }
 
-export type PeriodShiftResult =
-  | { ok: false; message: string }
-  | { ok: true; kind: 'week'; weekStart: string }
-  | { ok: true; kind: 'month'; month: YearMonth }
-  | { ok: true; kind: 'year'; year: number };
-
-export function stepReportPeriod(params: {
-  mode: ReportMode;
-  weekStart: string;
-  month: YearMonth;
-  year: number;
-  delta: number;
-  today: string;
-  curMo: YearMonth;
-  curYear: number;
-}): PeriodShiftResult {
-  const { mode, weekStart, month, year, delta, today, curMo, curYear } = params;
-
-  if (mode === 'week') {
-    const next = addDaysStr(weekStart, delta * 7);
-    if (next > today) {
-      return { ok: false, message: '还没到这一周哦' };
-    }
-    return { ok: true, kind: 'week', weekStart: next };
+function buildDonutSlices(rows: readonly ReportRankRow[]): DonutSlice[] {
+  if (rows.length <= 6) {
+    return rows.map(row => ({
+      key: row.cat.key,
+      name: row.cat.name,
+      color: row.cat.color,
+      value: row.val,
+    }));
   }
-
-  if (mode === 'month') {
-    let { y, m } = month;
-    m += delta;
-    if (m < 1) {
-      m = 12;
-      y -= 1;
-    } else if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-    if (y > curMo.y || (y === curMo.y && m > curMo.m)) {
-      return { ok: false, message: '还没到这个月哦' };
-    }
-    return { ok: true, kind: 'month', month: { y, m } };
+  let restVal = 0;
+  for (let i = 5; i < rows.length; i++) {
+    restVal += rows[i].val;
   }
-
-  if (year + delta > curYear) {
-    return { ok: false, message: '还没到这一年哦' };
-  }
-  return { ok: true, kind: 'year', year: year + delta };
-}
-
-export function getDrillTargetMonth(params: {
-  mode: ReportMode;
-  month: YearMonth;
-  year: number;
-  periodEnd: string;
-  curMo: YearMonth;
-  curYear: number;
-}): YearMonth {
-  const { mode, month, year, periodEnd, curMo, curYear } = params;
-  if (mode === 'month') {
-    return month;
-  }
-  if (mode === 'week') {
-    const endD = dayjs(periodEnd);
-    if (
-      endD.year() > curYear ||
-      (endD.year() === curYear && endD.month() + 1 > curMo.m)
-    )
-      return curMo;
-    return { y: endD.year(), m: endD.month() + 1 };
-  }
-  return {
-    y: year,
-    m: year === curYear ? curMo.m : 12,
-  };
-}
-
-function toDonutSlice(
-  type: RecordType,
-  [key, value]: [string, number],
-  customCategories?: CustomCategories,
-): DonutSlice {
-  const c = catOf(type, key, customCategories);
-  return { key, name: c.name, color: c.color, value };
-}
-
-function buildDonutSlices(
-  ranked: Array<[string, number]>,
-  type: RecordType,
-  customCategories?: CustomCategories,
-): DonutSlice[] {
-  if (ranked.length <= 6) {
-    return ranked.map(entry => toDonutSlice(type, entry, customCategories));
-  }
-  const restVal = ranked.slice(5).reduce((acc, [, v]) => acc + v, 0);
   return [
-    ...ranked
-      .slice(0, 5)
-      .map(entry => toDonutSlice(type, entry, customCategories)),
+    ...rows.slice(0, 5).map(row => ({
+      key: row.cat.key,
+      name: row.cat.name,
+      color: row.cat.color,
+      value: row.val,
+    })),
     {
       key: '__rest',
       name: '其他',
-      color: '#8a8794',
+      color: colors.mutedGray,
       value: restVal,
       isRest: true,
     },
   ];
 }
 
-function resolvePeriodRange(
-  mode: ReportMode,
-  weekStart: string,
-  month: YearMonth,
-  year: number,
-) {
-  if (mode === 'week') {
-    const end = addDaysStr(weekStart, 6);
-    const label = `${dayjs(weekStart).format('YYYY.MM.DD')}~${dayjs(end).format(
-      'MM.DD',
-    )}`;
-    return { start: weekStart, end, periodLabel: label };
+function findMaxIndex(values: readonly number[]): number {
+  let maxIdx = 0;
+  let maxVal = values[0] ?? 0;
+  for (let i = 1; i < values.length; i++) {
+    if (values[i] > maxVal) {
+      maxVal = values[i];
+      maxIdx = i;
+    }
   }
-  if (mode === 'month') {
-    const dim = daysInMonth(month);
+  return maxIdx;
+}
+
+export function computeReportData(
+  params: UseReportDataParams & { today: string; curMo: YearMonth },
+): ReportData {
+  const {
+    records,
+    mode,
+    type,
+    weekStart,
+    month,
+    year,
+    customCategories,
+    today,
+    curMo,
+  } = params;
+
+  const { start, end, periodLabel } = resolvePeriodRange(
+    mode,
+    weekStart,
+    month,
+    year,
+  );
+  const prevRange = resolvePrevPeriodRange(mode, weekStart, month, year);
+
+  let trendValues: number[] = [];
+  let trendLabels: string[] = [];
+  let monthlyValues: number[] = [];
+  let weekDateIndex: Map<string, number> | null = null;
+
+  if (mode === 'year') {
+    monthlyValues = new Array<number>(12).fill(0);
+  } else if (mode === 'month') {
+    const days = daysInMonth(month);
+    trendValues = new Array<number>(days).fill(0);
     const mPad = String(month.m).padStart(2, '0');
-    return {
-      start: `${month.y}-${mPad}-01`,
-      end: `${month.y}-${mPad}-${String(dim).padStart(2, '0')}`,
-      periodLabel: monthLabel(month),
-    };
+    trendLabels = new Array<string>(days);
+    for (let i = 0; i < days; i++) {
+      trendLabels[i] = `${mPad}.${String(i + 1).padStart(2, '0')}`;
+    }
+  } else {
+    const startD = dayjs(start);
+    trendValues = new Array<number>(7).fill(0);
+    trendLabels = new Array<string>(7);
+    weekDateIndex = new Map<string, number>();
+    for (let i = 0; i < 7; i++) {
+      const d = startD.add(i, 'day');
+      weekDateIndex.set(d.format('YYYY-MM-DD'), i);
+      trendLabels[i] = d.format('MM.DD');
+    }
   }
+
+  let total = 0;
+  let count = 0;
+  let periodIncome = 0;
+  let periodExpense = 0;
+  let prevTotal = 0;
+  const catTotals = new Map<string, number>();
+
+  // 单次扫描全量账单，同步聚合当期汇总、结余、上期对比、趋势桶与分类排行
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    const d = r.date;
+
+    if (d >= start && d <= end) {
+      if (r.type === 'income') {
+        periodIncome += r.amount;
+      } else {
+        periodExpense += r.amount;
+      }
+
+      if (r.type === type) {
+        total += r.amount;
+        count += 1;
+        catTotals.set(r.cat, (catTotals.get(r.cat) ?? 0) + r.amount);
+
+        if (mode === 'year') {
+          const mi = Number(d.slice(5, 7)) - 1;
+          if (mi >= 0 && mi < 12) {
+            monthlyValues[mi] += r.amount;
+          }
+        } else if (mode === 'month') {
+          const di = Number(d.slice(8, 10)) - 1;
+          if (di >= 0 && di < trendValues.length) {
+            trendValues[di] += r.amount;
+          }
+        } else if (weekDateIndex) {
+          const wi = weekDateIndex.get(d);
+          if (wi !== undefined) {
+            trendValues[wi] += r.amount;
+          }
+        }
+      }
+    } else if (r.type === type && d >= prevRange.start && d <= prevRange.end) {
+      prevTotal += r.amount;
+    }
+  }
+
+  const divisor = resolvePeriodDivisor({
+    mode,
+    start,
+    end,
+    month,
+    year,
+    today,
+    curMo,
+  });
+
+  let trendInitIdx = 0;
+  if (mode !== 'year') {
+    if (today >= start && today <= end) {
+      trendInitIdx =
+        mode === 'month'
+          ? Math.max(0, (Number(today.slice(8, 10)) || 1) - 1)
+          : weekDateIndex?.get(today) ?? 0;
+    } else {
+      trendInitIdx = findMaxIndex(trendValues);
+    }
+  }
+
+  const sortedCats = [...catTotals.entries()].sort((a, b) => b[1] - a[1]);
+  const rankRows: ReportRankRow[] = sortedCats.map(([key, val]) => ({
+    cat: catOf(type, key, customCategories),
+    val,
+    pct: total > 0 ? (val / total) * 100 : 0,
+  }));
+
   return {
-    start: `${year}-01-01`,
-    end: `${year}-12-31`,
-    periodLabel: `${year}年`,
+    start,
+    end,
+    periodLabel,
+    total,
+    avg: Math.round(total / divisor),
+    avgFloat: total / divisor,
+    delta: total - prevTotal,
+    balance: periodIncome - periodExpense,
+    avgWord: mode === 'year' ? '月均' : '日均',
+    count,
+    trendValues,
+    trendLabels,
+    trendInitIdx,
+    monthlyValues,
+    donutSlices: buildDonutSlices(rankRows),
+    rankRows,
   };
 }
 
@@ -215,124 +266,21 @@ export function useReportData({
   const { today, currentMo: curMo } = useTodayKey();
   const curYear = curMo.y;
 
-  const reportData = useMemo<ReportData>(() => {
-    const { start, end, periodLabel } = resolvePeriodRange(
-      mode,
-      weekStart,
-      month,
-      year,
-    );
-    const recs = rangeRecords(records, start, end);
-    const typed = recs.filter(r => r.type === type);
-    const total = typed.reduce((acc, r) => acc + r.amount, 0);
-    const balance = sumByType(recs, 'income') - sumByType(recs, 'expense');
-
-    // 上一期对比
-    let prevRecs: LedgerRecord[];
-    if (mode === 'week') {
-      prevRecs = rangeRecords(
+  const reportData = useMemo<ReportData>(
+    () =>
+      computeReportData({
         records,
-        addDaysStr(weekStart, -7),
-        addDaysStr(weekStart, -1),
-      );
-    } else if (mode === 'month') {
-      const pm =
-        month.m === 1
-          ? { y: month.y - 1, m: 12 }
-          : { y: month.y, m: month.m - 1 };
-      prevRecs = monthRecords(records, pm);
-    } else {
-      const py = String(year - 1);
-      prevRecs = records.filter(r => r.date.startsWith(py));
-    }
-    const delta = total - sumByType(prevRecs, type);
-
-    // 均摊除数
-    const avgWord = mode === 'year' ? '月均' : '日均';
-    let rawDivisor: number;
-    if (mode === 'week') {
-      rawDivisor =
-        today >= start && today <= end
-          ? dayjs(today).diff(dayjs(start), 'day') + 1
-          : 7;
-    } else if (mode === 'month') {
-      const isCur = month.y === curMo.y && month.m === curMo.m;
-      rawDivisor = isCur ? dayjs(today).date() : daysInMonth(month);
-    } else {
-      rawDivisor = year === curYear ? curMo.m : 12;
-    }
-    const divisor = Math.max(rawDivisor, 1);
-
-    // 趋势数据
-    let trendValues: number[] = [];
-    let trendLabels: string[] = [];
-    let trendInitIdx = 0;
-    let monthlyValues: number[] = [];
-
-    if (mode === 'year') {
-      monthlyValues = Array.from({ length: 12 }, () => 0);
-      typed.forEach(r => {
-        const mi = Number(r.date.slice(5, 7)) - 1;
-        if (mi >= 0 && mi < 12) {
-          monthlyValues[mi] += r.amount;
-        }
-      });
-    } else {
-      const s = dayjs(start);
-      const days = dayjs(end).diff(s, 'day') + 1;
-      trendValues = Array.from({ length: days }, () => 0);
-      typed.forEach(r => {
-        const idx = dayjs(r.date).diff(s, 'day');
-        if (idx >= 0 && idx < days) {
-          trendValues[idx] += r.amount;
-        }
-      });
-      trendLabels = trendValues.map((_, i) => s.add(i, 'day').format('MM.DD'));
-      trendInitIdx =
-        today >= start && today <= end
-          ? dayjs(today).diff(s, 'day')
-          : trendValues.indexOf(Math.max(...trendValues));
-    }
-
-    const ranked = rankByCat(typed);
-    const donutSlices = buildDonutSlices(ranked, type, customCategories);
-    const rankRows: ReportRankRow[] = ranked.map(([key, val]) => ({
-      cat: catOf(type, key, customCategories),
-      val,
-      pct: total > 0 ? (val / total) * 100 : 0,
-    }));
-
-    return {
-      start,
-      end,
-      periodLabel,
-      total,
-      avg: Math.round(total / divisor),
-      avgFloat: total / divisor,
-      delta,
-      balance,
-      avgWord,
-      count: typed.length,
-      trendValues,
-      trendLabels,
-      trendInitIdx,
-      monthlyValues,
-      donutSlices,
-      rankRows,
-    };
-  }, [
-    curMo.m,
-    curMo.y,
-    curYear,
-    customCategories,
-    mode,
-    month,
-    records,
-    today,
-    type,
-    weekStart,
-    year,
-  ]);
+        mode,
+        type,
+        weekStart,
+        month,
+        year,
+        customCategories,
+        today,
+        curMo,
+      }),
+    [curMo, customCategories, mode, month, records, today, type, weekStart, year],
+  );
 
   const isCurrent = today >= reportData.start && today <= reportData.end;
   const unit = mode === 'week' ? '周' : mode === 'month' ? '月' : '年';

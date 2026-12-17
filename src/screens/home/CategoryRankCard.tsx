@@ -6,7 +6,7 @@ import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
-import { colors, radius, textStyles } from '../../theme/tokens';
+import { colors, radius, textStyles, typography } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
 import type { CategoryRankItem } from './useHomeStats';
 
@@ -21,7 +21,7 @@ interface CategoryRankCardProps {
   onPressMore?: () => void;
 }
 
-export function CategoryRankCard({
+function CategoryRankCardInner({
   type,
   title,
   count,
@@ -31,7 +31,9 @@ export function CategoryRankCard({
   moreLabel,
   onPressMore,
 }: CategoryRankCardProps) {
-  if (!items.length) return null;
+  if (!items.length) {
+    return null;
+  }
   const isIncome = type === 'income';
   const totalColor = isIncome ? colors.income : colors.expense;
 
@@ -102,10 +104,10 @@ export function CategoryRankCard({
 
       {moreLabel && onPressMore ? (
         <AppPressable
+          accessibilityRole="button"
           onPress={onPressMore}
           style={styles.cardMore}
-          pressedStyle={styles.rowPressed}
-        >
+          pressedStyle={styles.rowPressed}>
           <Text style={styles.cardMoreText}>{moreLabel}</Text>
           <UiIcon name="chevron-right" size={16} color={colors.ink3} />
         </AppPressable>
@@ -113,6 +115,9 @@ export function CategoryRankCard({
     </Card>
   );
 }
+
+export const CategoryRankCard = React.memo(CategoryRankCardInner);
+CategoryRankCard.displayName = 'CategoryRankCard';
 
 const styles = StyleSheet.create({
   sectionCard: {
@@ -187,7 +192,7 @@ const styles = StyleSheet.create({
   rankCnt: {
     fontSize: 12,
     color: colors.ink3,
-    fontFamily: 'BarlowSemiCondensed-Medium',
+    fontFamily: typography.numFamily.medium,
   },
   rankBarTrack: {
     height: 4,

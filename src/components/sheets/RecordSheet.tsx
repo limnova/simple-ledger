@@ -1,291 +1,129 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Keyboard,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import React, { useCallback, useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import { colors, layout, radius, type CategoryMeta } from '../../theme/tokens';
+import { useUiStore } from '../../store/useUiStore';
+import type { CategoryMeta } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
-import { getCategoriesForType } from '../../utils/ledger';
-import { CircleButton } from '../ui/CircleButton';
-import { UiIcon } from '../icons/UiIcon';
-import { RecordAmountDisplay } from './record/RecordAmountDisplay';
 import { BaseSheet } from './BaseSheet';
 import { AddCategorySheet } from './record/AddCategorySheet';
 import { ManageCategorySheet } from './record/ManageCategorySheet';
-import { RecordCategoryGrid } from './record/RecordCategoryGrid';
-import { RecordKeypad } from './record/RecordKeypad';
-import { RecordMetaInputs } from './record/RecordMetaInputs';
-import { useRecordForm } from './record/useRecordForm';
-
-const RECORD_TYPES: RecordType[] = ['expense', 'income'];
+import { RecordSheetBody } from './record/RecordSheetBody';
 
 export function RecordSheet() {
-  const reducedMotion = useReducedMotion();
-  const shakeX = useSharedValue(0);
+  const open = useUiStore(s => s.recordSheet.open);
+  const closeRecordSheet = useUiStore(s => s.closeRecordSheet);
+
+  const [isNoteFocused, setIsNoteFocused] = useState(false);
+  const [subSheetType, setSubSheetType] = useState<RecordType>('expense');
   const [addCatOpen, setAddCatOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<CategoryMeta | null>(null);
-  const [managingCat, setManagingCat] = useState<CategoryMeta | null>(null);
+  const [managingCatKey, setManagingCatKey] = useState<string | null>(null);
 
-  const customCategories = useLedgerStore(s => s.customCategories);
+  const selectCatRef = useRef<((key: string) => void) | null>(null);
+  const selectedCatRef = useRef<string>('');
 
-  const shakeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shakeX.value }],
-  }));
-
-  const triggerShake = () => {
-    if (reducedMotion) {
-      return;
-    }
-    shakeX.value = withSequence(
-      withTiming(-6, { duration: 75 }),
-      withTiming(5, { duration: 75 }),
-      withTiming(-3, { duration: 75 }),
-      withTiming(0, { duration: 75 }),
-    );
-  };
-
-  const form = useRecordForm({ onEmptyAmount: triggerShake });
-  const catList = useMemo(
-    () => getCategoriesForType(form.type, customCategories),
-    [customCategories, form.type],
+  // 仅当管理分类弹窗开启时订阅实时分类元数据
+  const liveManagingCat = useLedgerStore(s =>
+    managingCatKey
+      ? (s.customCategories[subSheetType] ?? []).find(
+          c => c.key === managingCatKey,
+        ) ?? null
+      : null,
   );
 
-  // 确保管理面板始终读取最新分类元数据（编辑/排序后即时同步）
-  const liveManagingCat = useMemo(() => {
-    if (!managingCat) {
-      return null;
-    }
-    return (
-      (customCategories[form.type] ?? []).find(
-        c => c.key === managingCat.key,
-      ) ?? null
-    );
-  }, [customCategories, form.type, managingCat]);
-
-  const handleOpenAddCat = () => {
-    Keyboard.dismiss();
-    form.setIsNoteFocused(false);
+  const handleOpenAddCat = useCallback((type: RecordType) => {
+    setSubSheetType(type);
     setEditingCat(null);
     setAddCatOpen(true);
-  };
+  }, []);
 
-  const handleCategoryCreated = (created: CategoryMeta) => {
+  const handleLongPressCustomCat = useCallback(
+    (type: RecordType, target: CategoryMeta) => {
+      setSubSheetType(type);
+      setManagingCatKey(target.key);
+    },
+    [],
+  );
+
+  const handleCloseAddCat = useCallback(() => {
     setAddCatOpen(false);
     setEditingCat(null);
-    form.handleSelectCat(created.key);
-  };
+  }, []);
 
-  const handleCategoryUpdated = () => {
+  const handleCategoryCreated = useCallback((created: CategoryMeta) => {
     setAddCatOpen(false);
     setEditingCat(null);
-  };
+    selectCatRef.current?.(created.key);
+  }, []);
 
-  const handleLongPressCustomCat = (target: CategoryMeta) => {
-    Keyboard.dismiss();
-    form.setIsNoteFocused(false);
-    setManagingCat(target);
-  };
+  const handleCategoryUpdated = useCallback(() => {
+    setAddCatOpen(false);
+    setEditingCat(null);
+  }, []);
 
-  const handleEditFromManage = (target: CategoryMeta) => {
-    setManagingCat(null);
+  const handleEditFromManage = useCallback((target: CategoryMeta) => {
+    setManagingCatKey(null);
     setEditingCat(target);
     setAddCatOpen(true);
-  };
+  }, []);
 
-  const handleDeletedFromManage = (deletedKey: string, fallbackKey: string) => {
-    setManagingCat(null);
-    if (form.cat === deletedKey) {
-      form.handleSelectCat(fallbackKey);
-    }
-  };
+  const handleDeletedFromManage = useCallback(
+    (deletedKey: string, fallbackKey: string) => {
+      setManagingCatKey(null);
+      if (selectedCatRef.current === deletedKey) {
+        selectCatRef.current?.(fallbackKey);
+      }
+    },
+    [],
+  );
 
-  const handleCloseAll = () => {
+  const handleCloseManage = useCallback(() => {
+    setManagingCatKey(null);
+  }, []);
+
+  const handleCloseAll = useCallback(() => {
+    Keyboard.dismiss();
+    setIsNoteFocused(false);
     setAddCatOpen(false);
     setEditingCat(null);
-    setManagingCat(null);
-    form.handleCloseSheet();
-  };
+    setManagingCatKey(null);
+    closeRecordSheet();
+  }, [closeRecordSheet]);
 
   return (
     <>
       <BaseSheet
-        visible={form.sheet.open}
+        visible={open}
         onClose={handleCloseAll}
-        avoidKeyboard={form.isNoteFocused}
+        avoidKeyboard={isNoteFocused}
         maxHeightPct={0.96}>
-        {/* 顶栏：支出/收入分段 + 关闭 */}
-        <View style={styles.head}>
-          <View style={styles.seg}>
-            {RECORD_TYPES.map(t => {
-              const active = form.type === t;
-              return (
-                <Pressable
-                  key={t}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: active }}
-                  hitSlop={layout.hitSlop}
-                  onPress={() => form.handleSwitchType(t)}
-                  style={[styles.segBtn, active && styles.segBtnActive]}>
-                  <UiIcon
-                    name={t === 'expense' ? 'trend-down' : 'trend-up'}
-                    size={16}
-                    color={active ? colors[t] : colors.ink2}
-                  />
-                  <Text
-                    style={[
-                      styles.segText,
-                      active &&
-                        (t === 'expense'
-                          ? styles.segTextExpense
-                          : styles.segTextIncome),
-                    ]}>
-                    {t === 'expense' ? '支出' : '收入'}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <CircleButton
-            icon="x"
-            variant="fill"
-            accessibilityLabel="关闭"
-            onPress={handleCloseAll}
-          />
-        </View>
-
-        {/* 5 列 × 最多 2 行左右分页分类网格（高度恒定） */}
-        <ScrollView
-          style={styles.formScroll}
-          keyboardShouldPersistTaps="handled"
-          nestedScrollEnabled>
-          <RecordCategoryGrid
-            type={form.type}
-            categories={catList}
-            selectedCat={form.cat}
-            onSelectCat={form.handleSelectCat}
-            onPressAdd={handleOpenAddCat}
-            onLongPressCustomCat={handleLongPressCustomCat}
-          />
-
-          <RecordMetaInputs
-            date={form.date}
-            quickDates={form.quickDates}
-            showDatePicker={form.showDatePicker}
-            note={form.note}
-            isNoteFocused={form.isNoteFocused}
-            suggestions={form.suggestions}
-            noteInputRef={form.noteInputRef}
-            onSelectDate={form.handleSelectDate}
-            onToggleDatePicker={form.handleToggleDatePicker}
-            onDateChange={form.handleDateChange}
-            onChangeNote={form.setNote}
-            onFocusNote={() => form.setIsNoteFocused(true)}
-            onBlurNote={() => form.setIsNoteFocused(false)}
-            onDismissNote={form.handleDismissNote}
-            onSelectSuggestion={form.handleSelectSuggestion}
-          />
-        </ScrollView>
-
-        {/* 金额显示（含表达式实时结果预览） */}
-        <Animated.View style={shakeStyle}>
-          <RecordAmountDisplay
-            type={form.type}
-            editing={form.sheet.mode === 'edit'}
-            amountStr={form.amountStr}
-            hasOperator={form.hasOperator}
-            previewCents={form.previewCents}
-          />
-        </Animated.View>
-
-        {/* 4 行自绘键盘（支持加减运算；输入备注时自动折叠避让系统输入法） */}
-        {!form.isNoteFocused ? (
-          <RecordKeypad
-            isReady={form.isReady}
-            isEditMode={form.sheet.mode === 'edit'}
-            hasOperator={form.hasOperator}
-            onKeyPress={form.handleKeyPress}
-          />
-        ) : null}
+        <RecordSheetBody
+          onCloseAll={handleCloseAll}
+          onNoteFocusChange={setIsNoteFocused}
+          onOpenAddCat={handleOpenAddCat}
+          onLongPressCustomCat={handleLongPressCustomCat}
+          selectCatRef={selectCatRef}
+          selectedCatRef={selectedCatRef}
+        />
       </BaseSheet>
 
       <AddCategorySheet
-        visible={form.sheet.open && addCatOpen}
-        type={form.type}
+        visible={open && addCatOpen}
+        type={subSheetType}
         editingCategory={editingCat}
-        onClose={() => {
-          setAddCatOpen(false);
-          setEditingCat(null);
-        }}
+        onClose={handleCloseAddCat}
         onCreated={handleCategoryCreated}
         onUpdated={handleCategoryUpdated}
       />
 
       <ManageCategorySheet
-        visible={form.sheet.open && liveManagingCat !== null}
-        type={form.type}
+        visible={open && liveManagingCat !== null}
+        type={subSheetType}
         target={liveManagingCat}
-        onClose={() => setManagingCat(null)}
+        onClose={handleCloseManage}
         onEdit={handleEditFromManage}
         onDeleted={handleDeletedFromManage}
       />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  formScroll: { flexGrow: 0, flexShrink: 1 },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  seg: {
-    flexDirection: 'row',
-    minHeight: layout.buttonHeight,
-    backgroundColor: colors.fill,
-    borderRadius: radius.pill,
-    padding: 4,
-  },
-  segBtn: {
-    flexDirection: 'row',
-    gap: 4,
-    minHeight: layout.circSize,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segBtnActive: {
-    backgroundColor: colors.card,
-    shadowColor: '#2b2a33',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  segText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.ink2,
-  },
-  segTextExpense: {
-    color: colors.expense,
-  },
-  segTextIncome: {
-    color: colors.income,
-  },
-});

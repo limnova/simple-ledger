@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useUiStore } from '../../store/useUiStore';
 import { colors } from '../../theme/tokens';
 import { UiIcon, type UiIconName } from '../icons/UiIcon';
-import { CircleButton } from '../ui/CircleButton';
 import { BaseSheet } from './BaseSheet';
 
 const HELP_ITEMS: Array<{ icon: UiIconName; title: string; desc: string }> = [
@@ -40,15 +39,7 @@ export function HelpSheet() {
 
   return (
     <BaseSheet visible={open} onClose={closeHelpSheet}>
-      <View style={styles.head}>
-        <Text style={styles.title}>功能手册</Text>
-        <CircleButton
-          icon="x"
-          variant="fill"
-          accessibilityLabel="关闭"
-          onPress={closeHelpSheet}
-        />
-      </View>
+      <BaseSheet.Header title="功能手册" onClose={closeHelpSheet} />
 
       <View style={styles.list}>
         {HELP_ITEMS.map((item, idx) => (
@@ -56,7 +47,7 @@ export function HelpSheet() {
             key={item.title}
             style={[
               styles.item,
-              idx === HELP_ITEMS.length - 1 && styles.itemLast,
+              idx === HELP_ITEMS.length - 1 ? styles.itemLast : null,
             ]}>
             <View style={styles.badge}>
               <UiIcon name={item.icon} size={20} color={colors.coral} />
@@ -73,19 +64,6 @@ export function HelpSheet() {
 }
 
 const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
   list: {
     paddingHorizontal: 16,
     paddingTop: 4,

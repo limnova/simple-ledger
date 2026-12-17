@@ -8,24 +8,27 @@ interface CategoryBadgeProps extends Omit<CatIconProps, 'size'> {
   selected?: boolean;
 }
 
-export const CategoryBadge = React.memo(function CategoryBadge({
+function CategoryBadgeInner({
   name,
   color,
   fill,
   selected = false,
 }: CategoryBadgeProps) {
   return (
-    <View style={[styles.badge, selected && { borderColor: color }]}>
+    <View style={[styles.badge, selected ? { borderColor: color } : null]}>
       <View style={[styles.tint, { backgroundColor: fill }]} />
       <CatIcon name={name} color={color} fill={fill} size={iconSize.ic4} />
-      {selected && (
+      {selected ? (
         <View style={[styles.check, { backgroundColor: color }]}>
           <UiIcon name="check" size={iconSize.ic1} color={colors.card} />
         </View>
-      )}
+      ) : null}
     </View>
   );
-});
+}
+
+export const CategoryBadge = React.memo(CategoryBadgeInner);
+CategoryBadge.displayName = 'CategoryBadge';
 
 const styles = StyleSheet.create({
   badge: {
@@ -38,7 +41,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  tint: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, opacity: 0.4 },
+  tint: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.pill,
+    opacity: 0.4,
+  },
   check: {
     position: 'absolute',
     right: -4,

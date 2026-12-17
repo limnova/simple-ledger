@@ -2,19 +2,22 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
-import { colors } from '../../theme/tokens';
+import { colors, typography } from '../../theme/tokens';
+import { SHORT_THRESHOLD_CENTS } from '../../utils/format';
 import type { ListRowItem } from './useRecordsList';
 
 type Header = Extract<ListRowItem, { kind: 'header' }>;
 
 function DayAmount({ label, cents }: { label: string; cents: number }) {
-  if (cents <= 0) return null;
+  if (cents <= 0) {
+    return null;
+  }
   return (
     <View style={styles.daySumPart}>
       <Text style={styles.daySumText}>{label} </Text>
       <MoneyText
         cents={cents}
-        short={cents >= 1000000}
+        short={cents >= SHORT_THRESHOLD_CENTS}
         style={styles.daySumNum}
         maskColor={colors.ink3}
         maskDotSize={3.5}
@@ -23,7 +26,7 @@ function DayAmount({ label, cents }: { label: string; cents: number }) {
   );
 }
 
-export function RecordsGroupHeader({ item }: { item: Header }) {
+function RecordsGroupHeaderInner({ item }: { item: Header }) {
   return (
     <View style={styles.dayHead}>
       <NumText style={styles.dayHeadTitle}>{item.title}</NumText>
@@ -44,6 +47,9 @@ export function RecordsGroupHeader({ item }: { item: Header }) {
   );
 }
 
+export const RecordsGroupHeader = React.memo(RecordsGroupHeaderInner);
+RecordsGroupHeader.displayName = 'RecordsGroupHeader';
+
 const styles = StyleSheet.create({
   dayHead: {
     flexDirection: 'row',
@@ -63,6 +69,6 @@ const styles = StyleSheet.create({
   daySumNum: {
     fontSize: 14,
     color: colors.ink2,
-    fontFamily: 'BarlowSemiCondensed-Medium',
+    fontFamily: typography.numFamily.medium,
   },
 });

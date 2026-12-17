@@ -18,7 +18,7 @@ interface Props {
   onIconChange: (icon: CatIconKey) => void;
 }
 
-export function CategoryAppearancePicker({
+function CategoryAppearancePickerInner({
   colorIdx,
   icon,
   onColorChange,
@@ -50,9 +50,9 @@ export function CategoryAppearancePicker({
               pressedStyle={styles.pressedScale}
             >
               <View style={[styles.colorDot, { backgroundColor: c.color }]}>
-                {active && (
+                {active ? (
                   <UiIcon name="check" size={16} color={colors.card} />
-                )}
+                ) : null}
               </View>
             </AppPressable>
           );
@@ -91,6 +91,11 @@ export function CategoryAppearancePicker({
     </ScrollView>
   );
 }
+
+export const CategoryAppearancePicker = React.memo(
+  CategoryAppearancePickerInner,
+);
+CategoryAppearancePicker.displayName = 'CategoryAppearancePicker';
 const styles = StyleSheet.create({
   picker: { flexGrow: 0, flexShrink: 1 },
   sectionLabel: {

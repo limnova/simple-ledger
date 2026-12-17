@@ -4,7 +4,7 @@ import { CatIcon } from '../../components/icons/CatIcon';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { MoneyText } from '../../components/ui/MoneyText';
-import { categoryColorPresets, colors, radius } from '../../theme/tokens';
+import { colors, iconPalettes, radius } from '../../theme/tokens';
 
 interface BudgetBannerProps {
   totalBudget: number;
@@ -13,24 +13,26 @@ interface BudgetBannerProps {
   onPress: () => void;
 }
 
-export function BudgetBanner({
+function BudgetBannerInner({
   totalBudget,
   remaining,
   dailyAvailable,
   onPress,
 }: BudgetBannerProps) {
   const over = totalBudget > 0 && remaining < 0;
+  const palette = over ? iconPalettes.danger : iconPalettes.coral;
+
   return (
     <AppPressable
       accessibilityRole="button"
       onPress={onPress}
-      style={[styles.banner, over && styles.warning]}
-      pressedStyle={styles.pressed}
-    >
+      style={[styles.banner, over ? styles.warning : null]}
+      pressedStyle={styles.pressed}>
       <CatIcon
         name="wallet"
         size={32}
-        {...categoryColorPresets[over ? 7 : 0]}
+        color={palette.color}
+        fill={palette.fill}
       />
       {!totalBudget ? (
         <Text style={styles.title}>设置月预算</Text>
@@ -43,11 +45,11 @@ export function BudgetBanner({
               abs
               short
               prefix="¥"
-              style={[styles.amount, over && styles.danger]}
+              style={[styles.amount, over ? styles.danger : null]}
               maskMinHeight={20}
             />
           </View>
-          {!over && (
+          {!over ? (
             <View style={styles.item}>
               <Text style={styles.label}>日均可用</Text>
               <MoneyText
@@ -58,14 +60,19 @@ export function BudgetBanner({
                 maskMinHeight={20}
               />
             </View>
-          )}
+          ) : null}
         </View>
       )}
-      {!totalBudget && <Text style={styles.label}>查看每天可用金额</Text>}
+      {!totalBudget ? (
+        <Text style={styles.label}>查看每天可用金额</Text>
+      ) : null}
       <UiIcon name="chevron-right" size={16} color={colors.coralDeep} />
     </AppPressable>
   );
 }
+
+export const BudgetBanner = React.memo(BudgetBannerInner);
+BudgetBanner.displayName = 'BudgetBanner';
 
 const styles = StyleSheet.create({
   banner: {

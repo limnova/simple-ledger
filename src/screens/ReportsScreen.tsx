@@ -1,24 +1,21 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LedgerHeading } from '../components/ui/LedgerHeading';
-import { mondayOfStr } from '../utils/ledger';
-import { LineChart } from '../components/charts/LineChart';
-import { YearBarChart } from '../components/charts/YearBarChart';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
-import { MoneyText } from '../components/ui/MoneyText';
+import { LedgerHeading } from '../components/ui/LedgerHeading';
 import { PaperBg } from '../components/ui/PaperBg';
 import type { MainTabParamList } from '../navigation/RootNavigator';
 import { useLedgerStore } from '../store/useLedgerStore';
-import { useUiStore, type ReportMode } from '../store/useUiStore';
-import { categories, colors, layout, textStyles } from '../theme/tokens';
-import type { RecordType } from '../types/ledger';
+import { useUiStore } from '../store/useUiStore';
+import { categories, colors, layout } from '../theme/tokens';
+import { mondayOfStr } from '../utils/ledger';
 import { ReportCategoryCard } from './reports/ReportCategoryCard';
 import { ReportFilterBar } from './reports/ReportFilterBar';
 import { ReportStatGrid } from './reports/ReportStatGrid';
+import { ReportTrendCard } from './reports/ReportTrendCard';
 import {
   getDrillTargetMonth,
   stepReportPeriod,
@@ -32,7 +29,6 @@ export function ReportsScreen() {
   const insets = useSafeAreaInsets();
 
   const records = useLedgerStore(s => s.records);
-  const privacy = useLedgerStore(s => s.privacy);
   const customCategories = useLedgerStore(s => s.customCategories);
 
   const mode = useUiStore(s => s.reportMode);
@@ -47,10 +43,8 @@ export function ReportsScreen() {
   const setReportMonth = useUiStore(s => s.setReportMonth);
   const setReportYear = useUiStore(s => s.setReportYear);
   const drillToRecords = useUiStore(s => s.drillToRecords);
-  const openRecordSheet = useUiStore(state => state.openRecordSheet);
+  const openRecordSheet = useUiStore(s => s.openRecordSheet);
   const showToast = useUiStore(s => s.showToast);
-
-  const [selectedCat, setSelectedCat] = useState<string | null>(null);
 
   const {
     reportData,
@@ -71,101 +65,142 @@ export function ReportsScreen() {
     customCategories,
   });
 
-  const handleChangeMode = (nextMode: ReportMode) => {
-    setReportMode(nextMode);
-    setSelectedCat(null);
-  };
-
-  const handleChangeType = (nextType: RecordType) => {
-    setReportType(nextType);
-    setSelectedCat(null);
-  };
-
-  const handleShiftPeriod = (delta: number) => {
-    const result = stepReportPeriod({
+  const handleShiftPeriod = useCallback(
+    (delta: number) => {
+      const result = stepReportPeriod({
+        mode,
+        weekStart,
+        month,
+        year,
+        delta,
+        today,
+        curMo,
+        curYear,
+      });
+      if (!result.ok) {
+        showToast(result.message);
+        return;
+      }
+      if (result.kind === 'week') {
+        setReportWeekStart(result.weekStart);
+      } else if (result.kind === 'month') {
+        setReportMonth(result.month);
+      } else {
+        setReportYear(result.year);
+      }
+    },
+    [
+      curMo,
+      curYear,
       mode,
-      weekStart,
       month,
-      year,
-      delta,
+      setReportMonth,
+      setReportWeekStart,
+      setReportYear,
+      showToast,
       today,
+      weekStart,
+      year,
+    ],
+  );
+
+  const handleBackToCurrent = useCallback(() => {
+    if (mode === 'week') {
+      setReportWeekStart(mondayOfStr(today));
+    } else if (mode === 'month') {
+      setReportMonth(curMo);
+    } else {
+      setReportYear(curYear);
+    }
+  }, [
+    curMo,
+    curYear,
+    mode,
+    setReportMonth,
+    setReportWeekStart,
+    setReportYear,
+    today,
+  ]);
+
+  const handleDrillCategory = useCallback(
+    (catKey: string) => {
+      const targetMo = getDrillTargetMonth({
+        mode,
+        month,
+        year,
+        periodEnd: reportData.end,
+        curMo,
+        curYear,
+      });
+      drillToRecords(
+        type,
+        catKey,
+        targetMo,
+        mode === 'month'
+          ? undefined
+          : {
+              start: reportData.start,
+              end: reportData.end,
+              label: reportData.periodLabel,
+            },
+      );
+      navigation.navigate('Records');
+    },
+    [
       curMo,
       curYear,
-    });
-    if (!result.ok) {
-      showToast(result.message);
-      return;
-    }
-    if (result.kind === 'week') {
-      setReportWeekStart(result.weekStart);
-    } else if (result.kind === 'month') {
-      setReportMonth(result.month);
-    } else {
-      setReportYear(result.year);
-    }
-    setSelectedCat(null);
-  };
-
-  const handleDrillCategory = (catKey: string) => {
-    const targetMo = getDrillTargetMonth({
+      drillToRecords,
       mode,
       month,
-      year,
-      periodEnd: reportData.end,
-      curMo,
-      curYear,
-    });
-    drillToRecords(
+      navigation,
+      reportData.end,
+      reportData.periodLabel,
+      reportData.start,
       type,
-      catKey,
-      targetMo,
-      mode === 'month'
-        ? undefined
-        : {
-            start: reportData.start,
-            end: reportData.end,
-            label: reportData.periodLabel,
-          },
-    );
-    navigation.navigate('Records');
-  };
+      year,
+    ],
+  );
 
-  const trendColor = type === 'expense' ? colors.expense : colors.income;
+  const handleQuickAdd = useCallback(() => {
+    openRecordSheet(null, false, {
+      type,
+      cat: categories[type][0].key,
+    });
+  }, [openRecordSheet, type]);
+
+  const contentContainerStyle = useMemo(
+    () => ({
+      paddingTop: insets.top + 12,
+      paddingBottom: layout.tabbarHeight + insets.bottom + 32,
+    }),
+    [insets.bottom, insets.top],
+  );
+
+  const resetActionLabel = isCurrent
+    ? undefined
+    : mode === 'week'
+      ? '回到本周'
+      : mode === 'month'
+        ? '回到本月'
+        : '回到本年';
 
   return (
     <PaperBg style={styles.screen}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: insets.top + 12,
-          paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}
-      >
+        contentContainerStyle={contentContainerStyle}>
         <LedgerHeading
           title="收支报表"
-          actionLabel={
-            isCurrent
-              ? undefined
-              : mode === 'week'
-              ? '回到本周'
-              : mode === 'month'
-              ? '回到本月'
-              : '回到本年'
-          }
-          onAction={() => {
-            if (mode === 'week') setReportWeekStart(mondayOfStr(today));
-            else if (mode === 'month') setReportMonth(curMo);
-            else setReportYear(curYear);
-            setSelectedCat(null);
-          }}
+          actionLabel={resetActionLabel}
+          onAction={handleBackToCurrent}
         />
         <ReportFilterBar
           isCurrent={isCurrent}
           mode={mode}
           type={type}
           periodLabel={reportData.periodLabel}
-          onChangeMode={handleChangeMode}
-          onChangeType={handleChangeType}
+          onChangeMode={setReportMode}
+          onChangeType={setReportType}
           onShiftPeriod={handleShiftPeriod}
         />
 
@@ -181,16 +216,8 @@ export function ReportsScreen() {
                   ? '记账后可查看趋势和分类占比'
                   : '可切换收支类型或查看其他时间段'
               }
-              actionLabel={isCurrent ? '记一笔' + typeWord : undefined}
-              onAction={
-                isCurrent
-                  ? () =>
-                      openRecordSheet(null, false, {
-                        type,
-                        cat: categories[type][0].key,
-                      })
-                  : undefined
-              }
+              actionLabel={isCurrent ? `记一笔${typeWord}` : undefined}
+              onAction={isCurrent ? handleQuickAdd : undefined}
             />
           </Card>
         ) : (
@@ -205,57 +232,30 @@ export function ReportsScreen() {
               avg={reportData.avg}
               delta={reportData.delta}
               balance={reportData.balance}
-              privacy={privacy}
             />
 
-            {/* 趋势图卡片 */}
-            <Card style={styles.sectionCard}>
-              <View style={styles.cardHeaderRow}>
-                <Text style={styles.cardTitle}>
-                  {periodWord}
-                  {typeWord}趋势
-                </Text>
-                {mode === 'year' && reportData.total > 0 ? (
-                  <View style={styles.cardSubRow}>
-                    <Text style={styles.cardSub}>{reportData.avgWord} </Text>
-                    <MoneyText
-                      cents={reportData.avg}
-                      short
-                      prefix="¥"
-                      style={styles.cardSubNum}
-                      maskColor={colors.ink3}
-                      maskDotSize={3.5}
-                    />
-                  </View>
-                ) : null}
-              </View>
-
-              {mode === 'year' ? (
-                <YearBarChart
-                  monthlyValues={reportData.monthlyValues}
-                  type={type}
-                />
-              ) : (
-                <LineChart
-                  values={reportData.trendValues}
-                  labels={reportData.trendLabels}
-                  color={trendColor}
-                  word={typeWord}
-                  initialIndex={reportData.trendInitIdx}
-                  avg={reportData.avgFloat}
-                  idPrefix={`rpt-${mode}-${type}`}
-                />
-              )}
-            </Card>
+            <ReportTrendCard
+              mode={mode}
+              type={type}
+              periodWord={periodWord}
+              typeWord={typeWord}
+              avgWord={reportData.avgWord}
+              total={reportData.total}
+              avg={reportData.avg}
+              avgFloat={reportData.avgFloat}
+              trendValues={reportData.trendValues}
+              trendLabels={reportData.trendLabels}
+              trendInitIdx={reportData.trendInitIdx}
+              monthlyValues={reportData.monthlyValues}
+            />
 
             <ReportCategoryCard
+              key={`${mode}-${type}-${reportData.start}`}
               type={type}
               total={reportData.total}
               count={reportData.count}
               donutSlices={reportData.donutSlices}
               rankRows={reportData.rankRows}
-              selectedCat={selectedCat}
-              onSelectCat={setSelectedCat}
               onDrillCategory={handleDrillCategory}
             />
           </>
@@ -273,24 +273,5 @@ const styles = StyleSheet.create({
   sectionCard: {
     marginHorizontal: 16,
     marginTop: 12,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardTitle: textStyles.cardTitle,
-  cardSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cardSub: {
-    fontSize: 12,
-    color: colors.ink3,
-  },
-  cardSubNum: {
-    fontSize: 14,
-    color: colors.ink2,
   },
 });

@@ -1,5 +1,4 @@
-import React, { useCallback } from 'react';
-import dayjs from 'dayjs';
+import React, { useCallback, useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -19,8 +18,8 @@ import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
 import { colors, layout, radius, shadows, textStyles } from '../theme/tokens';
 import { exportRecordsCsv } from '../utils/exportData';
-import { LedgerMenu } from './me/LedgerMenu';
 import { ActivityHeatmapCard } from './me/ActivityHeatmapCard';
+import { LedgerMenu } from './me/LedgerMenu';
 import { useMeStats } from './me/useMeStats';
 
 type MeNavProp = CompositeNavigationProp<
@@ -34,23 +33,23 @@ export function MeScreen() {
   const { today } = useTodayKey();
 
   const records = useLedgerStore(s => s.records);
-  const customCategories = useLedgerStore(s => s.customCategories);
-
   const drillToRecords = useUiStore(s => s.drillToRecords);
   const showToast = useUiStore(s => s.showToast);
 
-  const { daysCount, monthsCount, totalOut, heatmapCols } = useMeStats(
-    records,
-    today,
-  );
+  const {
+    daysCount,
+    monthsCount,
+    totalOut,
+    hasHeatmapActivity,
+    heatmapCols,
+  } = useMeStats(records, today);
 
   const handleSelectHeatDay = useCallback(
     (date: string) => {
-      const day = dayjs(date);
       drillToRecords(
         'all',
         null,
-        { y: day.year(), m: day.month() + 1 },
+        { y: Number(date.slice(0, 4)), m: Number(date.slice(5, 7)) },
         { start: date, end: date, label: date },
       );
       navigation.navigate('Records');
@@ -58,30 +57,40 @@ export function MeScreen() {
     [drillToRecords, navigation],
   );
 
+  const handleOpenBudget = useCallback(
+    () => navigation.navigate('Budget'),
+    [navigation],
+  );
+
   const handleExportCSV = useCallback(async () => {
-    if (records.length === 0) {
+    const { records: latestRecords, customCategories } =
+      useLedgerStore.getState();
+    if (latestRecords.length === 0) {
       showToast('暂无账单可导出');
       return;
     }
 
     try {
-      await exportRecordsCsv(records, customCategories, today);
-      showToast(`已导出 ${records.length} 笔账单`);
+      await exportRecordsCsv(latestRecords, customCategories, today);
+      showToast(`已导出 ${latestRecords.length} 笔账单`);
     } catch {
       showToast('导出失败，请稍后重试');
     }
-  }, [customCategories, records, showToast, today]);
+  }, [showToast, today]);
+
+  const contentContainerStyle = useMemo(
+    () => ({
+      paddingTop: insets.top + 16,
+      paddingBottom: layout.tabbarHeight + insets.bottom + 32,
+    }),
+    [insets.bottom, insets.top],
+  );
 
   return (
     <PaperBg style={styles.screen}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: insets.top + 16,
-          paddingBottom: layout.tabbarHeight + insets.bottom + 32,
-        }}
-      >
-        {/* 头部 */}
+        contentContainerStyle={contentContainerStyle}>
         <View style={styles.meHead}>
           <LedgerAvatar size={layout.avatarSize} />
           <View style={styles.headingText}>
@@ -98,7 +107,7 @@ export function MeScreen() {
           </View>
         </View>
 
-        {records.length > 0 && (
+        {records.length > 0 ? (
           <>
             <View style={[styles.meStats, shadows.card]}>
               <View style={styles.statItem}>
@@ -122,20 +131,17 @@ export function MeScreen() {
               </View>
             </View>
 
-            {heatmapCols.some(week => week.some(day => day.count > 0)) && (
+            {hasHeatmapActivity ? (
               <ActivityHeatmapCard
                 today={today}
                 heatmapCols={heatmapCols}
                 onSelectDay={handleSelectHeatDay}
               />
-            )}
+            ) : null}
           </>
-        )}
+        ) : null}
 
-        <LedgerMenu
-          onBudget={() => navigation.navigate('Budget')}
-          onExport={handleExportCSV}
-        />
+        <LedgerMenu onBudget={handleOpenBudget} onExport={handleExportCSV} />
         <Text style={styles.footCaption}>更换设备前，请先备份账本</Text>
       </ScrollView>
     </PaperBg>

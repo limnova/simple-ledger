@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
@@ -22,7 +22,7 @@ interface LedgerHeadingProps {
   onAction?: () => void;
 }
 
-export function LedgerHeading({
+function LedgerHeadingInner({
   title,
   leading,
   dateLabel,
@@ -32,6 +32,13 @@ export function LedgerHeading({
   const privacy = useLedgerStore(state => state.privacy);
   const togglePrivacy = useLedgerStore(state => state.togglePrivacy);
   const showToast = useUiStore(state => state.showToast);
+
+  const handleTogglePrivacy = useCallback(() => {
+    const nextPrivacy = !useLedgerStore.getState().privacy;
+    togglePrivacy();
+    showToast(nextPrivacy ? '金额已隐藏' : '金额已显示');
+  }, [showToast, togglePrivacy]);
+
   return (
     <View style={styles.row}>
       {leading}
@@ -46,7 +53,7 @@ export function LedgerHeading({
           accessibilityRole="button"
           onPress={onAction}
           style={styles.action}
-        >
+          pressedStyle={styles.actionPressed}>
           <Text style={styles.actionText}>{actionLabel}</Text>
         </AppPressable>
       ) : null}
@@ -55,14 +62,15 @@ export function LedgerHeading({
         iconSize={iconSize.ic3}
         icon={privacy ? 'eye-off' : 'eye'}
         accessibilityLabel={privacy ? '显示金额' : '隐藏金额'}
-        onPress={() => {
-          togglePrivacy();
-          showToast(privacy ? '金额已显示' : '金额已隐藏');
-        }}
+        onPress={handleTogglePrivacy}
       />
     </View>
   );
 }
+
+export const LedgerHeading = React.memo(LedgerHeadingInner);
+LedgerHeading.displayName = 'LedgerHeading';
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -78,5 +86,6 @@ const styles = StyleSheet.create({
     fontFamily: typography.numFamily.medium,
   },
   action: { minHeight: layout.buttonHeight, justifyContent: 'center' },
+  actionPressed: { opacity: 0.7 },
   actionText: { ...textStyles.label, color: colors.coralDeep },
 });

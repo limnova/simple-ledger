@@ -6,6 +6,8 @@ import { NumText } from '../../components/ui/NumText';
 import { colors, heatmapLevel, textStyles } from '../../theme/tokens';
 import type { HeatCellData } from './useMeStats';
 
+const DAY_LABELS = ['一', '', '三', '', '五', '', '日'] as const;
+
 interface ActivityHeatmapCardProps {
   heatmapCols: HeatCellData[][];
   today: string;
@@ -17,6 +19,8 @@ function ActivityHeatmapCardImpl({
   today,
   onSelectDay,
 }: ActivityHeatmapCardProps) {
+  const firstDate = heatmapCols[0]?.[0]?.date.slice(5) ?? '';
+
   return (
     <Card style={styles.sectionCard}>
       <View style={styles.cardHeaderRow}>
@@ -26,13 +30,12 @@ function ActivityHeatmapCardImpl({
 
       <View style={styles.heatGrid}>
         <View style={styles.days}>
-          {['一', '', '三', '', '五', '', '日'].map((label, index) => (
+          {DAY_LABELS.map((label, index) => (
             <View key={index} style={styles.day}>
               <Text
                 adjustsFontSizeToFit
                 numberOfLines={1}
-                style={styles.legendText}
-              >
+                style={styles.legendText}>
                 {label}
               </Text>
             </View>
@@ -53,8 +56,8 @@ function ActivityHeatmapCardImpl({
                   onPress={() => onSelectDay(cell.date)}
                   style={[
                     styles.heatCell,
-                    cell.date === today && styles.today,
-                    { backgroundColor: colors.heatmap[lv] },
+                    cell.date === today ? styles.today : null,
+                    HEAT_BG_STYLES[lv],
                   ]}
                   pressedStyle={styles.heatCellPressed}
                 />
@@ -66,14 +69,11 @@ function ActivityHeatmapCardImpl({
 
       <View style={styles.heatLegend}>
         <NumText style={styles.span}>
-          {heatmapCols[0][0].date.slice(5)} 至 {today.slice(5)}
+          {firstDate} 至 {today.slice(5)}
         </NumText>
         <Text style={styles.legendText}>少</Text>
-        {colors.heatmap.map((bg, i) => (
-          <View
-            key={i}
-            style={[styles.legendSwatch, { backgroundColor: bg }]}
-          />
+        {HEAT_BG_STYLES.map((bgStyle, i) => (
+          <View key={i} style={[styles.legendSwatch, bgStyle]} />
         ))}
         <Text style={styles.legendText}>多</Text>
       </View>
@@ -82,6 +82,23 @@ function ActivityHeatmapCardImpl({
 }
 
 export const ActivityHeatmapCard = React.memo(ActivityHeatmapCardImpl);
+ActivityHeatmapCard.displayName = 'ActivityHeatmapCard';
+
+const heatBg = StyleSheet.create({
+  l0: { backgroundColor: colors.heatmap[0] },
+  l1: { backgroundColor: colors.heatmap[1] },
+  l2: { backgroundColor: colors.heatmap[2] },
+  l3: { backgroundColor: colors.heatmap[3] },
+  l4: { backgroundColor: colors.heatmap[4] },
+});
+
+const HEAT_BG_STYLES = [
+  heatBg.l0,
+  heatBg.l1,
+  heatBg.l2,
+  heatBg.l3,
+  heatBg.l4,
+] as const;
 
 const styles = StyleSheet.create({
   sectionCard: {

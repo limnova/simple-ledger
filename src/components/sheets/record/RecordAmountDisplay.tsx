@@ -13,7 +13,7 @@ interface AmountProps {
   hasOperator: boolean;
 }
 
-export function RecordAmountDisplay({
+function RecordAmountDisplayInner({
   type,
   editing,
   previewCents,
@@ -40,8 +40,8 @@ export function RecordAmountDisplay({
         <NumText
           style={[
             styles.amountVal,
-            amountStr === '0' && styles.amountPlaceholder,
-            hasOperator && styles.amountValExpr,
+            amountStr === '0' ? styles.amountPlaceholder : null,
+            hasOperator ? styles.amountValExpr : null,
           ]}
           adjustsFontSizeToFit
           numberOfLines={1}
@@ -52,6 +52,9 @@ export function RecordAmountDisplay({
     </View>
   );
 }
+
+export const RecordAmountDisplay = React.memo(RecordAmountDisplayInner);
+RecordAmountDisplay.displayName = 'RecordAmountDisplay';
 
 const styles = StyleSheet.create({
   amountDisplay: {

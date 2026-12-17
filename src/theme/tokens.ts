@@ -38,6 +38,7 @@ export const colors = {
   danger: '#e5484d', // 超支 / 删除 / 负结余
   dangerBg: '#fdecec',
   ok: '#2fa47a', // 预算健康 / 支出下降
+  mutedGray: '#8a8794', // 饼图「其他」汇总及中性图标
 
   heatmap: ['#f1efe9', '#fde7d6', '#f8c6a6', '#ef966c', '#df6d43'] as const,
 } as const;
@@ -188,17 +189,30 @@ export interface CategoryColorPreset {
   fill: string;
 }
 
+/** 命名双色图标色板（供预算横幅、我的菜单等语义图标直接引用，避免硬编码色值或下标） */
+export const iconPalettes = {
+  coral: { color: '#e2653a', fill: '#ffd9c4' },
+  amber: { color: '#e9932f', fill: '#ffe0c2' },
+  rose: { color: '#d4548c', fill: '#ffd3e6' },
+  blue: { color: '#4a7de0', fill: '#cfe0ff' },
+  purple: { color: '#9a6bde', fill: '#e6d9ff' },
+  mint: { color: '#2fa47a', fill: '#c9f0dd' },
+  teal: { color: '#2aa79b', fill: '#c6ece5' },
+  danger: { color: '#e5484d', fill: '#ffd2d3' },
+  gray: { color: '#8a8794', fill: '#e8e6ee' },
+} as const;
+
 /** 自定义分类可选配色（1:1 复用内置分类色板） */
 export const categoryColorPresets: readonly CategoryColorPreset[] = [
-  { label: '珊瑚橙', color: '#e2653a', fill: '#ffd9c4' },
-  { label: '琥珀黄', color: '#e9932f', fill: '#ffe0c2' },
-  { label: '玫瑰粉', color: '#d4548c', fill: '#ffd3e6' },
-  { label: '晴空蓝', color: '#4a7de0', fill: '#cfe0ff' },
-  { label: '丁香紫', color: '#9a6bde', fill: '#e6d9ff' },
-  { label: '薄荷绿', color: '#2fa47a', fill: '#c9f0dd' },
-  { label: '湖水青', color: '#2aa79b', fill: '#c6ece5' },
-  { label: '绯红', color: '#e5484d', fill: '#ffd2d3' },
-  { label: '雾灰', color: '#8a8794', fill: '#e8e6ee' },
+  { label: '珊瑚橙', ...iconPalettes.coral },
+  { label: '琥珀黄', ...iconPalettes.amber },
+  { label: '玫瑰粉', ...iconPalettes.rose },
+  { label: '晴空蓝', ...iconPalettes.blue },
+  { label: '丁香紫', ...iconPalettes.purple },
+  { label: '薄荷绿', ...iconPalettes.mint },
+  { label: '湖水青', ...iconPalettes.teal },
+  { label: '绯红', ...iconPalettes.danger },
+  { label: '雾灰', ...iconPalettes.gray },
 ];
 
 export const categories: {
@@ -247,8 +261,11 @@ export const theme = {
   iconSize,
   layout,
   typography,
+  textStyles,
   shadows,
   motion,
+  iconPalettes,
+  categoryColorPresets,
   categories,
   gestures,
   budgetState,

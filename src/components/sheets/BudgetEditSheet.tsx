@@ -1,68 +1,52 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
-import { colors, layout, radius } from '../../theme/tokens';
+import { colors, layout, radius, typography } from '../../theme/tokens';
 import { catOf } from '../../utils/ledger';
 import { AppPressable } from '../ui/AppPressable';
-import { CircleButton } from '../ui/CircleButton';
+import { GradientButton } from '../ui/GradientButton';
 import { NumText } from '../ui/NumText';
 import { BaseSheet } from './BaseSheet';
 
-const QUICK_AMOUNTS = ['2000', '3500', '5000', '8000'];
+const QUICK_AMOUNTS = ['2000', '3500', '5000', '8000'] as const;
 
-export function BudgetEditSheet() {
-  const budgets = useLedgerStore(s => s.budgets);
-  const customCategories = useLedgerStore(s => s.customCategories);
+function BudgetEditContent({
+  target,
+  onClose,
+}: {
+  target: string;
+  onClose: () => void;
+}) {
   const setTotalBudget = useLedgerStore(s => s.setTotalBudget);
   const setCategoryBudget = useLedgerStore(s => s.setCategoryBudget);
-
-  const target = useUiStore(s => s.budgetSheetTarget);
-  const closeBudgetSheet = useUiStore(s => s.closeBudgetSheet);
   const showToast = useUiStore(s => s.showToast);
 
-  const [valueStr, setValueStr] = useState('');
-
-  useEffect(() => {
-    if (!target) {
-      return;
-    }
-    const cur =
-      target === 'total' ? budgets.total : budgets.cats[target] ?? 0;
-    setValueStr(cur > 0 ? String(cur / 100) : '');
-  }, [budgets.cats, budgets.total, target]);
+  const [valueStr, setValueStr] = useState(() => {
+    const { budgets } = useLedgerStore.getState();
+    const cur = target === 'total' ? budgets.total : budgets.cats[target] ?? 0;
+    return cur > 0 ? String(cur / 100) : '';
+  });
 
   const title =
-    !target || target === 'total'
+    target === 'total'
       ? '设置月度总预算'
-      : `设置「${catOf('expense', target, customCategories).name}」预算`;
+      : `设置「${catOf('expense', target, useLedgerStore.getState().customCategories).name}」预算`;
 
-  const handleSave = () => {
-    if (!target) {
-      return;
-    }
+  const handleSave = useCallback(() => {
     const cents = Math.max(0, Math.round((parseFloat(valueStr) || 0) * 100));
     if (target === 'total') {
       setTotalBudget(cents);
     } else {
       setCategoryBudget(target, cents);
     }
-    closeBudgetSheet();
+    onClose();
     showToast(cents > 0 ? '预算已更新' : '已取消该项预算');
-  };
+  }, [onClose, setCategoryBudget, setTotalBudget, showToast, target, valueStr]);
 
   return (
-    <BaseSheet visible={!!target} onClose={closeBudgetSheet} avoidKeyboard>
-      <View style={styles.head}>
-        <Text style={styles.title}>{title}</Text>
-        <CircleButton
-          icon="x"
-          variant="fill"
-          accessibilityLabel="关闭"
-          onPress={closeBudgetSheet}
-        />
-      </View>
+    <>
+      <BaseSheet.Header title={title} onClose={onClose} />
 
       <View style={styles.inputRow}>
         <NumText style={styles.currency}>¥</NumText>
@@ -72,7 +56,7 @@ export function BudgetEditSheet() {
           keyboardType="decimal-pad"
           placeholder="0"
           placeholderTextColor={colors.ink3}
-          autoFocus={!!target}
+          autoFocus
           style={styles.input}
         />
       </View>
@@ -81,6 +65,7 @@ export function BudgetEditSheet() {
         {QUICK_AMOUNTS.map(q => (
           <AppPressable
             key={q}
+            accessibilityRole="button"
             onPress={() => setValueStr(q)}
             style={styles.quickBtn}
             pressedStyle={styles.quickBtnPressed}>
@@ -91,36 +76,30 @@ export function BudgetEditSheet() {
 
       <Text style={styles.tip}>输入 0 表示取消该项预算</Text>
 
-      <AppPressable
+      <GradientButton
+        label="保存"
         onPress={handleSave}
         style={styles.saveWrap}
-        pressedStyle={{ opacity: 0.9 }}>
-        <LinearGradient
-          colors={[colors.peach1, colors.peach2]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.saveBtn}>
-          <Text style={styles.saveText}>保存</Text>
-        </LinearGradient>
-      </AppPressable>
+        textStyle={styles.saveText}
+      />
+    </>
+  );
+}
+
+export function BudgetEditSheet() {
+  const target = useUiStore(s => s.budgetSheetTarget);
+  const closeBudgetSheet = useUiStore(s => s.closeBudgetSheet);
+
+  return (
+    <BaseSheet visible={target !== null} onClose={closeBudgetSheet} avoidKeyboard>
+      {target ? (
+        <BudgetEditContent key={target} target={target} onClose={closeBudgetSheet} />
+      ) : null}
     </BaseSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.ink,
-  },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -138,7 +117,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontFamily: 'BarlowSemiCondensed-SemiBold',
+    fontFamily: typography.numFamily.semibold,
     fontSize: 32,
     color: colors.ink,
     paddingVertical: 0,
@@ -173,23 +152,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 4,
     marginBottom: 4,
-    height: layout.buttonHeight,
-    borderRadius: radius.ctrl,
-    overflow: 'hidden',
-    shadowColor: '#f08150',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  saveBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   saveText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
   },
 });

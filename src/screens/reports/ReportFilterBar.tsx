@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -16,18 +16,29 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { CircleButton } from '../../components/ui/CircleButton';
+import {
+  PEACH_GRADIENT_END,
+  PEACH_GRADIENT_START,
+} from '../../components/ui/GradientButton';
 import { NumText } from '../../components/ui/NumText';
 import type { ReportMode } from '../../store/useUiStore';
 import { colors, layout, motion, radius, shadows } from '../../theme/tokens';
 import type { RecordType } from '../../types/ledger';
 
-const MODES: Array<{ key: ReportMode; label: string }> = [
+const MODES: readonly { key: ReportMode; label: string }[] = [
   { key: 'week', label: '周报' },
   { key: 'month', label: '月报' },
   { key: 'year', label: '年报' },
 ];
 
-const RECORD_TYPES: RecordType[] = ['expense', 'income'];
+const RECORD_TYPES: readonly RecordType[] = ['expense', 'income'];
+const SEG_GRADIENT_COLORS = [colors.peach2, colors.coral];
+const SEG_EASING = Easing.bezier(
+  motion.ease[0],
+  motion.ease[1],
+  motion.ease[2],
+  motion.ease[3],
+);
 
 interface ReportFilterBarProps {
   mode: ReportMode;
@@ -39,7 +50,7 @@ interface ReportFilterBarProps {
   onShiftPeriod: (delta: number) => void;
 }
 
-export function ReportFilterBar({
+function ReportFilterBarInner({
   mode,
   type,
   isCurrent,
@@ -52,6 +63,7 @@ export function ReportFilterBar({
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 380;
   const [segWidth, setSegWidth] = useState(0);
+  const hasMeasuredRef = useRef(false);
 
   const modeIndex = MODES.findIndex(m => m.key === mode);
   const thumbX = useSharedValue(0);
@@ -62,44 +74,48 @@ export function ReportFilterBar({
     }
     const tabW = (segWidth - 8) / 3;
     const target = modeIndex * tabW;
-    thumbX.value = reducedMotion
-      ? target
-      : withTiming(target, {
-          duration: motion.dur2,
-          easing: Easing.bezier(0.32, 0.72, 0.28, 1),
-        });
+    if (!hasMeasuredRef.current || reducedMotion) {
+      hasMeasuredRef.current = true;
+      thumbX.value = target;
+      return;
+    }
+    thumbX.value = withTiming(target, {
+      duration: motion.dur2,
+      easing: SEG_EASING,
+    });
   }, [modeIndex, reducedMotion, segWidth, thumbX]);
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: thumbX.value }],
   }));
 
-  const handleSegLayout = (e: LayoutChangeEvent) => {
+  const handleSegLayout = useCallback((e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
-    if (w > 0 && Math.abs(w - segWidth) > 1) {
-      setSegWidth(w);
+    if (w > 0) {
+      setSegWidth(prev => (Math.abs(w - prev) > 1 ? w : prev));
     }
-  };
+  }, []);
+
+  const handlePrevPeriod = useCallback(() => onShiftPeriod(-1), [onShiftPeriod]);
+  const handleNextPeriod = useCallback(() => onShiftPeriod(1), [onShiftPeriod]);
 
   return (
     <>
       {/* 周报 / 月报 / 年报 胶囊分段器 */}
       <View
         style={[styles.segContainer, shadows.card]}
-        onLayout={handleSegLayout}
-      >
+        onLayout={handleSegLayout}>
         {segWidth > 0 ? (
           <Animated.View
             style={[
               styles.segThumbWrap,
               { width: (segWidth - 8) / 3 },
               thumbStyle,
-            ]}
-          >
+            ]}>
             <LinearGradient
-              colors={[colors.peach2, colors.coral]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+              colors={SEG_GRADIENT_COLORS}
+              start={PEACH_GRADIENT_START}
+              end={PEACH_GRADIENT_END}
               style={styles.segThumb}
             />
           </Animated.View>
@@ -113,9 +129,9 @@ export function ReportFilterBar({
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               onPress={() => onChangeMode(m.key)}
-              style={styles.segTab}
-            >
-              <Text style={[styles.segText, active && styles.segTextActive]}>
+              style={styles.segTab}>
+              <Text
+                style={[styles.segText, active ? styles.segTextActive : null]}>
                 {m.label}
               </Text>
             </Pressable>
@@ -124,19 +140,18 @@ export function ReportFilterBar({
       </View>
 
       {/* 期间切换 + 支出/收入胶囊 */}
-      <View style={[styles.rptBar, compact && styles.wrapped]}>
-        <View style={[styles.periodWrap, compact && styles.widePeriod]}>
+      <View style={[styles.rptBar, compact ? styles.wrapped : null]}>
+        <View style={[styles.periodWrap, compact ? styles.widePeriod : null]}>
           <CircleButton
             icon="chevron-left"
             variant="card"
             accessibilityLabel="上一期"
-            onPress={() => onShiftPeriod(-1)}
+            onPress={handlePrevPeriod}
           />
           <NumText
             style={styles.periodLabel}
             numberOfLines={1}
-            adjustsFontSizeToFit
-          >
+            adjustsFontSizeToFit>
             {periodLabel}
           </NumText>
           <CircleButton
@@ -144,7 +159,7 @@ export function ReportFilterBar({
             variant="card"
             disabled={isCurrent}
             accessibilityLabel="下一期"
-            onPress={() => onShiftPeriod(1)}
+            onPress={handleNextPeriod}
           />
         </View>
 
@@ -160,16 +175,18 @@ export function ReportFilterBar({
                 onPress={() => onChangeType(t)}
                 style={[
                   styles.typePillBtn,
-                  compact && styles.compactBtn,
-                  active && { backgroundColor: colors[t] },
-                ]}
-              >
+                  compact ? styles.compactBtn : null,
+                  active
+                    ? t === 'expense'
+                      ? styles.typeActiveExpense
+                      : styles.typeActiveIncome
+                    : null,
+                ]}>
                 <Text
                   style={[
                     styles.typePillText,
-                    active && styles.typePillTextActive,
-                  ]}
-                >
+                    active ? styles.typePillTextActive : null,
+                  ]}>
                   {t === 'expense' ? '支出' : '收入'}
                 </Text>
               </Pressable>
@@ -180,6 +197,9 @@ export function ReportFilterBar({
     </>
   );
 }
+
+export const ReportFilterBar = React.memo(ReportFilterBarInner);
+ReportFilterBar.displayName = 'ReportFilterBar';
 
 const styles = StyleSheet.create({
   segContainer: {
@@ -221,7 +241,7 @@ const styles = StyleSheet.create({
     color: colors.ink2,
   },
   segTextActive: {
-    color: '#ffffff',
+    color: colors.card,
   },
   rptBar: {
     flexDirection: 'row',
@@ -259,6 +279,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  typeActiveExpense: {
+    backgroundColor: colors.expense,
+  },
+  typeActiveIncome: {
+    backgroundColor: colors.income,
+  },
   compactBtn: { flex: 1 },
   typePillText: {
     fontSize: 14,
@@ -266,6 +292,6 @@ const styles = StyleSheet.create({
     color: colors.ink2,
   },
   typePillTextActive: {
-    color: '#ffffff',
+    color: colors.card,
   },
 });

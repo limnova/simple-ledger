@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   DonutChart,
@@ -19,22 +19,29 @@ interface ReportCategoryCardProps {
   count: number;
   donutSlices: DonutSlice[];
   rankRows: ReportRankRow[];
-  selectedCat: string | null;
-  onSelectCat: (key: string | null) => void;
   onDrillCategory: (catKey: string) => void;
 }
 
-export function ReportCategoryCard({
+/**
+ * 分类占比环图 + 排行卡片（局部持有 selectedCat 状态，点选环图切片不触发趋势图重渲染）
+ */
+function ReportCategoryCardInner({
   type,
   total,
   count,
   donutSlices,
   rankRows,
-  selectedCat,
-  onSelectCat,
   onDrillCategory,
 }: ReportCategoryCardProps) {
-  if (!rankRows.length) return null;
+  const [selectedCat, setSelectedCat] = useState<string | null>(null);
+
+  if (!rankRows.length) {
+    return null;
+  }
+
+  const typeColor = colors[type];
+  const amtTintStyle =
+    type === 'expense' ? styles.rankAmtExpense : styles.rankAmtIncome;
 
   return (
     <Card style={styles.sectionCard}>
@@ -49,7 +56,7 @@ export function ReportCategoryCard({
         count={count}
         totalLabel={type === 'expense' ? '总支出' : '总收入'}
         selectedKey={selectedCat}
-        onSelectKey={onSelectCat}
+        onSelectKey={setSelectedCat}
       />
 
       <View style={styles.rankList}>
@@ -58,10 +65,10 @@ export function ReportCategoryCard({
           return (
             <AppPressable
               key={item.cat.key}
+              accessibilityRole="button"
               onPress={() => onDrillCategory(item.cat.key)}
-              style={[styles.rankItem, isSel && styles.rankItemSel]}
-              pressedStyle={!isSel ? styles.rankItemPressed : undefined}
-            >
+              style={[styles.rankItem, isSel ? styles.rankItemSel : null]}
+              pressedStyle={!isSel ? styles.rankItemPressed : undefined}>
               <CategoryBadge
                 name={item.cat.icon}
                 color={item.cat.color}
@@ -75,9 +82,9 @@ export function ReportCategoryCard({
                   <MoneyText
                     cents={item.val}
                     prefix="¥"
-                    style={[styles.rankAmt, { color: colors[type] }]}
+                    style={[styles.rankAmt, amtTintStyle]}
                     maskVariant="pill"
-                    maskColor={colors[type]}
+                    maskColor={typeColor}
                     maskDotSize={4}
                   />
                 </View>
@@ -101,6 +108,9 @@ export function ReportCategoryCard({
     </Card>
   );
 }
+
+export const ReportCategoryCard = React.memo(ReportCategoryCardInner);
+ReportCategoryCard.displayName = 'ReportCategoryCard';
 
 const styles = StyleSheet.create({
   sectionCard: {
@@ -156,6 +166,12 @@ const styles = StyleSheet.create({
   rankAmt: {
     maxWidth: '60%',
     fontSize: 18,
+  },
+  rankAmtExpense: {
+    color: colors.expense,
+  },
+  rankAmtIncome: {
+    color: colors.income,
   },
   rankBarTrack: {
     height: 4,

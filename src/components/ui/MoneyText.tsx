@@ -1,117 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
+import { type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useLedgerStore } from '../../store/useLedgerStore';
-import { colors, motion } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
 import { fmtMoney, fmtShort } from '../../utils/format';
+import {
+  AmountMask,
+  type AmountMaskProps,
+  type MaskVariant,
+} from './AmountMask';
 import { NumText } from './NumText';
 
-export type MaskVariant = 'default' | 'lg' | 'hero' | 'pill' | 'light';
+export { AmountMask, type AmountMaskProps, type MaskVariant };
 
-interface MaskDotProps {
-  index: number;
-  size: number;
-  color: string;
-  targetOpacity: number;
-}
-
-function MaskDot({ index, size, color, targetOpacity }: MaskDotProps) {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <Animated.View
-      entering={
-        reducedMotion
-          ? undefined
-          : ZoomIn.duration(motion.dur1).delay(index * 18)
-      }
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: color,
-        opacity: targetOpacity,
-      }}
-    />
-  );
-}
-
-function hexWithAlpha(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) {
-    return 'rgba(43, 42, 51, 0.09)';
-  }
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-export interface AmountMaskProps {
-  variant?: MaskVariant;
-  color?: string;
-  dotSize?: number;
-  minHeight?: number;
-  style?: StyleProp<ViewStyle>;
-}
-
-/**
- * 隐私打码四枚光学圆点（SPEC §5：零换行、零高度抖动、150ms 依次浮现）
- */
-export function AmountMask({
-  variant = 'default',
-  color = colors.ink,
-  dotSize,
-  minHeight,
-  style,
-}: AmountMaskProps) {
-  const isLg = variant === 'lg' || variant === 'hero';
-  const isPill = variant === 'pill';
-
-  const resolvedDotSize = dotSize ?? (isLg ? 10 : isPill ? 4.5 : 4.5);
-  const gap = isLg ? 9 : isPill ? 5 : 4;
-  const targetOpacity =
-    variant === 'hero'
-      ? 0.94
-      : variant === 'light'
-        ? 0.92
-        : variant === 'lg'
-          ? 0.85
-          : isPill
-            ? 0.72
-            : 0.76;
-
-  return (
-    <View
-      accessible
-      accessibilityLabel="金额已隐藏"
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap,
-          minHeight,
-        },
-        isPill && {
-          paddingHorizontal: 10,
-          paddingVertical: 5,
-          borderRadius: 999,
-          backgroundColor: hexWithAlpha(color, 0.09),
-        },
-        style,
-      ]}>
-      {[0, 1, 2, 3].map(idx => (
-        <MaskDot
-          key={idx}
-          index={idx}
-          size={resolvedDotSize}
-          color={color}
-          targetOpacity={targetOpacity}
-        />
-      ))}
-    </View>
-  );
-}
+const ROLL_DURATION_MS = 550;
 
 export interface MoneyTextProps {
   /** 金额（单位：分） */
@@ -134,14 +36,13 @@ export interface MoneyTextProps {
   numberOfLines?: number;
 }
 
-const ROLL_DURATION_MS = 550;
+type StaticMoneyTextProps = Omit<MoneyTextProps, 'animated'>;
 
-export function MoneyText({
+function StaticMoneyText({
   cents,
   short = false,
   prefix = '',
   abs = false,
-  animated = false,
   className,
   style,
   maskVariant = 'default',
@@ -150,7 +51,54 @@ export function MoneyText({
   maskMinHeight,
   maskStyle,
   numberOfLines = 1,
-}: MoneyTextProps) {
+}: StaticMoneyTextProps) {
+  const privacy = useLedgerStore(s => s.privacy);
+
+  if (privacy) {
+    return (
+      <AmountMask
+        variant={maskVariant}
+        color={maskColor}
+        dotSize={maskDotSize}
+        minHeight={maskMinHeight}
+        style={maskStyle}
+      />
+    );
+  }
+
+  const targetVal = abs ? Math.abs(cents) : cents;
+  const formatted = short ? fmtShort(targetVal) : fmtMoney(targetVal);
+
+  return (
+    <NumText
+      className={className}
+      style={style}
+      numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={numberOfLines === 1}
+      minimumFontScale={0.6}>
+      {prefix}
+      {formatted}
+    </NumText>
+  );
+}
+
+/**
+ * 带 550ms ease-out 滚动动画的金额文本（显式变体，隔离动画 hook，不拖累列表行）
+ */
+function AnimatedMoneyTextInner({
+  cents,
+  short = false,
+  prefix = '',
+  abs = false,
+  className,
+  style,
+  maskVariant = 'default',
+  maskColor = colors.ink,
+  maskDotSize,
+  maskMinHeight,
+  maskStyle,
+  numberOfLines = 1,
+}: StaticMoneyTextProps) {
   const privacy = useLedgerStore(s => s.privacy);
   const reducedMotion = useReducedMotion();
 
@@ -162,7 +110,7 @@ export function MoneyText({
     const from = prevValRef.current;
     prevValRef.current = targetVal;
 
-    if (!animated || privacy || reducedMotion || from === targetVal) {
+    if (privacy || reducedMotion || from === targetVal) {
       setDisplayVal(targetVal);
       return;
     }
@@ -186,7 +134,7 @@ export function MoneyText({
         cancelAnimationFrame(frameId);
       }
     };
-  }, [animated, privacy, reducedMotion, targetVal]);
+  }, [privacy, reducedMotion, targetVal]);
 
   if (privacy) {
     return (
@@ -214,3 +162,16 @@ export function MoneyText({
     </NumText>
   );
 }
+
+export const AnimatedMoneyText = React.memo(AnimatedMoneyTextInner);
+AnimatedMoneyText.displayName = 'AnimatedMoneyText';
+
+function MoneyTextInner({ animated = false, ...rest }: MoneyTextProps) {
+  if (animated) {
+    return <AnimatedMoneyText {...rest} />;
+  }
+  return <StaticMoneyText {...rest} />;
+}
+
+export const MoneyText = React.memo(MoneyTextInner);
+MoneyText.displayName = 'MoneyText';
