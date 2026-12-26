@@ -65,10 +65,17 @@ export function HomeHeroCard({
           accessible={false}
         />
         <LinearGradient
-          colors={[`${colors.ink}99`, `${colors.ink}66`, `${colors.ink}00`]}
-          locations={[0, 0.36, 0.7]}
+          colors={[`${colors.ink}99`, `${colors.ink}80`, `${colors.ink}00`]}
+          locations={[0, 0.46, 0.72]}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0.3 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={[`${colors.ink}00`, `${colors.ink}B3`, `${colors.ink}CC`]}
+          locations={[0.45, 0.68, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
       </View>
@@ -128,10 +135,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   image: {
-    alignSelf: 'flex-end',
+    width: '100%',
     height: '100%',
-    aspectRatio: 2,
-    minWidth: '100%',
   },
   label: {
     lineHeight: 20,
