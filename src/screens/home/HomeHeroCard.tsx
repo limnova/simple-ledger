@@ -17,10 +17,21 @@ import type { RecordType } from '../../types/ledger';
 import { SHORT_THRESHOLD_CENTS } from '../../utils/format';
 import { getMonthlyCover } from './monthlyCovers';
 
-const SCRIM_COLORS = [`${colors.ink}99`, `${colors.ink}66`, `${colors.ink}00`];
-const SCRIM_LOCATIONS = [0, 0.36, 0.7];
+const LEFT_SCRIM_COLORS = [
+  `${colors.ink}99`,
+  `${colors.ink}80`,
+  `${colors.ink}00`,
+];
+const LEFT_SCRIM_LOCATIONS = [0, 0.46, 0.72];
+const BOTTOM_SCRIM_COLORS = [
+  `${colors.ink}00`,
+  `${colors.ink}B3`,
+  `${colors.ink}CC`,
+];
+const BOTTOM_SCRIM_LOCATIONS = [0.45, 0.68, 1];
 const SCRIM_START = { x: 0, y: 0 };
-const SCRIM_END = { x: 1, y: 0.3 };
+const LEFT_SCRIM_END = { x: 1, y: 0 };
+const BOTTOM_SCRIM_END = { x: 0, y: 1 };
 const RATIO_START = { x: 0, y: 0 };
 const RATIO_END = { x: 1, y: 0 };
 
@@ -109,10 +120,17 @@ function HomeHeroCardInner({
           accessible={false}
         />
         <LinearGradient
-          colors={SCRIM_COLORS}
-          locations={SCRIM_LOCATIONS}
+          colors={LEFT_SCRIM_COLORS}
+          locations={LEFT_SCRIM_LOCATIONS}
           start={SCRIM_START}
-          end={SCRIM_END}
+          end={LEFT_SCRIM_END}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={BOTTOM_SCRIM_COLORS}
+          locations={BOTTOM_SCRIM_LOCATIONS}
+          start={SCRIM_START}
+          end={BOTTOM_SCRIM_END}
           style={StyleSheet.absoluteFill}
         />
       </View>
@@ -153,10 +171,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   image: {
-    alignSelf: 'flex-end',
+    width: '100%',
     height: '100%',
-    aspectRatio: 2,
-    minWidth: '100%',
   },
   label: {
     lineHeight: 20,
