@@ -62,6 +62,11 @@ export function MeScreen() {
     [navigation],
   );
 
+  const handleOpenRecurring = useCallback(
+    () => navigation.navigate('Recurring'),
+    [navigation],
+  );
+
   const handleExportCSV = useCallback(async () => {
     const { records: latestRecords, customCategories } =
       useLedgerStore.getState();
@@ -141,7 +146,11 @@ export function MeScreen() {
           </>
         ) : null}
 
-        <LedgerMenu onBudget={handleOpenBudget} onExport={handleExportCSV} />
+        <LedgerMenu
+          onBudget={handleOpenBudget}
+          onRecurring={handleOpenRecurring}
+          onExport={handleExportCSV}
+        />
         <Text style={styles.footCaption}>更换设备前，请先备份账本</Text>
       </ScrollView>
     </PaperBg>

@@ -10,8 +10,10 @@ import type {
   LedgerPersistedState,
   LedgerRecord,
   RecordType,
+  RecurringRule,
 } from '../types/ledger';
-import { compareRecordsByDateDesc } from '../utils/ledger';
+import { addDaysStr, compareRecordsByDateDesc, todayStr } from '../utils/ledger';
+import { computeDueRecurringRecords } from '../utils/recurring';
 
 export const STORAGE_KEY = 'jz-proto-v1';
 export const STORAGE_VERSION = 1;
@@ -37,6 +39,16 @@ interface LedgerActions {
   setTotalBudget: (cents: number) => void;
   setCategoryBudget: (catKey: string, cents: number) => void;
   setDayOverride: (date: string, override: DayOverride | null) => void;
+  addRecurringRule: (
+    input: Omit<RecurringRule, 'id' | 'ts' | 'lastGeneratedDate'>,
+  ) => RecurringRule;
+  updateRecurringRule: (
+    id: string,
+    patch: Partial<Omit<RecurringRule, 'id' | 'ts'>>,
+  ) => void;
+  toggleRecurringRule: (id: string, today?: string) => void;
+  deleteRecurringRule: (id: string) => void;
+  syncRecurringRecords: (today?: string) => number;
   togglePrivacy: () => void;
   importBackup: (
     data: LedgerPersistedState,
@@ -47,6 +59,7 @@ interface LedgerActions {
 
 export interface LedgerStore extends LedgerPersistedState, LedgerActions {
   dayOverrides: DayOverrides;
+  recurringRules: RecurringRule[];
   hasHydrated: boolean;
 }
 
@@ -77,6 +90,65 @@ function sanitizeDayOverrides(raw: unknown): DayOverrides {
   return result;
 }
 
+function sanitizeRecurringRules(raw: unknown): RecurringRule[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: RecurringRule[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const obj = item as Record<string, unknown>;
+    if (
+      typeof obj.id !== 'string' ||
+      !obj.id.trim() ||
+      (obj.type !== 'expense' && obj.type !== 'income') ||
+      typeof obj.cat !== 'string' ||
+      !obj.cat.trim() ||
+      typeof obj.amount !== 'number' ||
+      !Number.isFinite(obj.amount) ||
+      obj.amount <= 0 ||
+      typeof obj.startDate !== 'string' ||
+      (obj.frequency !== 'daily' &&
+        obj.frequency !== 'workdays' &&
+        obj.frequency !== 'restdays' &&
+        obj.frequency !== 'weekly' &&
+        obj.frequency !== 'monthly')
+    ) {
+      continue;
+    }
+    result.push({
+      id: obj.id.trim(),
+      type: obj.type,
+      cat: obj.cat.trim(),
+      amount: Math.round(obj.amount),
+      note: typeof obj.note === 'string' ? obj.note : '',
+      frequency: obj.frequency,
+      weekdays: Array.isArray(obj.weekdays)
+        ? obj.weekdays.filter(
+            (w): w is number => typeof w === 'number' && w >= 0 && w <= 6,
+          )
+        : undefined,
+      dayOfMonth:
+        typeof obj.dayOfMonth === 'number' &&
+        obj.dayOfMonth >= 1 &&
+        obj.dayOfMonth <= 31
+          ? Math.round(obj.dayOfMonth)
+          : undefined,
+      startDate: obj.startDate,
+      enabled: obj.enabled !== false,
+      lastGeneratedDate:
+        typeof obj.lastGeneratedDate === 'string'
+          ? obj.lastGeneratedDate
+          : undefined,
+      ts: typeof obj.ts === 'number' ? obj.ts : Date.now(),
+    });
+  }
+  return result;
+}
+
 export function migratePersistedState(
   persisted: unknown,
   _version: number,
@@ -102,6 +174,7 @@ export function migratePersistedState(
       income: Array.isArray(rawCustom?.income) ? rawCustom.income : [],
     },
     dayOverrides: sanitizeDayOverrides(raw.dayOverrides),
+    recurringRules: sanitizeRecurringRules(raw.recurringRules),
   };
 }
 
@@ -129,6 +202,7 @@ export const useLedgerStore = create<LedgerStore>()(
       privacy: false,
       customCategories: emptyCustomCategories(),
       dayOverrides: {},
+      recurringRules: [],
       hasHydrated: false,
 
       setHasHydrated: hydrated => set({ hasHydrated: hydrated }),
@@ -257,8 +331,17 @@ export const useLedgerStore = create<LedgerStore>()(
                     : r,
                 )
               : state.records;
+          const nextRules =
+            migrateToCatKey && migrateToCatKey !== key
+              ? state.recurringRules.map(rule =>
+                  rule.type === type && rule.cat === key
+                    ? { ...rule, cat: migrateToCatKey }
+                    : rule,
+                )
+              : state.recurringRules;
           return {
             records: nextRecords,
+            recurringRules: nextRules,
             customCategories: {
               ...prev,
               [type]: nextList,
@@ -298,6 +381,86 @@ export const useLedgerStore = create<LedgerStore>()(
           return { dayOverrides: next };
         }),
 
+      addRecurringRule: input => {
+        const created: RecurringRule = {
+          ...input,
+          id: `rr${Date.now()}${Math.floor(Math.random() * 1e3)}`,
+          amount: Math.max(1, Math.round(input.amount)),
+          note: input.note.trim(),
+          ts: Date.now(),
+        };
+        set(state => ({
+          recurringRules: [created, ...state.recurringRules],
+        }));
+        return created;
+      },
+
+      updateRecurringRule: (id, patch) =>
+        set(state => ({
+          recurringRules: state.recurringRules.map(rule =>
+            rule.id === id
+              ? {
+                  ...rule,
+                  ...patch,
+                  amount:
+                    patch.amount !== undefined
+                      ? Math.max(1, Math.round(patch.amount))
+                      : rule.amount,
+                  note:
+                    patch.note !== undefined ? patch.note.trim() : rule.note,
+                  ts: Date.now(),
+                }
+              : rule,
+          ),
+        })),
+
+      toggleRecurringRule: (id, today = todayStr()) =>
+        set(state => ({
+          recurringRules: state.recurringRules.map(rule => {
+            if (rule.id !== id) {
+              return rule;
+            }
+            const nextEnabled = !rule.enabled;
+            return {
+              ...rule,
+              enabled: nextEnabled,
+              // 重新启用时从今天起生效，避免补记暂停期间的历史账单
+              lastGeneratedDate: nextEnabled
+                ? rule.lastGeneratedDate && rule.lastGeneratedDate >= today
+                  ? rule.lastGeneratedDate
+                  : addDaysStr(today, -1)
+                : rule.lastGeneratedDate,
+              ts: Date.now(),
+            };
+          }),
+        })),
+
+      deleteRecurringRule: id =>
+        set(state => ({
+          recurringRules: state.recurringRules.filter(rule => rule.id !== id),
+        })),
+
+      syncRecurringRecords: (today = todayStr()) => {
+        const state = get();
+        const { newRecords, updatedRules, changed } = computeDueRecurringRecords(
+          state.recurringRules,
+          today,
+          state.dayOverrides,
+          state.records,
+        );
+        if (!changed) {
+          return 0;
+        }
+        set(prev => ({
+          records:
+            newRecords.length > 0
+              ? [...newRecords, ...prev.records].sort(compareRecordsByDateDesc)
+              : prev.records,
+          recurringRules: updatedRules,
+        }));
+        return newRecords.length;
+      },
+
       togglePrivacy: () => set(state => ({ privacy: !state.privacy })),
 
       importBackup: (data, mode) => {
@@ -314,6 +477,7 @@ export const useLedgerStore = create<LedgerStore>()(
               income: [...data.customCategories.income],
             },
             dayOverrides: sanitizeDayOverrides(data.dayOverrides),
+            recurringRules: sanitizeRecurringRules(data.recurringRules),
           });
           return {
             addedRecords: data.records.length,
@@ -333,6 +497,12 @@ export const useLedgerStore = create<LedgerStore>()(
         };
         const mergedTotal =
           current.budgets.total > 0 ? current.budgets.total : data.budgets.total;
+        const incomingRules = sanitizeRecurringRules(data.recurringRules);
+        const existingRuleIds = new Set(current.recurringRules.map(r => r.id));
+        const mergedRules = [
+          ...current.recurringRules,
+          ...incomingRules.filter(r => !existingRuleIds.has(r.id)),
+        ];
 
         set({
           records: mergedRecords,
@@ -354,6 +524,7 @@ export const useLedgerStore = create<LedgerStore>()(
             ...sanitizeDayOverrides(data.dayOverrides),
             ...current.dayOverrides,
           },
+          recurringRules: mergedRules,
         });
         return {
           addedRecords: newRecords.length,
@@ -372,6 +543,7 @@ export const useLedgerStore = create<LedgerStore>()(
         privacy: state.privacy,
         customCategories: state.customCategories,
         dayOverrides: state.dayOverrides,
+        recurringRules: state.recurringRules,
       }),
       onRehydrateStorage: () => state => {
         state?.setHasHydrated(true);

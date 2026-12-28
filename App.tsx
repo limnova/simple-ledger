@@ -1,5 +1,5 @@
 import './global.css';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { LogBox, StatusBar, StyleSheet, View } from 'react-native';
 
 LogBox.ignoreLogs(['ImageBackground is deprecated']);
@@ -12,11 +12,14 @@ import { BudgetEditSheet } from './src/components/sheets/BudgetEditSheet';
 import { DetailSheet } from './src/components/sheets/DetailSheet';
 import { HelpSheet } from './src/components/sheets/HelpSheet';
 import { RecordSheet } from './src/components/sheets/RecordSheet';
+import { RecurringRuleSheet } from './src/components/sheets/RecurringRuleSheet';
 import { AppErrorBoundary } from './src/components/ui/AppErrorBoundary';
 import { ConfirmModal } from './src/components/ui/ConfirmModal';
 import { ToastHost } from './src/components/ui/ToastHost';
+import { useTodayKey } from './src/hooks/useTodayKey';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useLedgerStore } from './src/store/useLedgerStore';
+import { useUiStore } from './src/store/useUiStore';
 import { colors } from './src/theme/tokens';
 
 const AppNavTheme = {
@@ -31,6 +34,21 @@ const AppNavTheme = {
   },
 };
 
+function RecurringSyncEffect() {
+  const { today } = useTodayKey();
+  const syncRecurringRecords = useLedgerStore(s => s.syncRecurringRecords);
+  const showToast = useUiStore(s => s.showToast);
+
+  useEffect(() => {
+    const added = syncRecurringRecords(today);
+    if (added > 0) {
+      showToast(`已自动记入 ${added} 笔固定账单`);
+    }
+  }, [showToast, syncRecurringRecords, today]);
+
+  return null;
+}
+
 function AppContent() {
   const hasHydrated = useLedgerStore(s => s.hasHydrated);
 
@@ -40,12 +58,14 @@ function AppContent() {
 
   return (
     <>
+      <RecurringSyncEffect />
       <NavigationContainer theme={AppNavTheme}>
         <RootNavigator />
       </NavigationContainer>
 
       {/* 全局底部浮层、确认弹窗与 Toast */}
       <RecordSheet />
+      <RecurringRuleSheet />
       <DetailSheet />
       <BudgetEditSheet />
       <BackupRestoreSheet />

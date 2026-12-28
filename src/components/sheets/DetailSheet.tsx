@@ -106,6 +106,12 @@ function DetailSheetContent({
           <Text style={styles.rowLabel}>日期</Text>
           <NumText style={styles.rowVal}>{record.date}</NumText>
         </View>
+        {record.recurringRuleId ? (
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>来源</Text>
+            <Text style={styles.rowVal}>固定账单（修改仅影响当天）</Text>
+          </View>
+        ) : null}
         <View style={[styles.row, styles.rowLast]}>
           <Text style={styles.rowLabel}>备注</Text>
           <Text style={styles.rowVal}>{record.note || '—'}</Text>

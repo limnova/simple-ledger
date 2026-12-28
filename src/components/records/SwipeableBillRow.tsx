@@ -211,9 +211,16 @@ function SwipeableBillRowInner({
               fill={category.fill}
             />
             <View style={styles.main}>
-              <Text style={styles.catName} numberOfLines={1}>
-                {category.name}
-              </Text>
+              <View style={styles.catRow}>
+                <Text style={styles.catName} numberOfLines={1}>
+                  {category.name}
+                </Text>
+                {record.recurringRuleId ? (
+                  <View style={styles.fixedTag}>
+                    <Text style={styles.fixedTagText}>固定</Text>
+                  </View>
+                ) : null}
+              </View>
               {record.note ? (
                 <Text style={styles.note} numberOfLines={1}>
                   {record.note}
@@ -313,11 +320,29 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 4,
   },
+  catRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   catName: {
     fontSize: 16,
     fontWeight: '500',
     color: colors.ink,
     lineHeight: 24,
+    flexShrink: 1,
+  },
+  fixedTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: radius.pill,
+    backgroundColor: colors.peachBg,
+  },
+  fixedTagText: {
+    fontSize: 10,
+    fontWeight: '500',
+    color: colors.coralDeep,
+    lineHeight: 14,
   },
   note: {
     fontSize: 12,

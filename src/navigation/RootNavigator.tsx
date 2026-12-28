@@ -8,6 +8,7 @@ import { BudgetScreen } from '../screens/BudgetScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { MeScreen } from '../screens/MeScreen';
 import { RecordsScreen } from '../screens/RecordsScreen';
+import { RecurringScreen } from '../screens/RecurringScreen';
 import { ReportsScreen } from '../screens/ReportsScreen';
 import { colors } from '../theme/tokens';
 import { CustomTabBar } from './CustomTabBar';
@@ -22,6 +23,7 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: undefined;
   Budget: undefined;
+  Recurring: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -57,6 +59,7 @@ export function RootNavigator() {
       }}>
       <Stack.Screen name="MainTabs" component={MainTabs} />
       <Stack.Screen name="Budget" component={BudgetScreen} />
+      <Stack.Screen name="Recurring" component={RecurringScreen} />
     </Stack.Navigator>
   );
 }

@@ -18,6 +18,35 @@ export interface LedgerRecord {
   note: string;
   /** 创建/更新时间戳（毫秒） */
   ts: number;
+  /** 由固定账单规则自动生成时记录来源规则 ID */
+  recurringRuleId?: string;
+}
+
+export type RecurringFrequency =
+  | 'daily'
+  | 'workdays'
+  | 'restdays'
+  | 'weekly'
+  | 'monthly';
+
+export interface RecurringRule {
+  id: string;
+  type: RecordType;
+  cat: string;
+  /** 固定金额，单位为分（整数） */
+  amount: number;
+  note: string;
+  frequency: RecurringFrequency;
+  /** frequency === 'weekly' 时生效，0=周日 .. 6=周六 */
+  weekdays?: number[];
+  /** frequency === 'monthly' 时生效，1..31 */
+  dayOfMonth?: number;
+  /** 生效起始日期 YYYY-MM-DD */
+  startDate: string;
+  enabled: boolean;
+  /** 已完成自动入账检查的最近日期 YYYY-MM-DD */
+  lastGeneratedDate?: string;
+  ts: number;
 }
 
 export interface Budgets {
@@ -38,4 +67,6 @@ export interface LedgerPersistedState {
   customCategories: CustomCategories;
   /** 手动覆写某天的休/班状态（key 为 YYYY-MM-DD） */
   dayOverrides?: DayOverrides;
+  /** 周期/固定账单规则 */
+  recurringRules?: RecurringRule[];
 }

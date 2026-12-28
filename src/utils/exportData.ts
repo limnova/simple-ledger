@@ -7,6 +7,7 @@ import type {
   LedgerPersistedState,
   LedgerRecord,
   RecordType,
+  RecurringRule,
 } from '../types/ledger';
 import { catOf, compareRecordsByDateAsc, todayStr } from './ledger';
 
@@ -87,6 +88,62 @@ function sanitizeRecord(raw: unknown): LedgerRecord | null {
     date: obj.date,
     note: typeof obj.note === 'string' ? obj.note : '',
     ts,
+    ...(typeof obj.recurringRuleId === 'string' && obj.recurringRuleId.trim()
+      ? { recurringRuleId: obj.recurringRuleId.trim() }
+      : {}),
+  };
+}
+
+function sanitizeBackupRecurringRule(raw: unknown): RecurringRule | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== 'string' ||
+    !obj.id.trim() ||
+    !isValidRecordType(obj.type) ||
+    typeof obj.cat !== 'string' ||
+    !obj.cat.trim() ||
+    typeof obj.amount !== 'number' ||
+    !Number.isFinite(obj.amount) ||
+    obj.amount <= 0 ||
+    typeof obj.startDate !== 'string' ||
+    !DATE_RE.test(obj.startDate) ||
+    (obj.frequency !== 'daily' &&
+      obj.frequency !== 'workdays' &&
+      obj.frequency !== 'restdays' &&
+      obj.frequency !== 'weekly' &&
+      obj.frequency !== 'monthly')
+  ) {
+    return null;
+  }
+  return {
+    id: obj.id.trim(),
+    type: obj.type,
+    cat: obj.cat.trim(),
+    amount: Math.round(obj.amount),
+    note: typeof obj.note === 'string' ? obj.note : '',
+    frequency: obj.frequency,
+    weekdays: Array.isArray(obj.weekdays)
+      ? obj.weekdays.filter(
+          (w): w is number => typeof w === 'number' && w >= 0 && w <= 6,
+        )
+      : undefined,
+    dayOfMonth:
+      typeof obj.dayOfMonth === 'number' &&
+      obj.dayOfMonth >= 1 &&
+      obj.dayOfMonth <= 31
+        ? Math.round(obj.dayOfMonth)
+        : undefined,
+    startDate: obj.startDate,
+    enabled: obj.enabled !== false,
+    lastGeneratedDate:
+      typeof obj.lastGeneratedDate === 'string' &&
+      DATE_RE.test(obj.lastGeneratedDate)
+        ? obj.lastGeneratedDate
+        : undefined,
+    ts: typeof obj.ts === 'number' && Number.isFinite(obj.ts) ? obj.ts : Date.now(),
   };
 }
 
@@ -165,6 +222,9 @@ export function buildBackupJson(state: LedgerPersistedState): string {
       customCategories: state.customCategories,
       ...(state.dayOverrides && Object.keys(state.dayOverrides).length > 0
         ? { dayOverrides: state.dayOverrides }
+        : {}),
+      ...(state.recurringRules && state.recurringRules.length > 0
+        ? { recurringRules: state.recurringRules }
         : {}),
     },
   };
@@ -264,6 +324,12 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
     }
   }
 
+  const recurringRules = Array.isArray(payload.recurringRules)
+    ? payload.recurringRules
+        .map(sanitizeBackupRecurringRule)
+        .filter((item): item is RecurringRule => item !== null)
+    : [];
+
   return {
     ok: true,
     exportedAt,
@@ -279,6 +345,7 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
         income: incomeCustom,
       },
       ...(Object.keys(dayOverrides).length > 0 ? { dayOverrides } : {}),
+      ...(recurringRules.length > 0 ? { recurringRules } : {}),
     },
   };
 }

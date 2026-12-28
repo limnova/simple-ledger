@@ -4,18 +4,23 @@ import { CategoryBadge } from '../../components/icons/CategoryBadge';
 import { UiIcon } from '../../components/icons/UiIcon';
 import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
+import { useLedgerStore } from '../../store/useLedgerStore';
 import { useUiStore } from '../../store/useUiStore';
 import { colors, iconPalettes, textStyles } from '../../theme/tokens';
 
 interface MenuProps {
   onBudget: () => void;
+  onRecurring: () => void;
   onExport: () => void;
 }
 
-function LedgerMenuInner({ onBudget, onExport }: MenuProps) {
+function LedgerMenuInner({ onBudget, onRecurring, onExport }: MenuProps) {
   const openHelpSheet = useUiStore(state => state.openHelpSheet);
   const openBackupSheet = useUiStore(state => state.openBackupSheet);
   const showToast = useUiStore(state => state.showToast);
+  const enabledRecurringCount = useLedgerStore(
+    state => state.recurringRules.filter(r => r.enabled).length,
+  );
 
   const handleAbout = useCallback(() => {
     showToast('简账 v1.0 · 数据仅保存在本机', { duration: 3600 });
@@ -32,6 +37,18 @@ function LedgerMenuInner({ onBudget, onExport }: MenuProps) {
           title="预算设置"
           subtitle="总预算与分类预算"
           onPress={onBudget}
+        />
+        <MenuItem
+          icon="clock"
+          iconColor={iconPalettes.coral.color}
+          iconFill={iconPalettes.coral.fill}
+          title="固定账单"
+          subtitle={
+            enabledRecurringCount > 0
+              ? `已启用 ${enabledRecurringCount} 条自动记账规则`
+              : '每天 / 工作日通勤自动记账'
+          }
+          onPress={onRecurring}
         />
         <MenuItem
           icon="backup"

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LedgerRecord, RecordType } from '../types/ledger';
+import type { LedgerRecord, RecordType, RecurringRule } from '../types/ledger';
 import { currentMonth, mondayOfStr, type YearMonth } from '../utils/ledger';
 
 export type TypeFilter = 'all' | RecordType;
@@ -37,6 +37,12 @@ export interface RecordSheetState {
   preset?: RecordPreset;
 }
 
+export interface RecurringSheetState {
+  open: boolean;
+  editRule: RecurringRule | null;
+  preset?: Partial<Omit<RecurringRule, 'id' | 'ts' | 'lastGeneratedDate'>>;
+}
+
 interface UiState {
   // 流水页筛选状态
   recordsMonth: YearMonth;
@@ -60,6 +66,7 @@ interface UiState {
 
   // 全局底部面板与对话框状态
   recordSheet: RecordSheetState;
+  recurringSheet: RecurringSheetState;
   detailRecordId: string | null;
   budgetSheetTarget: string | null;
   helpSheetOpen: boolean;
@@ -97,6 +104,11 @@ interface UiState {
     preset?: RecordPreset,
   ) => void;
   closeRecordSheet: () => void;
+  openRecurringSheet: (
+    editRule?: RecurringRule | null,
+    preset?: Partial<Omit<RecurringRule, 'id' | 'ts' | 'lastGeneratedDate'>>,
+  ) => void;
+  closeRecurringSheet: () => void;
   openDetailSheet: (id: string) => void;
   closeDetailSheet: () => void;
   openBudgetSheet: (target: string) => void;
@@ -139,6 +151,7 @@ export const useUiStore = create<UiState>()(set => ({
   reportYear: new Date().getFullYear(),
 
   recordSheet: { open: false, mode: 'add', editRecord: null, asCopy: false },
+  recurringSheet: { open: false, editRule: null },
   detailRecordId: null,
   budgetSheetTarget: null,
   helpSheetOpen: false,
@@ -203,6 +216,29 @@ export const useUiStore = create<UiState>()(set => ({
   closeRecordSheet: () =>
     set(state => ({
       recordSheet: { ...state.recordSheet, open: false },
+    })),
+
+  openRecurringSheet: (editRule = null, preset) =>
+    set({
+      recordSheet: {
+        open: false,
+        mode: 'add',
+        editRecord: null,
+        asCopy: false,
+      },
+      detailRecordId: null,
+      budgetSheetTarget: null,
+      helpSheetOpen: false,
+      backupSheetOpen: false,
+      recurringSheet: {
+        open: true,
+        editRule: editRule ?? null,
+        preset,
+      },
+    }),
+  closeRecurringSheet: () =>
+    set(state => ({
+      recurringSheet: { ...state.recurringSheet, open: false },
     })),
 
   openDetailSheet: id =>
@@ -273,6 +309,7 @@ export const useUiStore = create<UiState>()(set => ({
         editRecord: null,
         asCopy: false,
       },
+      recurringSheet: { open: false, editRule: null },
       detailRecordId: null,
       budgetSheetTarget: null,
       helpSheetOpen: false,
