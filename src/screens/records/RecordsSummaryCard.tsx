@@ -1,10 +1,12 @@
 import React, { useCallback } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { UiIcon } from '../../components/icons/UiIcon';
+import { AppPressable } from '../../components/ui/AppPressable';
 import { Card } from '../../components/ui/Card';
 import { CircleButton } from '../../components/ui/CircleButton';
 import { MoneyText } from '../../components/ui/MoneyText';
 import { NumText } from '../../components/ui/NumText';
-import { colors, textStyles, typography } from '../../theme/tokens';
+import { colors, layout, radius, textStyles, typography } from '../../theme/tokens';
 
 interface SummaryProps {
   label: string;
@@ -13,6 +15,8 @@ interface SummaryProps {
   income: number;
   canAdvance: boolean;
   onShiftMonth?: (delta: number) => void;
+  calendarOpen?: boolean;
+  onToggleCalendar?: () => void;
 }
 
 function RecordsSummaryCardInner({
@@ -22,6 +26,8 @@ function RecordsSummaryCardInner({
   income,
   canAdvance,
   onShiftMonth,
+  calendarOpen,
+  onToggleCalendar,
 }: SummaryProps) {
   const { width, fontScale } = useWindowDimensions();
   const balance = income - expense;
@@ -60,6 +66,32 @@ function RecordsSummaryCardInner({
           />
         ) : null}
         <NumText style={styles.count}>共 {count} 笔</NumText>
+        {onToggleCalendar ? (
+          <AppPressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: Boolean(calendarOpen) }}
+            accessibilityLabel={calendarOpen ? '收起月历' : '展开月历'}
+            hitSlop={layout.hitSlop}
+            onPress={onToggleCalendar}
+            style={[
+              styles.calToggle,
+              calendarOpen ? styles.calToggleActive : null,
+            ]}
+            pressedStyle={styles.calTogglePressed}>
+            <UiIcon
+              name="calendar-day"
+              size={16}
+              color={calendarOpen ? colors.coral : colors.ink2}
+            />
+            <Text
+              style={[
+                styles.calToggleText,
+                calendarOpen ? styles.calToggleTextActive : null,
+              ]}>
+              {calendarOpen ? '收起' : '日历'}
+            </Text>
+          </AppPressable>
+        ) : null}
       </View>
       <View style={[styles.metrics, stacked ? styles.stacked : null]}>
         <View style={itemStyle}>
@@ -102,6 +134,29 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
   period: { fontSize: typography.numeral.md, color: colors.ink, flexShrink: 1 },
   count: { ...textStyles.label, marginLeft: 'auto' },
+  calToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 30,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+  },
+  calToggleActive: {
+    backgroundColor: colors.peachBg,
+  },
+  calTogglePressed: {
+    opacity: 0.78,
+  },
+  calToggleText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.ink2,
+  },
+  calToggleTextActive: {
+    color: colors.coral,
+  },
   metrics: {
     flexDirection: 'row',
     marginTop: 12,

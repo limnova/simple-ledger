@@ -3,6 +3,7 @@ import Share from 'react-native-share';
 import type { CategoryMeta } from '../theme/tokens';
 import type {
   CustomCategories,
+  DayOverrides,
   LedgerPersistedState,
   LedgerRecord,
   RecordType,
@@ -162,6 +163,9 @@ export function buildBackupJson(state: LedgerPersistedState): string {
       budgets: state.budgets,
       privacy: state.privacy,
       customCategories: state.customCategories,
+      ...(state.dayOverrides && Object.keys(state.dayOverrides).length > 0
+        ? { dayOverrides: state.dayOverrides }
+        : {}),
     },
   };
   return JSON.stringify(envelope, null, 2);
@@ -249,6 +253,17 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
         .filter((item): item is CategoryMeta => item !== null)
     : [];
 
+  const dayOverrides: DayOverrides = {};
+  if (payload.dayOverrides && typeof payload.dayOverrides === 'object') {
+    for (const [k, v] of Object.entries(
+      payload.dayOverrides as Record<string, unknown>,
+    )) {
+      if (DATE_RE.test(k) && (v === 'workday' || v === 'rest')) {
+        dayOverrides[k] = v;
+      }
+    }
+  }
+
   return {
     ok: true,
     exportedAt,
@@ -263,6 +278,7 @@ export function parseBackupJson(rawText: string): ParseBackupResult {
         expense: expenseCustom,
         income: incomeCustom,
       },
+      ...(Object.keys(dayOverrides).length > 0 ? { dayOverrides } : {}),
     },
   };
 }

@@ -27,9 +27,15 @@ export interface Budgets {
   cats: Record<string, number>;
 }
 
+export type DayOverride = 'workday' | 'rest';
+
+export type DayOverrides = Record<string, DayOverride>;
+
 export interface LedgerPersistedState {
   records: LedgerRecord[];
   budgets: Budgets;
   privacy: boolean;
   customCategories: CustomCategories;
+  /** 手动覆写某天的休/班状态（key 为 YYYY-MM-DD） */
+  dayOverrides?: DayOverrides;
 }

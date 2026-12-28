@@ -11,12 +11,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SwipeableBillRow } from '../components/records/SwipeableBillRow';
 import { LedgerHeading } from '../components/ui/LedgerHeading';
 import { PaperBg } from '../components/ui/PaperBg';
+import { useTodayKey } from '../hooks/useTodayKey';
 import { useLedgerStore } from '../store/useLedgerStore';
 import { useUiStore } from '../store/useUiStore';
 import { colors, layout } from '../theme/tokens';
-import type { LedgerRecord } from '../types/ledger';
+import type { DayOverride, LedgerRecord } from '../types/ledger';
 import { fmtMoney } from '../utils/format';
-import { catOf, MASK_TEXT, monthLabel } from '../utils/ledger';
+import { catOf, formatShortMonthDay, MASK_TEXT, monthLabel } from '../utils/ledger';
+import { RecordsCalendarCard } from './records/RecordsCalendarCard';
 import { RecordsEmptyCard } from './records/RecordsEmptyCard';
 import { RecordsFilterBar } from './records/RecordsFilterBar';
 import { RecordsGroupHeader } from './records/RecordsGroupHeader';
@@ -49,11 +51,15 @@ function FlashClearTimer() {
 export function RecordsScreen() {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlashListRef<ListRowItem>>(null);
+  const { today } = useTodayKey();
 
   const records = useLedgerStore(s => s.records);
   const customCategories = useLedgerStore(s => s.customCategories);
+  const dayOverrides = useLedgerStore(s => s.dayOverrides);
+  const privacy = useLedgerStore(s => s.privacy);
   const deleteRecord = useLedgerStore(s => s.deleteRecord);
   const restoreRecord = useLedgerStore(s => s.restoreRecord);
+  const setDayOverride = useLedgerStore(s => s.setDayOverride);
 
   const range = useUiStore(s => s.recordsRange);
   const month = useUiStore(s => s.recordsMonth);
@@ -62,15 +68,18 @@ export function RecordsScreen() {
   const search = useUiStore(s => s.recordsSearch);
   const searchScope = useUiStore(s => s.recordsSearchScope);
   const sort = useUiStore(s => s.recordsSort);
+  const calendarOpen = useUiStore(s => s.recordsCalendarOpen);
   const scrollNonce = useUiStore(s => s.recordsScrollNonce);
 
   const drillToRecords = useUiStore(s => s.drillToRecords);
   const setRecordsMonth = useUiStore(s => s.setRecordsMonth);
+  const setRecordsRange = useUiStore(s => s.setRecordsRange);
   const setRecordsTypeFilter = useUiStore(s => s.setRecordsTypeFilter);
   const setRecordsCatFilter = useUiStore(s => s.setRecordsCatFilter);
   const setRecordsSearch = useUiStore(s => s.setRecordsSearch);
   const setRecordsSearchScope = useUiStore(s => s.setRecordsSearchScope);
   const toggleRecordsSort = useUiStore(s => s.toggleRecordsSort);
+  const toggleRecordsCalendar = useUiStore(s => s.toggleRecordsCalendar);
   const setOpenSwipeId = useUiStore(s => s.setOpenSwipeId);
   const setFlashRecordId = useUiStore(s => s.setFlashRecordId);
   const openRecordSheet = useUiStore(s => s.openRecordSheet);
@@ -135,10 +144,10 @@ export function RecordsScreen() {
       if (!removed) {
         return;
       }
-      const { privacy, customCategories: latestCats } =
+      const { privacy: latestPrivacy, customCategories: latestCats } =
         useLedgerStore.getState();
       const c = catOf(removed.record.type, removed.record.cat, latestCats);
-      const amtLabel = privacy
+      const amtLabel = latestPrivacy
         ? MASK_TEXT
         : `¥${fmtMoney(removed.record.amount)}`;
       showToast(`已删除「${c.name} ${amtLabel}」`, {
@@ -160,6 +169,38 @@ export function RecordsScreen() {
   const handleClearCatFilter = useCallback(
     () => setRecordsCatFilter(null),
     [setRecordsCatFilter],
+  );
+
+  const selectedCalendarDate =
+    range && range.start === range.end ? range.start : null;
+
+  const handleSelectCalendarDate = useCallback(
+    (date: string) => {
+      if (selectedCalendarDate === date) {
+        setRecordsRange(null);
+        return;
+      }
+      setRecordsRange({
+        start: date,
+        end: date,
+        label: `${date.slice(0, 4)}年${formatShortMonthDay(date)}`,
+      });
+    },
+    [selectedCalendarDate, setRecordsRange],
+  );
+
+  const handleSetDayOverride = useCallback(
+    (date: string, override: DayOverride | null) => {
+      setDayOverride(date, override);
+      const label =
+        override === 'rest'
+          ? '已标为休息日'
+          : override === 'workday'
+            ? '已标为工作日'
+            : '已恢复默认日历状态';
+      showToast(`${formatShortMonthDay(date)} ${label}`);
+    },
+    [setDayOverride, showToast],
   );
 
   const handleScrollBeginDrag = useCallback(() => {
@@ -222,7 +263,23 @@ export function RecordsScreen() {
           onShiftMonth={
             !range && searchScope === 'month' ? shiftMonth : undefined
           }
+          calendarOpen={calendarOpen}
+          onToggleCalendar={
+            searchScope === 'month' ? toggleRecordsCalendar : undefined
+          }
         />
+        {calendarOpen && searchScope === 'month' ? (
+          <RecordsCalendarCard
+            month={month}
+            today={today}
+            records={records}
+            dayOverrides={dayOverrides}
+            privacy={privacy}
+            selectedDate={selectedCalendarDate}
+            onSelectDate={handleSelectCalendarDate}
+            onSetDayOverride={handleSetDayOverride}
+          />
+        ) : null}
         <RecordsFilterBar
           scopeLabel={scopeLabel}
           sort={sort}
@@ -240,23 +297,32 @@ export function RecordsScreen() {
     ),
     [
       activeCatMeta,
+      calendarOpen,
+      dayOverrides,
       handleBackToCurrentMonth,
       handleClearCatFilter,
+      handleSelectCalendarDate,
+      handleSetDayOverride,
       insets.top,
       isCurMonth,
       matchedCount,
       matchedIn,
       matchedOut,
       month,
+      privacy,
       range,
+      records,
       scopeLabel,
       search,
       searchScope,
+      selectedCalendarDate,
       setRecordsSearch,
       setRecordsSearchScope,
       setRecordsTypeFilter,
       shiftMonth,
       sort,
+      today,
+      toggleRecordsCalendar,
       toggleRecordsSort,
       typeFilter,
     ],

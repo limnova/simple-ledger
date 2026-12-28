@@ -5,6 +5,8 @@ import type { CategoryMeta } from '../theme/tokens';
 import type {
   Budgets,
   CustomCategories,
+  DayOverride,
+  DayOverrides,
   LedgerPersistedState,
   LedgerRecord,
   RecordType,
@@ -34,6 +36,7 @@ interface LedgerActions {
   deleteCategory: (type: RecordType, key: string, migrateToCatKey?: string) => void;
   setTotalBudget: (cents: number) => void;
   setCategoryBudget: (catKey: string, cents: number) => void;
+  setDayOverride: (date: string, override: DayOverride | null) => void;
   togglePrivacy: () => void;
   importBackup: (
     data: LedgerPersistedState,
@@ -43,6 +46,7 @@ interface LedgerActions {
 }
 
 export interface LedgerStore extends LedgerPersistedState, LedgerActions {
+  dayOverrides: DayOverrides;
   hasHydrated: boolean;
 }
 
@@ -58,6 +62,19 @@ export function emptyCustomCategories(): CustomCategories {
     expense: [],
     income: [],
   };
+}
+
+function sanitizeDayOverrides(raw: unknown): DayOverrides {
+  if (!raw || typeof raw !== 'object') {
+    return {};
+  }
+  const result: DayOverrides = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v === 'workday' || v === 'rest') {
+      result[k] = v;
+    }
+  }
+  return result;
 }
 
 export function migratePersistedState(
@@ -84,6 +101,7 @@ export function migratePersistedState(
       expense: Array.isArray(rawCustom?.expense) ? rawCustom.expense : [],
       income: Array.isArray(rawCustom?.income) ? rawCustom.income : [],
     },
+    dayOverrides: sanitizeDayOverrides(raw.dayOverrides),
   };
 }
 
@@ -110,6 +128,7 @@ export const useLedgerStore = create<LedgerStore>()(
       budgets: emptyBudgets(),
       privacy: false,
       customCategories: emptyCustomCategories(),
+      dayOverrides: {},
       hasHydrated: false,
 
       setHasHydrated: hydrated => set({ hasHydrated: hydrated }),
@@ -268,6 +287,17 @@ export const useLedgerStore = create<LedgerStore>()(
           return { budgets: { ...state.budgets, cats: nextCats } };
         }),
 
+      setDayOverride: (date, override) =>
+        set(state => {
+          const next = { ...state.dayOverrides };
+          if (override === null) {
+            delete next[date];
+          } else {
+            next[date] = override;
+          }
+          return { dayOverrides: next };
+        }),
+
       togglePrivacy: () => set(state => ({ privacy: !state.privacy })),
 
       importBackup: (data, mode) => {
@@ -283,6 +313,7 @@ export const useLedgerStore = create<LedgerStore>()(
               expense: [...data.customCategories.expense],
               income: [...data.customCategories.income],
             },
+            dayOverrides: sanitizeDayOverrides(data.dayOverrides),
           });
           return {
             addedRecords: data.records.length,
@@ -319,6 +350,10 @@ export const useLedgerStore = create<LedgerStore>()(
               data.customCategories.income,
             ),
           },
+          dayOverrides: {
+            ...sanitizeDayOverrides(data.dayOverrides),
+            ...current.dayOverrides,
+          },
         });
         return {
           addedRecords: newRecords.length,
@@ -336,6 +371,7 @@ export const useLedgerStore = create<LedgerStore>()(
         budgets: state.budgets,
         privacy: state.privacy,
         customCategories: state.customCategories,
+        dayOverrides: state.dayOverrides,
       }),
       onRehydrateStorage: () => state => {
         state?.setHasHydrated(true);

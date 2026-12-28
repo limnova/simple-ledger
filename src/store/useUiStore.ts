@@ -46,6 +46,7 @@ interface UiState {
   recordsSearch: string;
   recordsSearchScope: SearchScope;
   recordsSort: SortMode;
+  recordsCalendarOpen: boolean;
   recordsScrollNonce: number;
   openSwipeId: string | null;
   flashRecordId: string | null;
@@ -68,11 +69,13 @@ interface UiState {
 
   // Actions
   setRecordsMonth: (mo: YearMonth) => void;
+  setRecordsRange: (range: RecordsRange | null) => void;
   setRecordsTypeFilter: (type: TypeFilter) => void;
   setRecordsCatFilter: (cat: string | null) => void;
   setRecordsSearch: (q: string) => void;
   setRecordsSearchScope: (scope: SearchScope) => void;
   toggleRecordsSort: () => void;
+  toggleRecordsCalendar: () => void;
   drillToRecords: (
     type: TypeFilter,
     cat: string | null,
@@ -124,6 +127,7 @@ export const useUiStore = create<UiState>()(set => ({
   recordsSearch: '',
   recordsSearchScope: 'month',
   recordsSort: 'time',
+  recordsCalendarOpen: true,
   recordsScrollNonce: 0,
   openSwipeId: null,
   flashRecordId: null,
@@ -143,6 +147,7 @@ export const useUiStore = create<UiState>()(set => ({
   toast: null,
 
   setRecordsMonth: mo => set({ recordsMonth: mo, recordsRange: null }),
+  setRecordsRange: range => set({ recordsRange: range }),
   setRecordsTypeFilter: type =>
     set(state => ({
       recordsTypeFilter: type,
@@ -156,6 +161,10 @@ export const useUiStore = create<UiState>()(set => ({
   toggleRecordsSort: () =>
     set(state => ({
       recordsSort: state.recordsSort === 'time' ? 'amount' : 'time',
+    })),
+  toggleRecordsCalendar: () =>
+    set(state => ({
+      recordsCalendarOpen: !state.recordsCalendarOpen,
     })),
   drillToRecords: (type, cat, mo, range) =>
     set(state => ({
